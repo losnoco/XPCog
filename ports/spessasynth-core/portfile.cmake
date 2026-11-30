@@ -6,7 +6,7 @@
 # below is the one Cog's superproject records.
 #
 # kode54's C port rather than SpessaSynth itself, which is TypeScript. The two
-# are kept in step: this tree tracks upstream's 4.3 line and its README claims
+# are kept in step: this tree tracks upstream's 4.4 line and its README claims
 # parity down to float32 rounding.
 #
 # Note the source layout: the repository root holds the Xcode project and a
@@ -15,8 +15,8 @@
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO kode54/spessasynth_core_c
-    REF 625d1a152bdf610a2fb29844cb39b6ade0399a83
-    SHA512 0ae0fd0635df66bba2508a165fb5b3054c503430706efb9565fbef24ba9db74af016ab88578ad98401b5032b22106e949e53be50c3d0abd4f7604c120bd07146
+    REF 6f022e2c3978854fa69a24ac05aab7db77149113
+    SHA512 fd8e01060017075e8c75157ce78ed6104bfe847c7c6565ab62fe9b8b7e6df2c6012fc7cbaadc807d81a5e9fe7acf22cc16113c065d105569a946a84b57690843
     HEAD_REF main
     PATCHES
         msvc-static-export-header.patch

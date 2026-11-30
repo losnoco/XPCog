@@ -1,6 +1,8 @@
---- a/spessasynth_core/CMakeLists.txt	2026-08-19 18:36:55.566789300 -0400
-+++ b/spessasynth_core/CMakeLists.txt	2026-08-19 18:37:35.558212800 -0400
-@@ -126,22 +126,17 @@
+diff --git a/spessasynth_core/CMakeLists.txt b/spessasynth_core/CMakeLists.txt
+index c99762e..3fa7b76 100644
+--- a/spessasynth_core/CMakeLists.txt
++++ b/spessasynth_core/CMakeLists.txt
+@@ -225,22 +225,17 @@ if(SS_ENABLE_SF3_VORBIS)
          target_compile_definitions(spessasynth PRIVATE SS_HAVE_LIBVORBISFILE=1)
          message(STATUS "libvorbisfile found")
      else()

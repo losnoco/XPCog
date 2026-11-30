@@ -119,7 +119,7 @@ memory with 0xCD, and it crashed on the first corpus file. Same shape as the
 SpessaSynth, and Cog carries it as a submodule for the reason Cog carries
 everything as a submodule. It has a real upstream, a pinned commit and its own
 `CMakeLists.txt`, which is exactly the rule in `ports/README.md`, so it is
-`ports/spessasynth-core` — 67 sources that CI compiles once per platform and
+`ports/spessasynth-core` — 162 sources that CI compiles once per platform and
 restores from the binary cache thereafter.
 
 Two patches, both about builds Cog never does:

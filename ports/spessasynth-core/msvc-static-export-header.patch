@@ -1,6 +1,8 @@
---- a/spessasynth_core/CMakeLists.txt	2026-08-23 02:40:48.262767324 -0700
-+++ b/spessasynth_core/CMakeLists.txt	2026-08-23 02:40:48.269215206 -0700
-@@ -93,6 +93,17 @@
+diff --git a/spessasynth_core/CMakeLists.txt b/spessasynth_core/CMakeLists.txt
+index 4aaa2e9..c99762e 100644
+--- a/spessasynth_core/CMakeLists.txt
++++ b/spessasynth_core/CMakeLists.txt
+@@ -192,6 +192,17 @@ if(SS_BUILD_SHARED)
      endif()
  else()
      add_library(spessasynth STATIC ${SS_SOURCES})
@@ -17,8 +19,8 @@
 +    endif()
  endif()
  
- set_target_properties(spessasynth PROPERTIES VERSION 4.3.22 SOVERSION 11)
-@@ -211,3 +222,7 @@
+ set_target_properties(spessasynth PROPERTIES VERSION 4.4.13 SOVERSION 12)
+@@ -310,3 +321,7 @@ install(TARGETS spessasynth
      ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
      LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
  install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})

@@ -345,7 +345,7 @@ _xpcog_system_dep(vgmstream "vgmstream"
 #
 # What it does have is a soname, and upstream sets it by hand:
 #
-#     set_target_properties(spessasynth PROPERTIES VERSION 4.3.22 SOVERSION 11)
+#     set_target_properties(spessasynth PROPERTIES VERSION 4.4.13 SOVERSION 12)
 #
 # which is the whole floor. Commit 28a362a ("Widen so many variables to double")
 # changed member types float -> double across the *public* headers -- synth.h and
