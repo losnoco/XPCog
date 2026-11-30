@@ -52,8 +52,8 @@ constexpr double kMaxSampleRate = 192000.0;
 /// The lists come first on purpose: a folder holding both `Album.sflist` and
 /// the `Album.sf2` the list names should play through the list, which is the
 /// arrangement that says something about ranges and offsets.
-constexpr std::array<std::string_view, 6> kBankExtensions{
-    "sflist", "json", "sf2pack", "sf3", "sf2", "dls",
+constexpr std::array<std::string_view, 7> kBankExtensions{
+    "sflist", "json", "sf2pack", "sf4", "sf3", "sf2", "dls",
 };
 
 [[nodiscard]] std::string lowerExtension(const std::filesystem::path& path) {

@@ -264,7 +264,7 @@ void PreferencesWindow::buildMidiPage() {
     };
     row->choice(tr("Synthesiser"), "midiPlugin", app::kMidiSynthChoices, refresh);
     rows->soundFont = row->path(tr("SoundFont"), "soundFontPath", false, true,
-                                {"*.sf2", "*.sf3", "*.sf2pack", "*.dls", "*.sflist", "*.json"});
+                                {"*.sf2", "*.sf3", "*.sf4", "*.sf2pack", "*.dls", "*.sflist", "*.json"});
     rows->roms = row->path(tr("SC-55 ROMs"), "midiRomPath", true, true, {"*.zip", "*.rar", "*.7z"});
     row->number(tr("Sample rate (Hz)"), "synthSampleRate", 8000, 192000, 100);
     row->number(tr("Default play time (s)"), "synthDefaultSeconds", 0.0, 3600.0, 0.1, 1);

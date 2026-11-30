@@ -80,7 +80,7 @@ public:
 
     /// Prepares `bank` for rendering.
     ///
-    /// `bank` is a SoundFont (`.sf2`, `.sf3`, `.sf2pack`), a DLS bank, or an
+    /// `bank` is a SoundFont (`.sf2`, `.sf3`, `.sf4`, `.sf2pack`), a DLS bank, or an
     /// `.sflist`/`.json` naming several with the ranges they cover. Returns
     /// false if it cannot be read -- there is no silent failure here, because a
     /// synthesiser with no bank renders silence and that is indistinguishable

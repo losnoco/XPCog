@@ -710,7 +710,7 @@ XPCOG_SETTING(MidiRomPath, std::string, "midiRomPath", "")
 
 /// Which SoundFont SpessaSynth plays.
 ///
-/// Cog's `soundFontPath` key, and the same meanings: a `.sf2`, `.sf3`,
+/// Cog's `soundFontPath` key, and the same meanings: a `.sf2`, `.sf3`, `.sf4`,
 /// `.sf2pack` or `.dls` bank, or an `.sflist`/`.json` naming several with the
 /// programs and channels each covers. Read in place, and streamed rather than
 /// loaded -- a bank can be well over a gigabyte, and a piece of music reaches
