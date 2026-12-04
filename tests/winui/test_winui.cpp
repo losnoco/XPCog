@@ -481,9 +481,12 @@ TEST_CASE("The About box opens", "[winui]") {
     // A ContentDialog draws in a popup of the window's XAML root; closing the
     // one open there is what the Close button does. The popup joins the root's
     // list a frame or two after the command returns, so wait for it rather than
-    // sampling once: on a loaded runner the first scan can come back empty.
-    bool closed = false;
-    for (int attempt = 0; attempt < 40 && !closed; ++attempt) {
+    // sampling once. The budget is wall-clock, not a count of settles: on a
+    // loaded runner one settle() -- three low-priority queue turns -- can take
+    // seconds, and a fixed count ran out before the popup ever appeared.
+    bool       closed   = false;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+    while (!closed && std::chrono::steady_clock::now() < deadline) {
         closed = ui([&] {
             const auto root  = TestAccess::window(*p.window).Content().XamlRoot();
             bool       found = false;
