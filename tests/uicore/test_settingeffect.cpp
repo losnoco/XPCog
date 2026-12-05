@@ -56,6 +56,7 @@ constexpr std::array kNothingToDo = {
     // Read when a synthesised track is opened.
     "synthSampleRate", "synthDefaultSeconds", "synthDefaultFadeSeconds",
     "synthDefaultLoopCount", "midiPlugin", "midiRomPath", "soundFontPath",
+    "soundFontPathXG",
     // Read when the HTTP source opens a stream.
     "httpStreamingBufferSize",
     // Asked at the point the transport gets there.

@@ -129,7 +129,8 @@ SettingEffect effectOf(std::string_view key) {
     // it. Changing a SoundFont does not re-render what is already playing.
     if (key == "synthSampleRate" || key == "synthDefaultSeconds" ||
         key == "synthDefaultFadeSeconds" || key == "synthDefaultLoopCount" ||
-        key == "midiPlugin" || key == "midiRomPath" || key == "soundFontPath") {
+        key == "midiPlugin" || key == "midiRomPath" || key == "soundFontPath" ||
+        key == "soundFontPathXG") {
         return {Effect::None, Applies::NextTrack};
     }
 

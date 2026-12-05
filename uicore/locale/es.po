@@ -2816,3 +2816,12 @@ msgstr ""
 "Reconstruir reemplaza las filas del archivo en todas las listas de "
 "reproducción por los capítulos que tiene ahora. La casilla de la propia "
 "pregunta también guarda esta elección."
+
+#: app-winui/src/PreferencesSound.cpp:270 app-gtk/src/PreferencesDialog.cpp:1339
+msgid "XG SoundFont"
+msgstr "XG SoundFont"
+
+#: app-winui/src/PreferencesSound.cpp:279 app-gtk/src/PreferencesDialog.cpp:1348
+msgid ""
+"Files that announce XG play on the XG SoundFont when it is filled out, and on the SoundFont above when it is not; with neither set, on the XG bank XPCog ships."
+msgstr ""

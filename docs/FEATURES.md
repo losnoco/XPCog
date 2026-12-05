@@ -53,7 +53,8 @@ the ROMs.
 **A bank ships with it**, so MIDI plays on real instruments out of the box
 rather than on an FM chip: `GeneralUserXG-SFeTest.sf3`, together with the `tg300b`
 map that XPCog selects instead when a sequence announces itself as GS or GM2. Point `soundFontPath` at your own bank
-to replace it, or drop one beside a file — `song.sf2`, or `Album/Album.sf2` for
+to replace it, or `soundFontPathXG` to give files that announce XG a bank of
+their own, or drop one beside a file — `song.sf2`, or `Album/Album.sf2` for
 a folder — to override it for that music alone. An RMID that carries its own
 bank inside it beats all of those, since that bank is part of the music.
 

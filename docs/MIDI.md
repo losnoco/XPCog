@@ -244,6 +244,13 @@ Cog scans every track of the whole file. They can only differ for a format that
 holds several sequences at once, which means XMI, and there the sequence being
 played is the better question.
 
+**An XG file can have a bank of its own.** `soundFontPath` is the general bank;
+`soundFontPathXG` overrides it for a file that announces XG -- an XG System On or
+any other XG parameter message, by SysEx. Filled out, XG files play on it; empty,
+the general setting applies, and if that is empty too the shipped bank does --
+which, an XG-only file not being GS, is the plain XG bank rather than the map.
+Cog has exactly this override (MIDIDecoder.mm:264) and XPCog inherits it.
+
 **The licence is the bank's own and is unusually explicit.** GeneralUser GS
 v2.0, in the SF2's own INFO chunk: "You may use GeneralUser GS without
 restriction for your own music creation, private or commercial… Please feel free

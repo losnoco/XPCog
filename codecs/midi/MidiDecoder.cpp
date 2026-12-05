@@ -214,7 +214,8 @@ public:
         //     SoundFont, and then there is nothing to look for on disk.
         //  2. Beside the file. `song.sf2`, `song.mid.sf2`, `Album/Album.sf2` --
         //     how a game rip ships its instruments.
-        //  3. The configured bank, for everything else.
+        //  3. The configured bank, for everything else: `soundFontPath`, or
+        //     `soundFontPathXG` for a file that announces XG when that is set.
         //  4. The bank XPCog ships, when nothing is configured. This is what
         //     lets the SoundFont synthesiser be the default at all, and it is
         //     why `midiPlugin` defaults to `Spessa` rather than to an OPL3.
@@ -232,8 +233,20 @@ public:
             choice_.backend = SynthChoice::Backend::SoundFont;
         }
         if (choice_.backend == SynthChoice::Backend::SoundFont) {
-            const std::string configured =
-                settings_ != nullptr ? settings_->SoundFontPath() : std::string{};
+            const codecs::MidiDialect dialect = file_.dialect(subsong_);
+            std::string       configured;
+            if (settings_ != nullptr) {
+                configured = settings_->SoundFontPath();
+                // A file that announces XG has a bank of its own, and it wins
+                // when it is filled out; when it is empty the general setting
+                // applies, exactly as Cog chooses (MIDIDecoder.mm:264).
+                if (dialect.xg) {
+                    const std::string xg = settings_->SoundFontPathXG();
+                    if (!xg.empty()) {
+                        configured = xg;
+                    }
+                }
+            }
             if (!configured.empty()) {
                 bank_ = pathFromUtf8(configured);
             } else {
@@ -241,8 +254,8 @@ public:
                 // says it is. An XG bank puts a GS file's instruments at other
                 // bank numbers, and the `.sflist` is the map that puts them
                 // back -- so this question is asked of the file rather than of
-                // the listener, exactly as Cog asks it (MIDIDecoder.mm:263).
-                bank_ = codecs::shippedBank(file_.dialect(subsong_).any());
+                // the listener, exactly as Cog asks it (MIDIDecoder.mm:315).
+                bank_ = codecs::shippedBank(dialect.any());
             }
         }
 

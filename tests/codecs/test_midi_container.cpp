@@ -212,18 +212,31 @@ TEST_CASE("a MIDI file that carries no bank says so", "[midi]") {
 TEST_CASE("a sequence's own reset says which dialect it is", "[midi]") {
     // What this decides is which of the two shipped banks plays: the XG bank,
     // or the map that puts a GS file's instruments back where it expects them.
-    // Asked of the file, because the file is what knows.
+    // Asked of the file, because the file is what knows. It also decides whether
+    // the `soundFontPathXG` override applies, which is why `xg` is its own flag
+    // and not folded into `any()`.
     codecs::MidiFile plain;
     REQUIRE(plain.parse(tinyMidi(), "tiny.mid"));
     CHECK_FALSE(plain.dialect(0).gs);
     CHECK_FALSE(plain.dialect(0).gm2);
+    CHECK_FALSE(plain.dialect(0).xg);
     CHECK_FALSE(plain.dialect(0).any());
 
     codecs::MidiFile gs;
     REQUIRE(gs.parse(gsResetMidi(), "gs.mid"));
     CHECK(gs.dialect(0).gs);
     CHECK_FALSE(gs.dialect(0).gm2);
+    CHECK_FALSE(gs.dialect(0).xg);
     CHECK(gs.dialect(0).any());
+
+    // An XG-only file is not GS: it wants the plain XG bank, not the map, and
+    // it is the one file type the `soundFontPathXG` override applies to.
+    codecs::MidiFile xg;
+    REQUIRE(xg.parse(xgSystemOnMidi(), "xg.mid"));
+    CHECK(xg.dialect(0).xg);
+    CHECK_FALSE(xg.dialect(0).gs);
+    CHECK_FALSE(xg.dialect(0).gm2);
+    CHECK_FALSE(xg.dialect(0).any());
 
     // A subsong that does not exist is not a dialect. Cheap to state, and the
     // decoder asks about whichever subsong the URL's fragment named.

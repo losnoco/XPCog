@@ -104,14 +104,24 @@ struct MidiLoop {
 /// Which dialect a sequence announces about itself, by the reset it sends.
 ///
 /// Not inferred from tags or a file name: a sequence that means GS says so with
-/// a Roland reset before it plays a note, and one that means General MIDI Level
-/// 2 sends the universal GM2 On message. Cog reads exactly this to choose
-/// between the plain bank and the map that remaps XG onto GS
-/// (MIDIDecoder.mm:263), and that is the only decision it drives.
+/// a Roland reset before it plays a note, one that means General MIDI Level 2
+/// sends the universal GM2 On message, and one that means XG sends an XG System
+/// On or another XG parameter message.
+///
+/// These drive two of Cog's decisions. Which of the two shipped banks plays
+/// when nothing is configured: `any()` -- the GS/GM2 answer -- picks the map
+/// that puts a GS file's instruments back where it expects them, and an XG-only
+/// file deliberately lands on the plain XG bank instead (MIDIDecoder.mm:315).
+/// And whether the XG override applies: a file that announces XG plays the bank
+/// `soundFontPathXG` names when one is set (MIDIDecoder.mm:264).
 struct MidiDialect {
     bool gs  = false;
     bool gm2 = false;
+    bool xg  = false;
 
+    /// The GS/GM2 answer only, and deliberately so: an XG-only file is not GS,
+    /// so the shipped-bank fallback reads this as "no map wanted" and lands on
+    /// the plain XG bank rather than the GS map.
     [[nodiscard]] bool any() const noexcept { return gs || gm2; }
 };
 

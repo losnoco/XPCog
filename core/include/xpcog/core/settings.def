@@ -708,7 +708,8 @@ XPCOG_SETTING(MidiPlugin, std::string, "midiPlugin", "Spessa")
 /// plays, and the track properties say what rendered it.
 XPCOG_SETTING(MidiRomPath, std::string, "midiRomPath", "")
 
-/// Which SoundFont SpessaSynth plays.
+/// Which SoundFont SpessaSynth plays -- the general bank, for every file that
+/// does not announce itself as XG.
 ///
 /// Cog's `soundFontPath` key, and the same meanings: a `.sf2`, `.sf3`, `.sf4`,
 /// `.sf2pack` or `.dls` bank, or an `.sflist`/`.json` naming several with the
@@ -728,6 +729,17 @@ XPCOG_SETTING(MidiRomPath, std::string, "midiRomPath", "")
 /// happen and is not fatal -- falls back to the OPL3, and the track properties
 /// say what rendered it either way.
 XPCOG_SETTING(SoundFontPath, std::string, "soundFontPath", "")
+
+/// Which SoundFont SpessaSynth plays for a file that says it is XG.
+///
+/// Cog's `soundFontPathXG` key, and the same meaning: a file that announces
+/// XG -- an XG System On or any other XG parameter message, by SysEx -- plays
+/// on this bank when it is filled out, and on `SoundFontPath` above when it is
+/// not. So leaving it empty keeps one bank for every dialect, and filling it
+/// out gives XG files a bank of their own. An XG-only file with nothing set at
+/// all falls back to the bank XPCog ships, which is the XG one rather than the
+/// GS map -- see shippedBank() in codecs/midi/SoundFontSynth.hpp.
+XPCOG_SETTING(SoundFontPathXG, std::string, "soundFontPathXG", "")
 
 /// Ring size for the HTTP source, in bytes. Must be a power of two between
 /// 64 KiB and 128 MiB; anything else falls back to the default. A slow or

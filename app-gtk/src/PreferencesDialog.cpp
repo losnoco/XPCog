@@ -1318,7 +1318,8 @@ void PreferencesDialog::buildMidiPage() {
     XPCOG_ROWS("midi", "MIDI", "audio-card-symbolic");  // an acronym, the same in every language
 
     struct Rows {
-        GtkWidget *soundFont = nullptr, *roms = nullptr, *spessaNote = nullptr, *sc55Note = nullptr;
+        GtkWidget *soundFont = nullptr, *soundFontXg = nullptr, *roms = nullptr,
+                  *spessaNote = nullptr, *xgNote = nullptr, *sc55Note = nullptr;
     };
     auto rows = std::make_shared<Rows>();
     keep_.push_back(rows);
@@ -1326,13 +1327,17 @@ void PreferencesDialog::buildMidiPage() {
         const bool spessa = synth == "Spessa";
         const bool sc55   = synth == "NukeSc55";
         gtk_widget_set_visible(rows->soundFont, spessa);
+        gtk_widget_set_visible(rows->soundFontXg, spessa);
         gtk_widget_set_visible(rows->spessaNote, spessa);
+        gtk_widget_set_visible(rows->xgNote, spessa);
         gtk_widget_set_visible(rows->roms, sc55);
         gtk_widget_set_visible(rows->sc55Note, sc55);
     };
     row->choice(tr("Synthesiser"), "midiPlugin", app::kMidiSynthChoices, refresh);
     rows->soundFont = row->path(tr("SoundFont"), "soundFontPath", false, true,
                                 {"*.sf2", "*.sf3", "*.sf4", "*.sf2pack", "*.dls", "*.sflist", "*.json"});
+    rows->soundFontXg = row->path(tr("XG SoundFont"), "soundFontPathXG", false, true,
+                                  {"*.sf2", "*.sf3", "*.sf4", "*.sf2pack", "*.dls", "*.sflist", "*.json"});
     rows->roms = row->path(tr("SC-55 ROMs"), "midiRomPath", true, true, {"*.zip", "*.rar", "*.7z"});
     row->number(tr("Sample rate (Hz)"), "synthSampleRate", 8000, 192000, 100);
     row->number(tr("Default play time (s)"), "synthDefaultSeconds", 0.0, 3600.0, 0.1, 1);
@@ -1340,6 +1345,9 @@ void PreferencesDialog::buildMidiPage() {
     row->number(tr("Default loop count"), "synthDefaultLoopCount", 0, 10);
     rows->spessaNote = row->note(tr("SpessaSynth needs a bank: any .sf2, .sf3 or .dls. Files that "
                                     "carry their own bank use that instead."));
+    rows->xgNote = row->note(tr("Files that announce XG play on the XG SoundFont when it is filled out, "
+                                "and on the SoundFont above when it is not; with neither set, on the XG "
+                                "bank XPCog ships."));
     rows->sc55Note   = row->note(tr("The SC-55 needs its five ROM files, which are not supplied. "
                                     "Choose the folder or the archive they came in; they are "
                                     "recognised by content, so nothing needs renaming. Without "

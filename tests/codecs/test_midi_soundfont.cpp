@@ -315,6 +315,91 @@ TEST_CASE("a GS sequence gets the map, a plain one gets the bank",
     CHECK(gsOut.properties.encoding == "SpessaSynth (tg300b.sflist.json)");
 }
 
+TEST_CASE("an XG file plays the XG bank when it has one",
+          "[midi][soundfont]") {
+    if (!haveBank()) {
+        SKIP("no bank: configure with -DXPCOG_SOUNDFONT=<path to .sf2/.sf3>");
+    }
+
+    const fs::path dir = scratch("xg-override");
+    // The same bank under two names, so the encoding says which setting was
+    // read: the XG file should name the XG one, an ordinary file the other.
+    const fs::path general = dir / "general.sf2";
+    const fs::path xg      = dir / "xg.sf2";
+    if (!placeBankAs(general) || !placeBankAs(xg)) {
+        SKIP("the bank is on another volume and too large to copy");
+    }
+
+    Harness harness;
+    harness.settings.setMidiPlugin("Spessa");
+    harness.settings.setSoundFontPath(pathToUtf8(general));
+    harness.settings.setSoundFontPathXG(pathToUtf8(xg));
+
+    const fs::path xgFile = writeFile(dir / "xg.mid", xgSystemOnMidi());
+    const Decoded  xgOut =
+        decode(harness.registry, Url::fromLocalPath(xgFile), 4 * 44100);
+    REQUIRE_FALSE(xgOut.samples.empty());
+    CHECK(xgOut.properties.encoding == "SpessaSynth (xg.sf2)");
+    CHECK(peak(xgOut.samples) > kAudible);
+
+    // A file that does not announce XG ignores the XG setting entirely.
+    const fs::path plain = writeFile(dir / "plain.mid", tinyMidi());
+    const Decoded  plainOut =
+        decode(harness.registry, Url::fromLocalPath(plain), 4 * 44100);
+    REQUIRE_FALSE(plainOut.samples.empty());
+    CHECK(plainOut.properties.encoding == "SpessaSynth (general.sf2)");
+    CHECK(peak(plainOut.samples) > kAudible);
+}
+
+TEST_CASE("an XG file falls back to the general bank when the XG setting is empty",
+          "[midi][soundfont]") {
+    if (!haveBank()) {
+        SKIP("no bank: configure with -DXPCOG_SOUNDFONT=<path to .sf2/.sf3>");
+    }
+
+    const fs::path dir     = scratch("xg-fallback");
+    const fs::path general = dir / "general.sf2";
+    if (!placeBankAs(general)) {
+        SKIP("the bank is on another volume and too large to copy");
+    }
+
+    Harness harness;
+    harness.settings.setMidiPlugin("Spessa");
+    harness.settings.setSoundFontPath(pathToUtf8(general));
+    // The XG setting is left empty, so the general one applies.
+    harness.settings.setSoundFontPathXG("");
+
+    const fs::path xgFile = writeFile(dir / "xg.mid", xgSystemOnMidi());
+    const Decoded  decoded =
+        decode(harness.registry, Url::fromLocalPath(xgFile), 4 * 44100);
+
+    REQUIRE_FALSE(decoded.samples.empty());
+    CHECK(decoded.properties.encoding == "SpessaSynth (general.sf2)");
+    CHECK(peak(decoded.samples) > kAudible);
+}
+
+TEST_CASE("an XG file with nothing set plays the bank XPCog ships",
+          "[midi][soundfont]") {
+    // An XG-only file is not GS, so it wants the plain XG bank rather than the
+    // GS map -- the same shippedBank(false) an ordinary file gets.
+    const auto shipped = codecs::shippedBank(/*wantsGsMap=*/false);
+    if (!shipped) {
+        SKIP("this build has no bank staged beside the test binary");
+    }
+
+    Harness harness;  // nothing set: this is what a first run looks like
+
+    const fs::path xgFile =
+        writeFile(scratch("xg-shipped") / "xg.mid", xgSystemOnMidi());
+    const Decoded  decoded =
+        decode(harness.registry, Url::fromLocalPath(xgFile), 4 * 44100);
+
+    REQUIRE_FALSE(decoded.samples.empty());
+    CHECK(decoded.properties.encoding ==
+          "SpessaSynth (" + pathToUtf8(shipped->filename()) + ")");
+    CHECK(peak(decoded.samples) > kAudible);
+}
+
 TEST_CASE("a bank that is not a bank falls back rather than failing",
           "[midi][soundfont]") {
     Harness harness;

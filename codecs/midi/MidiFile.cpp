@@ -423,11 +423,10 @@ MidiDialect MidiFile::dialect(std::size_t subsong) const {
 
     for (const auto& sysex : data.sysex) {
 
-        // SpessaSynth matches against the payload with the leading 0xF0 already
-        // stripped, because it keeps the status byte in its own field
-        // (midi_loader.c:852). midi_processing stores the message whole, so
-        // step over it -- and tolerate either, since which one is being held is
-        // exactly the kind of thing that changes underneath a caller.
+        // SpessaSynth's parser keeps the status byte in its own field and the
+        // payload after it (midi_loader.c:852), and stream() puts the 0xF0 back
+        // on, so step over it -- and tolerate either, since which one is being
+        // held is exactly the kind of thing that changes underneath a caller.
         std::span<const uint8_t> body{sysex.data};
         if (body.front() == 0xF0) {
             body = body.subspan(1);
@@ -450,7 +449,18 @@ MidiDialect MidiFile::dialect(std::size_t subsong) const {
             out.gs = true;
         }
 
-        if (out.gs && out.gm2) {
+        // XG parameter message, XG System On among them (F0 43 1n 4C ...):
+        // manufacturer 0x43, a device nibble that masks down to 0x10, then
+        // 0x4C. Ported from Cog's has_xg() (MIDIDecoder.mm:64), down to its
+        // four-byte floor and its ignoring the checksum -- matching it exactly
+        // matters more here than tightening it, since the point is to pick the
+        // same bank Cog would.
+        if (!out.xg && body.size() >= 4 && body[0] == 0x43 &&
+            (body[1] & 0xF0) == 0x10 && body[2] == 0x4C) {
+            out.xg = true;
+        }
+
+        if (out.gs && out.gm2 && out.xg) {
             break;
         }
     }

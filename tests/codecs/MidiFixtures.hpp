@@ -207,6 +207,51 @@ inline std::vector<std::uint8_t> gsResetMidi() {
     return out;
 }
 
+/// `tinyMidi()` with an XG System On in front of it.
+///
+/// This is how a sequence says it is XG. `F0 43 10 4C 00 00 7F 00 64 F7` is an
+/// XG System On, and the leading `43 1n 4C` is what Cog's has_xg() matches on
+/// (MIDIDecoder.mm:64): manufacturer 0x43, a device nibble masked down to 0x10,
+/// then 0x4C. An XG file sends one before it plays a note, and the decoder reads
+/// it to decide whether the `soundFontPathXG` override applies. The 0xF7 closes
+/// the SysEx and is counted in the length, exactly as the GS reset's is.
+inline std::vector<std::uint8_t> xgSystemOnMidi() {
+    const auto be16 = [](std::vector<std::uint8_t>& v, std::uint16_t x) {
+        v.push_back(static_cast<std::uint8_t>(x >> 8));
+        v.push_back(static_cast<std::uint8_t>(x & 0xFF));
+    };
+    const auto be32 = [](std::vector<std::uint8_t>& v, std::uint32_t x) {
+        for (int shift = 24; shift >= 0; shift -= 8) {
+            v.push_back(static_cast<std::uint8_t>((x >> shift) & 0xFF));
+        }
+    };
+
+    std::vector<std::uint8_t> track;
+    track.insert(track.end(), {0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20});
+    // delta 0: the XG System On, as a meta-length-prefixed SysEx event.
+    const std::vector<std::uint8_t> sysex{0x43, 0x10, 0x4C, 0x00, 0x00,
+                                          0x7F, 0x00, 0x64, 0xF7};
+    track.push_back(0x00);
+    track.push_back(0xF0);
+    track.push_back(static_cast<std::uint8_t>(sysex.size()));
+    track.insert(track.end(), sysex.begin(), sysex.end());
+    // Then an ordinary note, so the file has something to render.
+    track.insert(track.end(), {0x00, 0x90, 0x3C, 0x64});
+    track.insert(track.end(), {0x87, 0x40, 0x80, 0x3C, 0x00});
+    track.insert(track.end(), {0x00, 0xFF, 0x2F, 0x00});
+
+    std::vector<std::uint8_t> out;
+    out.insert(out.end(), {'M', 'T', 'h', 'd'});
+    be32(out, 6);
+    be16(out, 0);
+    be16(out, 1);
+    be16(out, 480);
+    out.insert(out.end(), {'M', 'T', 'r', 'k'});
+    be32(out, static_cast<std::uint32_t>(track.size()));
+    out.insert(out.end(), track.begin(), track.end());
+    return out;
+}
+
 /// `sequence` wrapped as RMID, carrying `bank` as its embedded soundbank.
 ///
 /// RMID is a RIFF container around a standard MIDI file, and the interesting
