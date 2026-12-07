@@ -15,8 +15,8 @@
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO kode54/spessasynth_core_c
-    REF eda222b3cdf6481bbb75891474929ac7dd5f6db3
-    SHA512 5f25c7b249d174efb0ef1f581efc067e2a830cd7dfd22686aefd09a5dbd58dc2625ca6234fa0e2bb4e7cc780d77635fb84ddafb29700e8b2bb344227d61f8f4d
+    REF da2483b51d80b1522a48e5e9882575e5141f8926
+    SHA512 acc105c8ddbc4bd278658caa27c78590497eed6087790bbf64e7d2d95ffb0a088841adf4a56f54508ef9b0f81ef5e5c599d8e03fd19bab3ad3e9b4859394481e
     HEAD_REF main
     PATCHES
         msvc-static-export-header.patch
