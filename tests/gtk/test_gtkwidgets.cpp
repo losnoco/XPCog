@@ -19,6 +19,7 @@
 
 #include "Accelerators.hpp"
 #include "Dialogs.hpp"
+#include "Glib.hpp"
 #include "Localization.hpp"
 #include "Panes.hpp"
 #include "PlaylistModel.hpp"
@@ -58,6 +59,7 @@ extern "C" {
 
 #include <algorithm>
 #include <array>
+#include <thread>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -293,6 +295,38 @@ void fill(xpcog::Playlist& playlist, int count) {
 }  // namespace
 
 // --- no display needed ---------------------------------------------------------------
+
+TEST_CASE("a post from a worker runs later, on the thread that iterates", "[gtk][dispatch]") {
+    // The scan thread's finished hop once ran on the scan thread itself: with
+    // the interface thread between iterations, g_main_context_invoke_full let
+    // the worker acquire the default context and call in place, and the task
+    // deleted from its own thread threw EDEADLK from the join. Here nothing
+    // iterates while the worker posts, which is exactly that window.
+    const std::thread::id main = std::this_thread::get_id();
+    std::thread::id       ranOn;
+    bool                  ran = false;
+    std::thread           worker([&] {
+        xpcog::gtk::postToMainContext([&] {
+            ran   = true;
+            ranOn = std::this_thread::get_id();
+        });
+    });
+    worker.join();
+    CHECK_FALSE(ran);
+
+    // And on the interface thread too, it waits for the loop: the callers in
+    // MainWindow post precisely to get out of the handler they are in.
+    bool inline_ = false;
+    xpcog::gtk::postToMainContext([&] { inline_ = true; });
+    CHECK_FALSE(inline_);
+
+    for (int i = 0; i < 100 && !(ran && inline_); ++i) {
+        g_main_context_iteration(nullptr, FALSE);
+    }
+    CHECK(ran);
+    CHECK(inline_);
+    CHECK(ranOn == main);
+}
 
 TEST_CASE("the accelerator converter spells GTK's grammar", "[gtk][accelerators]") {
     using xpcog::gtk::gtkAccelerator;

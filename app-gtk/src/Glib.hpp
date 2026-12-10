@@ -295,10 +295,20 @@ private:
 /// xpcog::Dispatcher: the default context is GTK's, so the callable runs on the
 /// interface thread, and platform/'s GDBus objects were written on the
 /// assumption that somebody iterates that context -- here, GTK itself.
+///
+/// Always queued, never run in place, as CallAfter and WinUI's TryEnqueue are.
+/// It was g_main_context_invoke_full, which runs the callable at once on a
+/// thread that owns the context -- and a worker with no thread-default context
+/// of its own counts the global one as its default, so when the interface
+/// thread was between iterations the worker acquired the context and ran the
+/// callable itself. ScanTask's finished handler then deleted the task on the
+/// task's own thread, and the join threw EDEADLK. On the interface thread it
+/// ran the callable inside the caller, which is not the "later" the callers in
+/// MainWindow ask for.
 inline void postToMainContext(std::function<void()> callable) {
     auto* fn = new std::function<void()>(std::move(callable));
-    g_main_context_invoke_full(
-        nullptr, G_PRIORITY_DEFAULT,
+    g_idle_add_full(
+        G_PRIORITY_DEFAULT,
         [](gpointer data) -> gboolean {
             (*static_cast<std::function<void()>*>(data))();
             return G_SOURCE_REMOVE;
