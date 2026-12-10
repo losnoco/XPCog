@@ -106,6 +106,10 @@ those:
 The presets turn on more than the option defaults do — FFmpeg, vgmstream, PSF,
 SID, MIDI, AdPlug, libvgm and the REST remote control are all `OFF` for a
 bare `cmake` and `ON` in `base`. Configure with a preset unless you specifically want a minimal build.
+Last.fm is the exception: `XPCOG_WITH_LASTFM` is `OFF` everywhere, presets
+included, because scrobbling to it is disabled for now. Its code still builds
+and its core tests still run; only the session's account and the preferences
+page are left out.
 
 Catch2 v3 throughout, registered with ctest through `catch_discover_tests`:
 `xpcog-tests` (core and codecs) everywhere, and `xpcog-uicore-tests` (the

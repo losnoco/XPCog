@@ -181,6 +181,13 @@ read the audio being heard, and surround is metered as its front pair.
 
 ## Last.fm
 
+**Disabled for now.** Last.fm scrobbling is switched off at build time by
+`XPCOG_WITH_LASTFM`, which is `OFF` by default and in every preset, so no
+current build offers it: the session sets up no Last.fm account and Preferences
+has no Last.fm page. The code is kept, still compiles, and its core tests still
+run; configuring with `-D XPCOG_WITH_LASTFM=ON` brings everything below back.
+ListenBrainz is unaffected.
+
 Scrobbling, with the **desktop** authentication flow rather than the mobile one
 Cog uses: connecting opens last.fm in a browser and XPCog never sees the
 password. The session key that comes back is kept in the platform's own secret

@@ -1257,14 +1257,8 @@ void Session::settingChanged(std::string_view key) {
 
 // --- scrobbling ---------------------------------------------------------------
 
-void Session::wireScrobbling() {
-    lastFm_ = std::make_unique<LastFmAccount>();
-
-    // Beside the library rather than beside the settings: it is a queue of
-    // pending work, not a preference, and it can be deleted without losing
-    // anything the listener chose.
-    const std::filesystem::path queue = dataDirectory_ / "scrobble-queue.json";
-
+void Session::wireLastFm(const std::filesystem::path& queue) {
+    lastFm_    = std::make_unique<LastFmAccount>();
     scrobbler_ = std::make_unique<Scrobbler>(lastFm_->client(), queue);
     scrobbler_->setSession(lastFm_->load());
     scrobbler_->setEnabled(settings_.EnableScrobbling());
@@ -1279,6 +1273,21 @@ void Session::wireScrobbling() {
             setStatus(tr("Last.fm access was withdrawn. Reconnect in Preferences."));
         });
     });
+}
+
+void Session::wireScrobbling() {
+    // Beside the library rather than beside the settings: it is a queue of
+    // pending work, not a preference, and it can be deleted without losing
+    // anything the listener chose.
+    const std::filesystem::path queue = dataDirectory_ / "scrobble-queue.json";
+
+    // Last.fm is disabled at build time (XPCOG_WITH_LASTFM, off for now). With
+    // no account and no scrobbler, every use below and in the frontends is
+    // already guarded, and the preferences dialogs leave the page out. A queue
+    // left on disk by an earlier build stays where it is, for when it returns.
+    if constexpr (XPCOG_WITH_LASTFM != 0) {
+        wireLastFm(queue);
+    }
 
     // ListenBrainz beside it, with a queue of its own: the two services take
     // and refuse plays independently, and one queue would have to remember

@@ -27,8 +27,8 @@ front panel.
 
 **Over the network.** Internet radio, with SHOUTcast stream titles arriving in the window
 as the station announces them, HLS for the stations that use it, and chained Ogg so a
-stream survives its own track changes. Last.fm scrobbling, with a queue that survives an
-evening offline. A [remote control](docs/FEATURES.md#remote-control) over HTTP — off until you switch it
+stream survives its own track changes. ListenBrainz scrobbling, with a queue that survives an
+evening offline (Last.fm is [disabled for now](docs/FEATURES.md#lastfm)). A [remote control](docs/FEATURES.md#remote-control) over HTTP — off until you switch it
 on — with a generated OpenAPI document and a browser page for trying it.
 
 **Building it.** On Windows every dependency comes from vcpkg, so there is nothing to
@@ -85,9 +85,9 @@ use [Cog](https://cog.losno.co/).
 | Something older, or you want the sandbox | the Flatpak |
 | Ubuntu 24.04, Debian 13 | the Flatpak — the tarball's GTK floor rules you out |
 
-Anything you build yourself has **scrobbling off unless you supply your own
-Last.fm credentials**; the prebuilt downloads carry one. See
-[Last.fm credentials](docs/BUILDING.md#lastfm-credentials).
+Last.fm scrobbling is **disabled in every build for now**, prebuilt or not; the
+code is kept behind `XPCOG_WITH_LASTFM`. See
+[Last.fm](docs/FEATURES.md#lastfm).
 
 ## Building
 
@@ -145,11 +145,11 @@ tests against a capturing output, not assumed.
 callback takes no lock and allocates nothing, and `xpcog-cli play` reports
 underruns.
 
-**Last.fm and ListenBrainz.** Desktop authentication in a browser for Last.fm —
-XPCog never sees the password — and a pasted user token for ListenBrainz, or a
-server of your own that speaks its API. Credentials live in the platform's secret
-store, and each service has a durable queue, so an evening offline arrives the
-next day.
+**ListenBrainz (and Last.fm, disabled for now).** A pasted user token for
+ListenBrainz, or a server of your own that speaks its API. Last.fm's desktop
+authentication is kept in the code but switched off at build time
+(`XPCOG_WITH_LASTFM`). Credentials live in the platform's secret store, and each
+service has a durable queue, so an evening offline arrives the next day.
 
 **Lyrics.** The Lyrics pane shows what the file carries, and can ask LRCLIB for
 the words of a track that carries none — off by default, exact-match only, and

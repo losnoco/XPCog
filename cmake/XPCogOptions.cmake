@@ -77,5 +77,13 @@ option(XPCOG_WITH_SID       "Commodore 64 tunes (libsidplayfp)" OFF)
 # answer.
 option(XPCOG_WITH_REST "REST remote-control server (cpp-httplib)" OFF)
 
+# Last.fm scrobbling, disabled for now and OFF in every preset as well. Not
+# removed: the client, the account and the preferences page all still compile
+# (and core's Last.fm tests still run), so turning it back on is this switch and
+# nothing else. Off, the session builds no Last.fm account and no scrobbler for
+# it, and both preferences dialogs leave the Last.fm page out, as they already
+# did for a session without one. ListenBrainz is separate and unaffected.
+option(XPCOG_WITH_LASTFM "Last.fm scrobbling (disabled for now)" OFF)
+
 # Sanitizers are opt-in; the RT-safety work in M1a wants them available early.
 set(XPCOG_SANITIZE "" CACHE STRING "Sanitizers, e.g. address;undefined")

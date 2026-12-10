@@ -470,8 +470,10 @@ TEST_CASE("the preferences dialog walks its pages", "[gtk][preferences]") {
 
     std::vector<GtkWidget*> pages;
     collect(GTK_WIDGET(prefs), ADW_TYPE_PREFERENCES_PAGE, pages);
-    // The wx dialog's twelve panes, page for page.
-    CHECK(pages.size() == 12);
+    // The wx dialog's twelve panes, page for page -- less Last.fm's while the
+    // build has it disabled (XPCOG_WITH_LASTFM).
+    constexpr std::size_t kPages = XPCOG_WITH_LASTFM ? 12 : 11;
+    CHECK(pages.size() == kPages);
 
     for (GtkWidget* page : pages) {
         const char* name = adw_preferences_page_get_name(ADW_PREFERENCES_PAGE(page));
@@ -512,13 +514,13 @@ TEST_CASE("the preferences dialog walks its pages", "[gtk][preferences]") {
         g_object_unref(all);
         return names;
     };
-    CHECK(matching().size() == 12);
+    CHECK(matching().size() == kPages);
     gtk_editable_set_text(GTK_EDITABLE(entries.front()), "lrclib");
     CHECK(matching() == std::vector<std::string>{"general"});
     gtk_editable_set_text(GTK_EDITABLE(entries.front()), "no such words anywhere");
     CHECK(matching().empty());
     gtk_editable_set_text(GTK_EDITABLE(entries.front()), "");
-    CHECK(matching().size() == 12);
+    CHECK(matching().size() == kPages);
 
     adw_dialog_close(prefs);
     settle();

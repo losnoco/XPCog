@@ -63,7 +63,9 @@ endforeach()
 if(XPCOG_LASTFM_API_KEY AND XPCOG_LASTFM_API_SECRET)
     message(STATUS "Last.fm: API key configured")
 else()
-    message(STATUS "Last.fm: no API key; scrobbling needs one entered in preferences")
+    if(XPCOG_WITH_LASTFM)
+        message(STATUS "Last.fm: no API key; scrobbling needs one entered in preferences")
+    endif()
 endif()
 
 configure_file(src/LastFmSecrets.hpp.in
@@ -121,6 +123,15 @@ target_include_directories(xpcog-uicore
 # platform is here for the secret store, the media integration and the file
 # manager the session drives. codecs is *not*: nothing under src/ includes a decoder, and the frontends link
 # it themselves.
+# Whether the session sets Last.fm up at all; see XPCOG_WITH_LASTFM in
+# cmake/XPCogOptions.cmake. A 0 or a 1 rather than defined-or-not, so a
+# misspelling in a test is a compile error rather than a silent "off".
+if(XPCOG_WITH_LASTFM)
+    target_compile_definitions(xpcog-uicore PRIVATE XPCOG_WITH_LASTFM=1)
+else()
+    target_compile_definitions(xpcog-uicore PRIVATE XPCOG_WITH_LASTFM=0)
+endif()
+
 target_link_libraries(xpcog-uicore
     PUBLIC  xpcog-core xpcog-platform
     PRIVATE XPCog::warnings)

@@ -4223,6 +4223,13 @@ starts from the file rather than from a format table — the commented-out contr
 hard-codes a list of fields, and the first question it never had to answer is what to
 do with a name that is not on it.
 
+**Last.fm, disabled.** Cog scrobbles to Last.fm; XPCog ported that and has
+switched it off at build time (`XPCOG_WITH_LASTFM`, `OFF` in every preset,
+December 2026). The client, the account, the queue and the preferences page are
+all kept and still compile; with the option off the session builds no Last.fm
+account or scrobbler and Preferences shows no Last.fm page. ListenBrainz, which
+Cog does not have, is unaffected.
+
 **Sentry, ported and then removed.** It came off the not-ported list in 2.x,
 on Cog's own arrangement (`sentryConsented`, `sentryAskedConsent`, a prompt asked
 once, the SDK closed the moment the switch was unticked), and was taken out again

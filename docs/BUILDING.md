@@ -485,6 +485,10 @@ cmake --preset linux-headless && cmake --build --preset linux-headless
 
 ## Last.fm credentials
 
+Last.fm is currently disabled at build time: `XPCOG_WITH_LASTFM` is `OFF` in
+every preset, and the credentials below only matter once a build turns it on
+with `-D XPCOG_WITH_LASTFM=ON` (see [`docs/FEATURES.md`](FEATURES.md#lastfm)).
+
 **No API key ships with the source**, exactly as Cog ships none. Every line of
 the feature is compiled either way, and a build without one says so in the pane
 and takes a key from the listener instead — Preferences → Last.fm → API account,

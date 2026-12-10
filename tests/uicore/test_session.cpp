@@ -641,6 +641,21 @@ TEST_CASE("a scan lands in the playlist it was started from", "[uicore][session]
     CHECK(h.session.playlists().playlist(PlaylistSet::kFirstId)->size() == 1);
 }
 
+TEST_CASE("Last.fm is set up only when the build enables it", "[uicore][session][lastfm]") {
+    // Disabled, not removed: the build switch decides whether the session has
+    // an account and a scrobbler for it, and with neither the preferences
+    // dialogs leave the page out. ListenBrainz is set up either way.
+    Harness h;
+#if XPCOG_WITH_LASTFM
+    CHECK(h.session.lastFm() != nullptr);
+    CHECK(h.session.scrobbler() != nullptr);
+#else
+    CHECK(h.session.lastFm() == nullptr);
+    CHECK(h.session.scrobbler() == nullptr);
+#endif
+    CHECK(h.session.listenBrainz() != nullptr);
+}
+
 TEST_CASE("the tab on screen survives a restart", "[uicore][session][playlist]") {
     std::filesystem::path data;
     PlaylistSet::Id       second = 0;

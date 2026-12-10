@@ -467,6 +467,13 @@ if(XPCOG_BUILD_APP)
     # them the session test could scan nothing and play nothing.
     target_link_libraries(xpcog-uicore-tests
         PRIVATE xpcog-uicore xpcog-codecs Catch2::Catch2WithMain XPCog::warnings)
+    # So the Last.fm case can assert which way the build went rather than
+    # accept either answer.
+    if(XPCOG_WITH_LASTFM)
+        target_compile_definitions(xpcog-uicore-tests PRIVATE XPCOG_WITH_LASTFM=1)
+    else()
+        target_compile_definitions(xpcog-uicore-tests PRIVATE XPCOG_WITH_LASTFM=0)
+    endif()
     add_dependencies(xpcog-uicore-tests xpcog-assets)
     set_target_properties(xpcog-uicore-tests PROPERTIES FOLDER tests)
     catch_discover_tests(xpcog-uicore-tests)
@@ -534,6 +541,11 @@ if(XPCOG_BUILD_GTK_APP)
         xpcog-gtkcore
         Catch2::Catch2WithMain
         XPCog::warnings)
+    if(XPCOG_WITH_LASTFM)
+        target_compile_definitions(xpcog-gtk-tests PRIVATE XPCOG_WITH_LASTFM=1)
+    else()
+        target_compile_definitions(xpcog-gtk-tests PRIVATE XPCOG_WITH_LASTFM=0)
+    endif()
 
     set_target_properties(xpcog-gtk-tests PROPERTIES FOLDER tests)
 

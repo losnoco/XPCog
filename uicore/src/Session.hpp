@@ -292,6 +292,7 @@ public:
     /// effectApplied(Effect::OnlineLyrics).
     [[nodiscard]] LyricsLookup* lyricsLookup() noexcept;
 
+    /// Null when the build has Last.fm disabled (XPCOG_WITH_LASTFM).
     [[nodiscard]] LastFmAccount*       lastFm() noexcept { return lastFm_.get(); }
     [[nodiscard]] Scrobbler*           scrobbler() noexcept { return scrobbler_.get(); }
     [[nodiscard]] ListenBrainzAccount* listenBrainz() noexcept { return listenBrainz_.get(); }
@@ -419,9 +420,12 @@ private:
     /// effect without a relaunch.
     void applyRemoteSettings();
 
-    /// Builds the two accounts, the two scrobblers and the play clock, and
-    /// wires the clock's thresholds to the library and the scrobblers.
+    /// Builds the accounts, the scrobblers and the play clock, and wires the
+    /// clock's thresholds to the library and the scrobblers. Last.fm's half
+    /// only when the build has XPCOG_WITH_LASTFM; ListenBrainz's always.
     void wireScrobbling();
+    /// The Last.fm account and its scrobbler, queued at `queue`.
+    void wireLastFm(const std::filesystem::path& queue);
 
     /// Builds the lookup behind the Lyrics pane, when this build can make an
     /// HTTP request at all.
