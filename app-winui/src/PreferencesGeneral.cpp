@@ -5,7 +5,6 @@
 // keys, conditions and wording. Where the two players differ it is said here.
 
 #include "xpcog/core/net/HttpClient.hpp"
-#include "xpcog/platform/CrashReporter.hpp"
 
 #include <array>
 #include <cstdio>
@@ -54,15 +53,6 @@ void PreferencesWindow::buildGeneralPage() {
     row->number(tr("Streaming buffer (bytes)"), "httpStreamingBufferSize", 65536, 134217728, 65536);
     row->note(tr("How much of an internet radio stream is read ahead. Raise it for a slow or "
                  "distant station."));
-
-    const Row consent = row->toggle(tr("Send crash reports and usage data"), "sentryConsented");
-    if (platform::crashReportingAvailable()) {
-        row->note(tr("Nothing is collected or sent while this is off."));
-        row->link(tr("Privacy policy"), platform::kPrivacyPolicyUrl);
-    } else {
-        consent.enable(false);
-        row->note(tr("Crash reporting is not included in this build."));
-    }
 
     row->heading(tr("Lyrics"));
     // How, before where from: it applies to the file's own lyrics as much as

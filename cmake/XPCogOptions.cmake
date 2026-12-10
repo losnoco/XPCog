@@ -66,7 +66,7 @@ option(XPCOG_WITH_PSF       "PSF container (HighlyComplete; cores land separatel
 option(XPCOG_WITH_SID       "Commodore 64 tunes (libsidplayfp)" OFF)
 
 # The REST remote control. OFF for a bare `cmake` and ON in the presets, which is
-# XPCOG_WITH_SENTRY's rule -- but off here for a second reason the others do not
+# XPCOG_WITH_FFMPEG's rule -- but off here for a second reason the others do not
 # have. The wx player's single-instance code made the argument against this
 # program owning a listening socket at all: "the firewall asks the user to approve a *music
 # player* wanting network access, which is alarming, unanswerable and entirely
@@ -76,13 +76,6 @@ option(XPCOG_WITH_SID       "Commodore 64 tunes (libsidplayfp)" OFF)
 # switch, and a build that never compiles a server is the strongest form of the
 # answer.
 option(XPCOG_WITH_REST "REST remote-control server (cpp-httplib)" OFF)
-
-# Crash reporting, which is opt-in twice over: this decides whether the reporter
-# is *built*, and `sentryConsented` decides whether it ever runs. OFF here for
-# the same reason XPCOG_WITH_FFMPEG is -- sentry-native builds crashpad and, on
-# Linux, libunwind, which is a lot to hand someone who typed plain `cmake`. The
-# presets turn it on. See platform/include/xpcog/platform/CrashReporter.hpp.
-option(XPCOG_WITH_SENTRY "Opt-in crash reporting (sentry-native)" OFF)
 
 # Sanitizers are opt-in; the RT-safety work in M1a wants them available early.
 set(XPCOG_SANITIZE "" CACHE STRING "Sanitizers, e.g. address;undefined")

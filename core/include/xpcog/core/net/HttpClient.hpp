@@ -89,8 +89,7 @@ public:
 ///
 /// Null rather than a throwing stub, because the one caller has to degrade
 /// gracefully anyway: a player built without HTTP has no internet radio either,
-/// and the preferences pane greys the row and says so -- the same shape as the
-/// crash-reporting checkbox in a build without Sentry.
+/// and the preferences pane greys the row and says so.
 [[nodiscard]] std::unique_ptr<IHttpClient> makeCurlHttpClient();
 
 /// True when this build has a real HTTP client to hand out. Lets a caller ask

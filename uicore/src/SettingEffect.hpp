@@ -51,7 +51,6 @@ enum class Effect {
     WaveformSeekBar,  ///< The seek bars' waveform: shown or not, and how it is drawn.
     Scrobbler,        ///< Start or stop the submission workers, and re-point ListenBrainz.
     OnlineLyrics,     ///< Re-point the lookup and redraw the Lyrics pane, which may now ask.
-    CrashReporter,    ///< Start or close the SDK, in both directions.
     RestartRemote,    ///< Rebind the REST server, so a port change needs no relaunch.
     Internal,         ///< Session state, not a preference. Never written remotely.
 };

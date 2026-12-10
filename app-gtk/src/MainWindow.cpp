@@ -7,7 +7,6 @@
 #include "Translations.hpp"
 
 #include "xpcog/core/Version.hpp"
-#include "xpcog/platform/CrashReporter.hpp"
 #include "xpcog/platform/OpenUrl.hpp"
 
 #include <algorithm>
@@ -830,7 +829,6 @@ void MainWindow::onEffectApplied(Effect effect, const std::string& key) {
         case Effect::ReopenOutput:
         case Effect::Volume:
         case Effect::Scrobbler:
-        case Effect::CrashReporter:
         case Effect::RestartRemote:
         case Effect::None:
         case Effect::Internal:
@@ -1273,65 +1271,6 @@ void MainWindow::followChapters(std::vector<Url> files) {
             }
         },
         pending);
-}
-
-void MainWindow::askCrashReportingConsent() {
-    Settings& settings = session_.settings();
-    if (!platform::crashReportingAvailable() || settings.SentryAskedConsent()) {
-        return;
-    }
-
-    // Recorded *before* the answer, which is what Cog does and is not an
-    // oversight in either place (Window/MainWindow.m:36 writes the flag outside
-    // the completion handler). The promise is "we won't ask you again", and it
-    // has to hold for the person who closed the dialog without answering just
-    // as much as for the one who pressed No -- otherwise declining to decide is
-    // the one response that gets asked again every launch.
-    settings.setSentryAskedConsent(true);
-
-    AdwDialog* dialog = adw_alert_dialog_new(
-        app::tr("Crash reporting").c_str(),
-        app::tr("Would you like to allow Sentry to submit crash reports?\n\n"
-                "You may turn this off again in Preferences. We won't ask you again.")
-            .c_str());
-    adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(dialog), "no", app::tr("No").c_str(), "yes",
-                                   app::tr("Yes").c_str(), nullptr);
-    adw_alert_dialog_set_response_appearance(ADW_ALERT_DIALOG(dialog), "yes",
-                                             ADW_RESPONSE_SUGGESTED);
-    adw_alert_dialog_set_default_response(ADW_ALERT_DIALOG(dialog), "no");
-    adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(dialog), "no");
-
-    GtkWidget* policy = gtk_link_button_new_with_label(std::string{platform::kPrivacyPolicyUrl}.c_str(),
-                                                       app::tr("Privacy policy").c_str());
-    gtk_widget_set_halign(policy, GTK_ALIGN_CENTER);
-    adw_alert_dialog_set_extra_child(ADW_ALERT_DIALOG(dialog), policy);
-
-    // Whichever window is actually on screen. Cog has two prompts for this,
-    // one per window class; here there is one, and it asks which mode it is in.
-    GtkWidget* parent = (mini_ && mini_->visible()) ? mini_->widget() : GTK_WIDGET(window_);
-    adw_alert_dialog_choose(
-        ADW_ALERT_DIALOG(dialog), parent, nullptr,
-        [](GObject* source, GAsyncResult* result, gpointer data) {
-            auto*       self     = static_cast<MainWindow*>(data);
-            const char* response = adw_alert_dialog_choose_finish(ADW_ALERT_DIALOG(source), result);
-            Settings&   stored   = self->session_.settings();
-            if (g_strcmp0(response, "yes") != 0) {
-                // No is already the stored default; writing it anyway so that
-                // the answer is a value someone can see rather than an absence
-                // they have to infer.
-                stored.setSentryConsented(false);
-                stored.sync();
-                return;
-            }
-            stored.setSentryConsented(true);
-            // Flushed here rather than at quit: this is the one setting whose
-            // whole point is to be read on the *next* launch, including the
-            // launch after a crash, and a crash is precisely the exit that
-            // never reaches Settings::sync.
-            stored.sync();
-            platform::startCrashReporting();
-        },
-        this);
 }
 
 void MainWindow::persistState() {

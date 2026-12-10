@@ -192,6 +192,14 @@ void Settings::applyMigrations() {
                  }
              }
          }},
+        // v3: crash reporting is gone, and with it the two keys that held the
+        // listener's answer to it. Erased rather than left behind, so that a
+        // settings file does not go on carrying a consent to something this
+        // program can no longer do.
+        {3, [](ISettingsStore& store) {
+             store.remove("sentryConsented");
+             store.remove("sentryAskedConsent");
+         }},
     };
 
     int version = SettingsSchemaVersion();

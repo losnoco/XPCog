@@ -5,7 +5,7 @@
 // The NSOperationQueue plumbing around it does not come along -- core stays
 // single-threaded and synchronous, and the app decides what runs where. That is
 // not a simplification for its own sake: Cog's loader interleaves progress
-// reporting, Sentry spans and sandbox handles with the actual work, and none of
+// reporting, crash-reporter spans and sandbox handles with the actual work, and none of
 // those belong in a library.
 //
 // Toolkit-free, so the CLI and the tests scan without an event loop.

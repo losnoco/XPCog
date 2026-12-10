@@ -54,7 +54,7 @@ constexpr std::array kCuratedKeys = {
     "scopeStrokeWidth", "scopeGain", "scopeWindowMs", "scopeFrameRate", "scopeTrigger",
     "scopeFill", "scopeLogScale",
     // General
-    "sentryConsented", "httpStreamingBufferSize",
+    "httpStreamingBufferSize",
     // Appearance
     "floatingMiniWindow", "waveformSeekBar", "waveformRectified", "waveformLogScale",
     "waveformHeight", "waveformPlayedColor", "waveformUnplayedColor",
@@ -76,19 +76,15 @@ constexpr std::array kCuratedKeys = {
 /// Settings::applyMigrations(), so typing into it makes migrations re-run or be
 /// skipped, and nothing about a spin box suggests that. UserDefaultURLsKey is the
 /// Open URL history -- a newline-separated list the dialog maintains, where a
-/// hand edit can only produce entries that will not parse. sentryAskedConsent
-/// records that the prompt has been shown; it is the answer next to it on General
-/// that decides anything, and a checkbox here that re-armed a one-time dialog
-/// would read as a second consent switch.
+/// hand edit can only produce entries that will not parse.
 /// The rest are the session's own record of itself rather than anything asked
 /// for: which mode the window was in, how playback was left and where, whether
 /// the tray notice has been shown, and the pre-split `outputDevice` a settings
 /// file may still carry. Editing any of them changes what the *last* session is
 /// remembered to have done, which is not a preference.
 constexpr std::array kInternalKeys = {"settingsSchemaVersion", "UserDefaultURLsKey",
-                                      "sentryAskedConsent",    "lastPlaybackStatus",
-                                      "miniMode",              "trayHideAnnounced",
-                                      "outputDevice"};
+                                      "lastPlaybackStatus",    "miniMode",
+                                      "trayHideAnnounced",     "outputDevice"};
 
 [[nodiscard]] bool contains(std::span<const char* const> keys, std::string_view key) {
     return std::any_of(keys.begin(), keys.end(),

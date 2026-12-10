@@ -179,33 +179,6 @@ behind it, the peak held for a second and a half, and a lamp for clipping that a
 click clears. Scrolling Waveform shows the last four seconds as an envelope. Both
 read the audio being heard, and surround is metered as its front pair.
 
-## Crash reporting
-
-**Off unless you turn it on.** On
-the first launch XPCog asks, once, whether it may send crash reports and usage data
-to <https://cog-analytics.losno.co>, and it never asks again whatever the answer
-was. Preferences → General is where it is changed afterwards, and the switch takes
-effect immediately in both directions — unticking it shuts the reporter down for
-the running session rather than at the next launch.
-
-Until it is ticked, no reporter is initialised, no report database is created and
-nothing leaves the machine. That is deliberately stronger than the SDK's own
-opt-in mode, which starts a client and then holds events back: here there is no
-client. [What is collected, and what happens to
-it](https://www.iubenda.com/privacy-policy/59859310).
-
-It is [sentry-native](https://github.com/getsentry/sentry-native) underneath,
-where Cog uses the Sentry Cocoa SDK, and the keys are Cog's own —
-`sentryConsented` and `sentryAskedConsent` — so an answer given in Cog on macOS
-carries over rather than being asked for again. The reporter lives in
-`platform/`, behind a four-function header that never exposes the SDK; see
-[`platform/include/xpcog/platform/CrashReporter.hpp`](platform/include/xpcog/platform/CrashReporter.hpp).
-
-The presets build it. `-D XPCOG_WITH_SENTRY=OFF` leaves it out entirely, which is
-the default for a plain `cmake` with no preset: the port builds crashpad, and that
-is a lot to hand someone who only wants a player. Such a build still shows the
-switch, greyed out, saying why.
-
 ## Last.fm
 
 Scrobbling, with the **desktop** authentication flow rather than the mobile one

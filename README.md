@@ -171,9 +171,6 @@ trigger, fill and scale and the spectrum's peak markers. View → Show Waveform 
 the seek bar, analysed once in the background and cached; Preferences →
 Appearance has its height, colours and drawing style.
 
-**Crash reporting.** Off unless you tick it on the first launch, and nothing is
-initialised until you do. [What is collected](https://www.iubenda.com/privacy-policy/59859310).
-
 **Languages.** English and Spanish, following the system; Preferences → General
 has the picker. Adding a language is one `.po` — [`app/locale/README.md`](app/locale/README.md).
 

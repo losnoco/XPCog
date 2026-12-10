@@ -9,13 +9,13 @@
     {
       "name": "base",
       "hidden": true,
-      "description": "FFmpeg is on here rather than left to the option default, which is OFF. Without it a fresh clone silently builds no AAC, ALAC, WMA, AC3, DTS or TAK, and CI never compiles that decoder at all. The option stays OFF by default for anyone configuring by hand who does not want the dependency. Crash reporting is on for the same reason and with the same caveat: the reporter is built, and stays inert until the listener consents to it.",
+      "description": "FFmpeg is on here rather than left to the option default, which is OFF. Without it a fresh clone silently builds no AAC, ALAC, WMA, AC3, DTS or TAK, and CI never compiles that decoder at all. The option stays OFF by default for anyone configuring by hand who does not want the dependency.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "VCPKG_MANIFEST_FEATURES": "sentry;ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm",
+        "VCPKG_MANIFEST_FEATURES": "ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm",
         "XPCOG_WITH_FFMPEG": "ON",
         "XPCOG_WITH_VGMSTREAM": "ON",
         "XPCOG_WITH_PSF": "ON",
@@ -24,7 +24,6 @@
         "XPCOG_WITH_MIDI": "ON",
         "XPCOG_WITH_ADPLUG": "ON",
         "XPCOG_WITH_LIBVGM": "ON",
-        "XPCOG_WITH_SENTRY": "ON",
         "XPCOG_WITH_REST": "ON"
       }
     },
@@ -45,7 +44,7 @@
     {
       "name": "app-only",
       "hidden": true,
-      "description": "Just the application: no xpcog-cli, no test suite. What this saves is compile and link time only -- vcpkg still installs the catch2 default feature, because features cannot be subtracted from an inherited list without restating the whole of it (see linux-headless), and unlike the sentry case that taught that lesson, catch2 costs a download rather than a crashpad build. Each concrete preset below configures its own build tree named after itself, as every preset here does.",
+      "description": "Just the application: no xpcog-cli, no test suite. What this saves is compile and link time only -- vcpkg still installs the catch2 default feature, because features cannot be subtracted from an inherited list without restating the whole of it (see linux-headless), and catch2 costs a download rather than a build. Each concrete preset below configures its own build tree named after itself, as every preset here does.",
       "cacheVariables": {
         "XPCOG_BUILD_CLI": "OFF",
         "XPCOG_BUILD_TESTS": "OFF"
@@ -177,10 +176,9 @@
         "linux",
         "debug"
       ],
-      "description": "What CI's headless Linux job builds. It used to say `--preset linux-debug -D XPCOG_BUILD_APP=OFF`, which stopped being enough when the crash reporter arrived: XPCOG_BUILD_APP=OFF means platform/ is never added and nothing links sentry, but vcpkg decides what to install from the feature list and installed it anyway -- so the job built crashpad, and libunwind under it, for a target that could not use either. Features cannot be subtracted from an inherited list, so `sentry` is dropped by restating. The list lives here rather than in a -D on the CI step for the reason the comment on that step gives: one list, in one file.",
+      "description": "What CI's headless Linux job builds: the player off, so no toolkit and no platform layer. A preset rather than `--preset linux-debug -D XPCOG_BUILD_APP=OFF` on the CI step, so that what the job builds is named in one file.",
       "cacheVariables": {
         "XPCOG_BUILD_APP": "OFF",
-        "XPCOG_WITH_SENTRY": "OFF",
         "VCPKG_MANIFEST_FEATURES": "ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm"
       }
     },
@@ -191,10 +189,10 @@
         "linux",
         "debug"
       ],
-      "description": "The configuration the minimp3 chapter reader exists for: XPCOG_WITH_FFMPEG defaults OFF and every other preset turns it on, so without a preset of its own the no-FFmpeg path would never be built. Features restated without ffmpeg, as linux-headless restates them without sentry. The app builds too -- this is a listener's minimal build, not only a test shape.",
+      "description": "The configuration the minimp3 chapter reader exists for: XPCOG_WITH_FFMPEG defaults OFF and every other preset turns it on, so without a preset of its own the no-FFmpeg path would never be built. Features restated without ffmpeg, since features cannot be subtracted from an inherited list. The app builds too -- this is a listener's minimal build, not only a test shape.",
       "cacheVariables": {
         "XPCOG_WITH_FFMPEG": "OFF",
-        "VCPKG_MANIFEST_FEATURES": "sentry;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm"
+        "VCPKG_MANIFEST_FEATURES": "vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm"
       }
     }
   ],

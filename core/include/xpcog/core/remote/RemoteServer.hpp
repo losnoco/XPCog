@@ -12,7 +12,7 @@
 // listening socket at all: on Windows the firewall asks the user to approve a
 // *music player* wanting network access, which is "alarming, unanswerable and
 // entirely self-inflicted". That argument has not gone away, so it is answered
-// the way the crash reporter answers its own -- opt in twice. XPCOG_WITH_REST
+// by opting in twice. XPCOG_WITH_REST
 // decides whether any of this is compiled; `remoteEnable` decides whether it
 // ever listens, and it is false by default. The default bind is loopback, which
 // raises no firewall prompt.
@@ -173,7 +173,7 @@ private:
 ///
 /// Lets the preferences pane ask before constructing anything, which is what it
 /// wants: a build without XPCOG_WITH_REST greys the pane and says why, the same
-/// shape as the crash-reporting checkbox in a build without Sentry.
+/// shape as the internet-radio row in a build without HTTP.
 [[nodiscard]] bool remoteServerAvailable() noexcept;
 
 }  // namespace xpcog::remote

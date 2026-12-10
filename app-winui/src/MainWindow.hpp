@@ -139,12 +139,9 @@ private:
     /// The tabs, and what can be done about them.
     void refreshPlaylists();
     winrt::fire_and_forget showAbout();
-    /// Cog's crash-reporting question, asked once ever, as the window first
-    /// appears.
-    winrt::Windows::Foundation::IAsyncAction askCrashReportingConsent();
-    /// What follows the window's first appearance: the consent question, and
-    /// then the mini player if that is where the listener left off.
-    winrt::fire_and_forget startUp();
+    /// What follows the window's first appearance: the mini player, if that is
+    /// where the listener left off.
+    void startUp();
     void showPreferences(std::optional<PreferencesPage> page);
     /// A ContentDialog ready to show over this window, with the default button
     /// and the theme set the way every dialog here wants them.

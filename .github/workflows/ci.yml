@@ -174,12 +174,10 @@ jobs:
       # as are libgl1-mesa-dev and libglu1-mesa-dev, which were there for
       # vcpkg's opengl port -- a wxWidgets dependency and nothing else's.
       #
-      # **autoconf-archive is back, for a different port.** sentry-native depends
-      # on libunwind on Linux, and vcpkg's libunwind is an autotools build that
-      # refuses to configure without `autoconf autoconf-archive automake
-      # libtoolize` on the system. Three of those four were already here, which
-      # is why adding the crash reporter took every Linux job down at once with a
-      # message naming a package nobody had asked for: the failure is at vcpkg
+      # autoconf-archive came back for vcpkg's libunwind, an autotools build
+      # that refuses to configure without it. libunwind was there for the crash
+      # reporter, which has since been removed; the package stays until a cold
+      # build shows no other port wants it. A port missing it fails at vcpkg
       # install time, before a compiler is even detected, so what it looks like
       # is CMake unable to find Ninja.
       #
@@ -459,10 +457,8 @@ jobs:
       # Without the player. Its GTK floor is newer than this runner -- 24.04
       # has GTK 4.14 and libadwaita 1.5 -- and the runner is chosen for the
       # versions of everything else, which is what this job is about. The
-      # substitutions checked below are all codec and engine libraries, and the
-      # feature list is untouched, so `sentry` is still requested and the curl
-      # veto still has to hold. The player on the distribution's GTK is the
-      # matrix job's, on ubuntu-26.04.
+      # substitutions checked below are all codec and engine libraries. The
+      # player on the distribution's GTK is the matrix job's, on ubuntu-26.04.
       - name: Configure
         id: configure
         run: cmake --preset linux-repo-debug -D XPCOG_BUILD_APP=OFF
@@ -486,7 +482,7 @@ jobs:
           set -u
           installed=build/linux-repo-debug/vcpkg_installed/x64-linux/share
           status=0
-          for port in ffmpeg libarchive sqlite3 soxr opus opusfile \
+          for port in ffmpeg openssl curl libarchive sqlite3 soxr opus opusfile \
                       wavpack libopenmpt libgme libmpcdec libsidplayfp \
                       adplug libbinio; do
               if [ -d "$installed/$port" ]; then
@@ -494,15 +490,7 @@ jobs:
                   status=1
               fi
           done
-          # curl and openssl moved out of that list and into this one when the
-          # crash reporter arrived, and the move is the assertion rather than a
-          # weakening of it. sentry-native's transport depends on libcurl as a
-          # dependency of the *port*, so vcpkg builds curl and OpenSSL whatever
-          # this job decides about ours. Taking the system copy as well would put
-          # two libcurls and two OpenSSLs in one process; XPCogSystemDeps.cmake
-          # therefore vetoes the curl substitution whenever `sentry` is
-          # requested, and what has to be checked is that it actually did.
-          for port in curl openssl taglib catch2 vgmstream spessasynth-core \
+          for port in taglib catch2 vgmstream spessasynth-core \
                       libflac libogg libvorbis zlib; do
               if [ ! -d "$installed/$port" ]; then
                   echo "::error::vcpkg did not build $port, which it must: this runner cannot supply it"
@@ -566,13 +554,8 @@ jobs:
           endpoint: ${{ secrets.R2_ENDPOINT }}
 
       # One preset, no -D. This step used to be `--preset linux-debug -D
-      # XPCOG_BUILD_APP=OFF`, and that stopped being enough when the crash
-      # reporter arrived: XPCOG_BUILD_APP=OFF means platform/ is never added and
-      # nothing links sentry, but the feature list is what vcpkg installs from,
-      # so the job built crashpad -- and libunwind under it -- for a target that
-      # could not use either. A feature cannot be subtracted by overriding, so
-      # `linux-headless` restates the list without it. The list stays in
-      # CMakePresets.json: one list, in one file.
+      # XPCOG_BUILD_APP=OFF`; `linux-headless` names the same build, and keeps
+      # what the job builds in CMakePresets.json: one list, in one file.
       #
       # Worth keeping the reason the old override's quotes were load-bearing,
       # because the next person to add a -D of a CMake list will meet it: a CMake

@@ -3476,8 +3476,7 @@ That is a fuzzing target and not the place to save a download.
 
 **No API key ships**, exactly as Cog ships none — `Secrets.template.xcconfig` is
 blank there and `XPCOG_LASTFM_API_KEY` is blank here. A build without one
-compiles every line of this and says so, which is the same shape as
-`XPCOG_WITH_SENTRY` — with one departure from Cog: the pane takes a key and
+compiles every line of this and says so — with one departure from Cog: the pane takes a key and
 shared secret of the listener's own, kept as a second `wxSecretStore` record
 beside the session (the key in the username slot, so the two halves are one
 record and cannot disagree) and handed to `LastFmClient::setCredentials()`,
@@ -4224,16 +4223,15 @@ starts from the file rather than from a format table — the commented-out contr
 hard-codes a list of fields, and the first question it never had to answer is what to
 do with a name that is not on it.
 
-**Sentry, since ported.** It was on the not-ported list and has come off it. Cog's
-arrangement is a consent flag and an SDK started only when it is set, and both
-halves travel: `sentryConsented` and `sentryAskedConsent` keep Cog's key names, the
-prompt keeps Cog's wording and Cog's promise to ask only once
-(`Window/MainWindow.m:19-38`), and the switch closes the SDK the moment it is
-unticked rather than at the next launch (`AppController.m:384-425`). The SDK is
-sentry-native rather than the Cocoa one; what does not travel with it is the
-tracing Cog instruments in `PlaylistLoader.m`, because nothing here starts a
-transaction, and the user-feedback window Cog shows after a crash. See
-`platform/include/xpcog/platform/CrashReporter.hpp`.
+**Sentry, ported and then removed.** It came off the not-ported list in 2.x,
+on Cog's own arrangement (`sentryConsented`, `sentryAskedConsent`, a prompt asked
+once, the SDK closed the moment the switch was unticked), and was taken out again
+in December 2026. XPCog has no crash reporter, no consent prompt and no switch in
+Preferences; settings migration v3 erases the two keys from an existing settings
+file. The practical reason was sentry-native's dependency chain -- crashpad, a
+helper executable staged beside the player, and on Linux vcpkg's libunwind, whose
+pinned download broke a cold build -- weighed against a reporter almost nobody
+had opted into. A deliberate difference from Cog, which keeps the Cocoa SDK.
 
 ---
 

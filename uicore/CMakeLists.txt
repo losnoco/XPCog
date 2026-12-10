@@ -27,8 +27,8 @@
 # identity would be misattributing somebody's listening history.
 #
 # A build without them compiles all of the scrobbling code and reports itself as
-# carrying no key, which is the same shape as XPCOG_WITH_SENTRY -- except that
-# the listener can enter a key of their own in the preferences pane.
+# carrying no key, and the listener can enter a key of their own in the
+# preferences pane.
 set(XPCOG_LASTFM_API_KEY "" CACHE STRING
     "Last.fm API key. Apply at https://www.last.fm/api/account/create")
 set(XPCOG_LASTFM_API_SECRET "" CACHE STRING
@@ -118,8 +118,8 @@ target_include_directories(xpcog-uicore
     PUBLIC  src
     PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
-# platform is here because PlaybackController reports to the crash reporter.
-# codecs is *not*: nothing under src/ includes a decoder, and the frontends link
+# platform is here for the secret store, the media integration and the file
+# manager the session drives. codecs is *not*: nothing under src/ includes a decoder, and the frontends link
 # it themselves.
 target_link_libraries(xpcog-uicore
     PUBLIC  xpcog-core xpcog-platform

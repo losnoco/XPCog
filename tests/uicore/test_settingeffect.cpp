@@ -142,8 +142,8 @@ TEST_CASE("session state is marked internal", "[settings][remote]") {
     // These are what the last session did, not preferences. The API reads them
     // and refuses to write them.
     for (const char* key : {"settingsSchemaVersion", "UserDefaultURLsKey",
-                            "sentryAskedConsent", "lastPlaybackStatus", "miniMode",
-                            "trayHideAnnounced", "outputDevice"}) {
+                            "lastPlaybackStatus", "miniMode", "trayHideAnnounced",
+                            "outputDevice"}) {
         INFO("key: " << key);
         CHECK(effectOf(key).effect == Effect::Internal);
     }

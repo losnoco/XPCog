@@ -64,13 +64,8 @@ than leaving it to be found in the Last.fm pane.
 Not passed with `-D`: that would put the secret in `CMakeCache.txt`, where it
 outlives the environment that supplied it.
 
-## Three differences from `linux-repo-release`
+## Two differences from `linux-repo-release`
 
-- **Crash reporting is off.** It is the upstream project's Sentry, and a
-  distribution package is not the right thing to report from. It also drops
-  sentry-native, crashpad and libunwind from the vcpkg build and frees the
-  system libcurl: `XPCogSystemDeps` forces vcpkg's curl whenever `sentry` is
-  asked for, so that one process cannot end up holding two of them.
 - **Tests are off.** The suite is not what ships.
 - **`CMAKE_INSTALL_LIBDIR` is `lib/xpcog`.** The one bundled shared library is
   vcpkg's `libvgmstream.so`, and a private copy of it in `/usr/lib` would claim

@@ -107,16 +107,8 @@ build() {
   # vcpkg ships a bootstrap script rather than a binary in the git tree.
   [ -x "$VCPKG_ROOT/vcpkg" ] || "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
 
-  # Four differences from linux-repo-release, each with a reason a package has
+  # Three differences from linux-repo-release, each with a reason a package has
   # and a developer build does not:
-  #
-  #   sentry OFF   -- crash reporting is the upstream project's, pointed at the
-  #                   project's own Sentry, and a distribution package is not
-  #                   the right thing to send reports from. It also drops
-  #                   sentry-native, crashpad and libunwind from the vcpkg
-  #                   build, and frees the system libcurl: cmake/XPCogSystemDeps
-  #                   forces vcpkg's curl whenever sentry is asked for, so that
-  #                   one process cannot end up holding two libcurls.
   #
   #   tests OFF    -- the suite is not what ships, and building it here would
   #                   pull Catch2 in for binaries the package discards.
@@ -141,7 +133,6 @@ build() {
       -DCMAKE_INSTALL_LIBDIR=lib/xpcog \
       -DXPCOG_USE_SYSTEM_LIBS=ON \
       -DXPCOG_BUILD_TESTS=OFF \
-      -DXPCOG_WITH_SENTRY=OFF \
       -DVCPKG_MANIFEST_FEATURES="ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm" \
       -DXPCOG_WITH_FFMPEG=ON \
       -DXPCOG_WITH_VGMSTREAM=ON \

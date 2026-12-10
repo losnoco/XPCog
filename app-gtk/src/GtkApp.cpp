@@ -6,7 +6,6 @@
 #include "PlaybackController.hpp"
 
 #include "xpcog/core/Version.hpp"
-#include "xpcog/platform/CrashReporter.hpp"
 #include "xpcog/platform/DesktopIdentity.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
 
@@ -92,13 +91,6 @@ void GtkApp::onStartup() {
     // built labelled in English.
     installTranslations(settings_->Language());
 
-    // Crash reporting, if and only if the listener has already said yes. Here
-    // rather than after the window, so that a crash while the codecs are
-    // registered or the library is opened is still reported.
-    if (settings_->SentryConsented()) {
-        platform::startCrashReporting();
-    }
-
     // Settings before codecs are built from it: a decoder is handed these on
     // construction, so the registry has to be holding them by the time anything
     // asks it to open a file.
@@ -128,11 +120,6 @@ void GtkApp::ensureWindow() {
     session_->start();
 
     ticker_.start(app::PlaybackController::kTickIntervalMs, [this] { session_->tick(); });
-
-    // After the window is up, and after this activation has presented it:
-    // a dialog wants a parent that is on screen.
-    g_idle_add_once([](gpointer data) { static_cast<GtkApp*>(data)->window_->askCrashReportingConsent(); },
-                    this);
 }
 
 void GtkApp::onActivate() {

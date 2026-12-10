@@ -120,27 +120,3 @@ set_target_properties(xpcog-gtk PROPERTIES
 
 install(TARGETS xpcog-gtk RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 xpcog_install_linux_runtime(xpcog-gtk)
-
-# crashpad's handler, beside the executable, which is where
-# platform/src/common/SentryCrashReporter.cpp looks. sentry-native sets no
-# default for its path, and the failure without it is the quiet kind:
-# messages are still sent, and actual crashes simply never appear.
-# vcpkg_copy_tools() puts it under tools/<port>/; named rather than found on
-# PATH, because what has to run is the handler from the same sentry-native
-# this linked against.
-if(XPCOG_WITH_SENTRY)
-    set(_handler
-        "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/sentry-native/crashpad_handler")
-    if(EXISTS "${_handler}")
-        add_custom_command(TARGET xpcog-gtk POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                    "${_handler}" "$<TARGET_FILE_DIR:xpcog-gtk>"
-            COMMENT "Staging crashpad_handler"
-            VERBATIM)
-        install(PROGRAMS "${_handler}" DESTINATION "${CMAKE_INSTALL_BINDIR}")
-    else()
-        message(STATUS
-            "XPCog: crashpad_handler not found at ${_handler} -- this build will "
-            "report messages but not crashes.")
-    endif()
-endif()

@@ -381,254 +381,242 @@ msgid "gapless edges"
 msgstr ""
 
 #: uicore/src/Credits.cpp:26
-msgid "opt-in crash reporting"
-msgstr ""
-
-#: uicore/src/Credits.cpp:27
-msgid "the crash handler, under sentry-native"
-msgstr ""
-
-#: uicore/src/Credits.cpp:28
-msgid "stack traces in crash reports on Linux"
-msgstr ""
-
-#: uicore/src/Credits.cpp:29
 msgid "compression in the remote control's HTTP server"
 msgstr ""
 
-#: uicore/src/Credits.cpp:30
+#: uicore/src/Credits.cpp:27
 msgid "resampling, under Rubber Band"
 msgstr ""
 
-#: uicore/src/Credits.cpp:31
+#: uicore/src/Credits.cpp:28
 msgid "vector maths, under Rubber Band"
 msgstr ""
 
-#: uicore/src/Credits.cpp:37 uicore/src/Credits.cpp:45 uicore/src/Credits.cpp:46
+#: uicore/src/Credits.cpp:34 uicore/src/Credits.cpp:42 uicore/src/Credits.cpp:43
 msgid "user interface"
 msgstr ""
 
-#: uicore/src/Credits.cpp:38
+#: uicore/src/Credits.cpp:35
 msgid "windowing, startup and single instance"
 msgstr ""
 
-#: uicore/src/Credits.cpp:39
+#: uicore/src/Credits.cpp:36
 msgid "drawing the spectrum, the oscilloscope and the waveform"
 msgstr ""
 
-#: uicore/src/Credits.cpp:40
+#: uicore/src/Credits.cpp:37
 msgid "the Windows Runtime from C++"
 msgstr ""
 
-#: uicore/src/Credits.cpp:41
+#: uicore/src/Credits.cpp:38
 msgid "folder listing for the PSF cores"
 msgstr ""
 
-#: uicore/src/Credits.cpp:47
+#: uicore/src/Credits.cpp:44
 msgid "D-Bus, media keys and notifications"
 msgstr ""
 
-#: uicore/src/Credits.cpp:48
+#: uicore/src/Credits.cpp:45
 msgid "the password store"
 msgstr ""
 
-#: uicore/src/Credits.cpp:52
+#: uicore/src/Credits.cpp:49
 msgid "FLAC"
 msgstr ""
 
-#: uicore/src/Credits.cpp:53
+#: uicore/src/Credits.cpp:50
 msgid "Ogg Vorbis"
 msgstr ""
 
-#: uicore/src/Credits.cpp:54
+#: uicore/src/Credits.cpp:51
 msgid "Opus"
 msgstr ""
 
-#: uicore/src/Credits.cpp:55
+#: uicore/src/Credits.cpp:52
 msgid "MP3"
 msgstr ""
 
-#: uicore/src/Credits.cpp:56
+#: uicore/src/Credits.cpp:53
 msgid "WavPack"
 msgstr ""
 
-#: uicore/src/Credits.cpp:57
+#: uicore/src/Credits.cpp:54
 msgid "Musepack"
 msgstr ""
 
-#: uicore/src/Credits.cpp:58
+#: uicore/src/Credits.cpp:55
 msgid "AAC, ALAC, WMA and more"
 msgstr ""
 
-#: uicore/src/Credits.cpp:59
+#: uicore/src/Credits.cpp:56
 msgid "tag reading"
 msgstr ""
 
-#: uicore/src/Credits.cpp:60
+#: uicore/src/Credits.cpp:57
 msgid "text conversion, under TagLib"
 msgstr ""
 
-#: uicore/src/Credits.cpp:61
+#: uicore/src/Credits.cpp:58
 msgid "tracker modules"
 msgstr ""
 
-#: uicore/src/Credits.cpp:62
+#: uicore/src/Credits.cpp:59
 msgid "MP3 samples, under libopenmpt"
 msgstr ""
 
-#: uicore/src/Credits.cpp:63
+#: uicore/src/Credits.cpp:60
 msgid "console chiptunes"
 msgstr ""
 
-#: uicore/src/Credits.cpp:64
+#: uicore/src/Credits.cpp:61
 msgid "archives, and the SC-55 ROMs"
 msgstr ""
 
-#: uicore/src/Credits.cpp:65
+#: uicore/src/Credits.cpp:62
 msgid "bzip2 archives, under libarchive"
 msgstr ""
 
-#: uicore/src/Credits.cpp:66
+#: uicore/src/Credits.cpp:63
 msgid "XZ and LZMA archives, under libarchive"
 msgstr ""
 
-#: uicore/src/Credits.cpp:67
+#: uicore/src/Credits.cpp:64
 msgid "LZ4 archives, under libarchive"
 msgstr ""
 
-#: uicore/src/Credits.cpp:68
+#: uicore/src/Credits.cpp:65
 msgid "Zstandard archives, under libarchive"
 msgstr ""
 
-#: uicore/src/Credits.cpp:69
+#: uicore/src/Credits.cpp:66
 msgid "game streaming formats"
 msgstr ""
 
-#: uicore/src/Credits.cpp:70
+#: uicore/src/Credits.cpp:67
 msgid "Commodore 64 SID"
 msgstr ""
 
-#: uicore/src/Credits.cpp:71
+#: uicore/src/Credits.cpp:68
 msgid "AdLib and OPL2 formats"
 msgstr ""
 
-#: uicore/src/Credits.cpp:72
+#: uicore/src/Credits.cpp:69
 msgid "AdPlug's file reading"
 msgstr ""
 
-#: uicore/src/Credits.cpp:73
+#: uicore/src/Credits.cpp:70
 msgid "VGM, S98, DRO and GYM"
 msgstr ""
 
-#: uicore/src/Credits.cpp:74
+#: uicore/src/Credits.cpp:71
 msgid "AHX and Hively modules"
 msgstr ""
 
-#: uicore/src/Credits.cpp:75
+#: uicore/src/Credits.cpp:72
 msgid "band-limited synthesis, under Hively and melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:76
+#: uicore/src/Credits.cpp:73
 msgid "Syntrax modules"
 msgstr ""
 
-#: uicore/src/Credits.cpp:77
+#: uicore/src/Credits.cpp:74
 msgid "SoundFont synthesis"
 msgstr ""
 
-#: uicore/src/Credits.cpp:78
+#: uicore/src/Credits.cpp:75
 msgid "OPL3 synthesis"
 msgstr ""
 
-#: uicore/src/Credits.cpp:79
+#: uicore/src/Credits.cpp:76
 msgid "OPL MIDI playback, under Nuked OPL3"
 msgstr ""
 
-#: uicore/src/Credits.cpp:80
+#: uicore/src/Credits.cpp:77
 msgid "Roland SC-55 emulation"
 msgstr ""
 
-#: uicore/src/Credits.cpp:81
+#: uicore/src/Credits.cpp:78
 msgid "the PSF container"
 msgstr ""
 
-#: uicore/src/Credits.cpp:82
+#: uicore/src/Credits.cpp:79
 msgid "PSF and PSF2 (PlayStation)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:83
+#: uicore/src/Credits.cpp:80
 msgid "QSF (Capcom QSound)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:84
+#: uicore/src/Credits.cpp:81
 msgid "DSF and SSF (Sega)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:85
+#: uicore/src/Credits.cpp:82
 msgid "USF (Nintendo 64)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:86
+#: uicore/src/Credits.cpp:83
 msgid "GSF (Game Boy Advance)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:87
+#: uicore/src/Credits.cpp:84
 msgid "SNSF (Super Nintendo)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:88
+#: uicore/src/Credits.cpp:85
 msgid "2SF (Nintendo DS)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:89
+#: uicore/src/Credits.cpp:86
 msgid "a FAT file system, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:90
+#: uicore/src/Credits.cpp:87
 msgid "JIT helpers, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:91
+#: uicore/src/Credits.cpp:88
 msgid "hashing, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:92
+#: uicore/src/Credits.cpp:89
 msgid "AES, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:93
+#: uicore/src/Credits.cpp:90
 msgid "SHA-1, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:94
+#: uicore/src/Credits.cpp:91
 msgid "NCSF (Nintendo DS)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:107
+#: uicore/src/Credits.cpp:104
 msgid "the bundled SoundFont bank, free to use in software"
 msgstr ""
 
-#: uicore/src/Credits.cpp:108
+#: uicore/src/Credits.cpp:105
 msgid "the equaliser's preset list"
 msgstr ""
 
-#: uicore/src/Credits.cpp:109
+#: uicore/src/Credits.cpp:106
 msgid "OPL4 wavetable, under libvgm"
 msgstr ""
 
-#: uicore/src/Credits.cpp:110
+#: uicore/src/Credits.cpp:107
 msgid "KERNAL, BASIC and character ROMs for SID"
 msgstr ""
 
-#: uicore/src/Credits.cpp:111
+#: uicore/src/Credits.cpp:108
 msgid "under HighlyExperimental"
 msgstr ""
 
-#: uicore/src/Credits.cpp:112
+#: uicore/src/Credits.cpp:109
 msgid "Organya and PixTone sounds"
 msgstr ""
 
-#: uicore/src/Credits.cpp:113
+#: uicore/src/Credits.cpp:110
 msgid "AdPlug's per-song fixes"
 msgstr ""
 
@@ -727,163 +715,163 @@ msgstr ""
 msgid "From the .lrc file beside the track"
 msgstr ""
 
-#: uicore/src/PlaybackController.cpp:336
+#: uicore/src/PlaybackController.cpp:329
 msgid "No decoder could open this file"
 msgstr ""
 
-#: uicore/src/PlaybackController.cpp:564
+#: uicore/src/PlaybackController.cpp:557
 msgid "Looking for a playable track..."
 msgstr ""
 
-#: uicore/src/PlaybackController.cpp:623 uicore/src/PlaybackController.cpp:769
+#: uicore/src/PlaybackController.cpp:616 uicore/src/PlaybackController.cpp:762
 msgid "Could not play %s"
 msgstr ""
 
-#: uicore/src/PlaybackController.cpp:631
+#: uicore/src/PlaybackController.cpp:624
 msgid "No playable track found"
 msgstr ""
 
-#: uicore/src/Session.cpp:56
+#: uicore/src/Session.cpp:55
 msgid "Looking for files…"
 msgstr ""
 
-#: uicore/src/Session.cpp:58
+#: uicore/src/Session.cpp:57
 msgid "Looking for files in %s…"
 msgstr ""
 
-#: uicore/src/Session.cpp:62
+#: uicore/src/Session.cpp:61
 msgid "Reading %s — %d of %d"
 msgstr ""
 
-#: uicore/src/Session.cpp:64
+#: uicore/src/Session.cpp:63
 msgid "Reading %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:123
+#: uicore/src/Session.cpp:122
 msgid "Library unavailable: %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:154
+#: uicore/src/Session.cpp:153
 msgid "Connecting to %s..."
 msgstr ""
 
-#: uicore/src/Session.cpp:155
+#: uicore/src/Session.cpp:154
 msgid "Connecting..."
 msgstr ""
 
-#: uicore/src/Session.cpp:268
+#: uicore/src/Session.cpp:267
 msgid "Could not save the playlist: %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:316 uicore/src/Session.cpp:318
+#: uicore/src/Session.cpp:315 uicore/src/Session.cpp:317
 msgid "Playlist %zu"
 msgstr ""
 
-#: uicore/src/Session.cpp:379 app-winui/src/PreferencesGeneral.cpp:110 app-gtk/src/PreferencesDialog.cpp:642
+#: uicore/src/Session.cpp:378 app-winui/src/PreferencesGeneral.cpp:100 app-gtk/src/PreferencesDialog.cpp:641
 msgid "Playlist"
 msgstr ""
 
-#: uicore/src/Session.cpp:388
+#: uicore/src/Session.cpp:387
 msgid "%zu track — %s"
 msgid_plural "%zu tracks — %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:535
+#: uicore/src/Session.cpp:534
 msgid "Nothing was added."
 msgstr ""
 
-#: uicore/src/Session.cpp:535
+#: uicore/src/Session.cpp:534
 msgid "Nothing playable was found."
 msgstr ""
 
-#: uicore/src/Session.cpp:595
+#: uicore/src/Session.cpp:594
 msgid "Nothing could be read."
 msgstr ""
 
-#: uicore/src/Session.cpp:654
+#: uicore/src/Session.cpp:653
 msgid "Re-read %zu track."
 msgid_plural "Re-read %zu tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:753
+#: uicore/src/Session.cpp:752
 msgid "Playlist saved: %zu selected track."
 msgid_plural "Playlist saved: %zu selected tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:757
+#: uicore/src/Session.cpp:756
 msgid "Playlist saved: %zu of %zu tracks, the rest hidden by the filter."
 msgstr ""
 
-#: uicore/src/Session.cpp:760
+#: uicore/src/Session.cpp:759
 msgid "Playlist saved."
 msgstr ""
 
-#: uicore/src/Session.cpp:790
+#: uicore/src/Session.cpp:789
 msgid "%zu file could not be moved to the trash."
 msgid_plural "%zu files could not be moved to the trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1029
+#: uicore/src/Session.cpp:1028
 msgid "the file could not be written"
 msgstr ""
 
-#: uicore/src/Session.cpp:1031
+#: uicore/src/Session.cpp:1030
 msgid "%zu file could not have its tags saved: %s"
 msgid_plural "%zu files could not have their tags saved: %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1035
+#: uicore/src/Session.cpp:1034
 msgid "Saved tags for %zu file."
 msgid_plural "Saved tags for %zu files."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1038
+#: uicore/src/Session.cpp:1037
 msgid "No writable files in the selection."
 msgstr ""
 
-#: uicore/src/Session.cpp:1118
+#: uicore/src/Session.cpp:1117
 msgid "Could not show the file."
 msgstr ""
 
-#: uicore/src/Session.cpp:1128
+#: uicore/src/Session.cpp:1127
 msgid "Play count reset for %zu track."
 msgid_plural "Play count reset for %zu tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1142
+#: uicore/src/Session.cpp:1141
 msgid "Rating removed from %zu track."
 msgid_plural "Rating removed from %zu tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1300
+#: uicore/src/Session.cpp:1284
 msgid "Last.fm access was withdrawn. Reconnect in Preferences."
 msgstr ""
 
-#: uicore/src/Session.cpp:1315
+#: uicore/src/Session.cpp:1299
 msgid "ListenBrainz rejected the token. Reconnect in Preferences."
 msgstr ""
 
-#: uicore/src/Session.cpp:1593
+#: uicore/src/Session.cpp:1577
 msgid "Now Playing"
 msgstr ""
 
-#: uicore/src/Session.cpp:1746
+#: uicore/src/Session.cpp:1730
 msgid "The remote control could not create an access token."
 msgstr ""
 
-#: uicore/src/Session.cpp:1780
+#: uicore/src/Session.cpp:1764
 msgid "Remote control unavailable: %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:1785
+#: uicore/src/Session.cpp:1769
 msgid "Remote control listening on http://%s:%d"
 msgstr ""
 
@@ -1129,11 +1117,11 @@ msgstr ""
 msgid "Stereo upmixed to 5.1"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:95 uicore/src/SignalChain.cpp:99 uicore/src/TrackText.cpp:170 app-winui/src/PreferencesGeneral.cpp:233 app-winui/src/PreferencesGeneral.cpp:249 app-winui/src/PreferencesSound.cpp:243 app-gtk/src/PreferencesDialog.cpp:873 app-gtk/src/PreferencesDialog.cpp:1378 app-gtk/src/PreferencesDialog.cpp:1394
+#: uicore/src/SignalChain.cpp:95 uicore/src/SignalChain.cpp:99 uicore/src/TrackText.cpp:170 app-winui/src/PreferencesGeneral.cpp:223 app-winui/src/PreferencesGeneral.cpp:239 app-winui/src/PreferencesSound.cpp:243 app-gtk/src/PreferencesDialog.cpp:872 app-gtk/src/PreferencesDialog.cpp:1368 app-gtk/src/PreferencesDialog.cpp:1384
 msgid "Channels"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:103 uicore/src/SignalChain.cpp:107 app-winui/src/PreferencesSound.cpp:81 app-gtk/src/PreferencesDialog.cpp:718
+#: uicore/src/SignalChain.cpp:103 uicore/src/SignalChain.cpp:107 app-winui/src/PreferencesSound.cpp:81 app-gtk/src/PreferencesDialog.cpp:717
 msgid "Pitch & Tempo"
 msgstr ""
 
@@ -1157,7 +1145,7 @@ msgstr ""
 msgid "Off or flat"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:118 uicore/src/SignalChain.cpp:120 app-winui/src/MainWindow.cpp:242 app-winui/src/MiniPlayer.cpp:153 app-gtk/ui/window.blp:102
+#: uicore/src/SignalChain.cpp:118 uicore/src/SignalChain.cpp:120 app-winui/src/MainWindow.cpp:241 app-winui/src/MiniPlayer.cpp:153 app-gtk/ui/window.blp:102
 msgid "Volume"
 msgstr ""
 
@@ -1173,7 +1161,7 @@ msgstr ""
 msgid "Exclusive"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:128 app-winui/src/PreferencesSound.cpp:23 app-gtk/src/PreferencesDialog.cpp:661
+#: uicore/src/SignalChain.cpp:128 app-winui/src/PreferencesSound.cpp:23 app-gtk/src/PreferencesDialog.cpp:660
 msgid "Output"
 msgstr ""
 
@@ -1237,7 +1225,7 @@ msgstr ""
 msgid "Comment"
 msgstr ""
 
-#: uicore/src/TagEditorModel.cpp:204 app-winui/src/PreferencesGeneral.cpp:67 app-gtk/src/PreferencesDialog.cpp:915 app-gtk/ui/window.blp:159
+#: uicore/src/TagEditorModel.cpp:204 app-winui/src/PreferencesGeneral.cpp:57 app-gtk/src/PreferencesDialog.cpp:905 app-gtk/ui/window.blp:159
 msgid "Lyrics"
 msgstr ""
 
@@ -1346,19 +1334,19 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
-#: uicore/src/TrayMenu.cpp:62 app-winui/src/MainWindow.cpp:202 app-winui/src/MiniPlayer.cpp:74
+#: uicore/src/TrayMenu.cpp:62 app-winui/src/MainWindow.cpp:201 app-winui/src/MiniPlayer.cpp:74
 msgid "Play"
 msgstr ""
 
-#: uicore/src/TrayMenu.cpp:64 app-winui/src/MainWindow.cpp:205 app-winui/src/MiniPlayer.cpp:77 app-gtk/ui/window.blp:50
+#: uicore/src/TrayMenu.cpp:64 app-winui/src/MainWindow.cpp:204 app-winui/src/MiniPlayer.cpp:77 app-gtk/ui/window.blp:50
 msgid "Stop"
 msgstr ""
 
-#: uicore/src/TrayMenu.cpp:66 app-winui/src/MainWindow.cpp:200 app-winui/src/MiniPlayer.cpp:72 app-gtk/ui/window.blp:40
+#: uicore/src/TrayMenu.cpp:66 app-winui/src/MainWindow.cpp:199 app-winui/src/MiniPlayer.cpp:72 app-gtk/ui/window.blp:40
 msgid "Previous"
 msgstr ""
 
-#: uicore/src/TrayMenu.cpp:67 app-winui/src/MainWindow.cpp:207 app-winui/src/MiniPlayer.cpp:79 app-gtk/ui/window.blp:55
+#: uicore/src/TrayMenu.cpp:67 app-winui/src/MainWindow.cpp:206 app-winui/src/MiniPlayer.cpp:79 app-gtk/ui/window.blp:55
 msgid "Next"
 msgstr ""
 
@@ -1466,128 +1454,128 @@ msgstr ""
 msgid "&Add to Playlist"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:591 app-gtk/src/MainWindow.cpp:416
+#: app-winui/src/MainWindow.cpp:589 app-gtk/src/MainWindow.cpp:415
 msgid "XPCog is still running"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:592 app-gtk/src/MainWindow.cpp:417
+#: app-winui/src/MainWindow.cpp:590 app-gtk/src/MainWindow.cpp:416
 msgid ""
 "Playback continues. Use the tray icon to bring the window back or to quit."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1084 app-gtk/src/MainWindow.cpp:536
+#: app-winui/src/MainWindow.cpp:1082 app-gtk/src/MainWindow.cpp:535
 msgid "The playing track is hidden by the filter"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1225 app-gtk/src/MainWindow.cpp:1080
+#: app-winui/src/MainWindow.cpp:1223 app-gtk/src/MainWindow.cpp:1078
 msgid "Add to Playlist"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1528 app-gtk/src/MainWindow.cpp:854
+#: app-winui/src/MainWindow.cpp:1526 app-gtk/src/MainWindow.cpp:852
 msgid "Audio Files"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1529 app-winui/src/MainWindow.cpp:2043 app-gtk/src/MainWindow.cpp:859 app-gtk/src/PreferencesDialog.cpp:268 app-gtk/src/TagEditorDialog.cpp:479
+#: app-winui/src/MainWindow.cpp:1527 app-winui/src/MainWindow.cpp:2041 app-gtk/src/MainWindow.cpp:857 app-gtk/src/PreferencesDialog.cpp:267 app-gtk/src/TagEditorDialog.cpp:479
 msgid "All Files"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1571
+#: app-winui/src/MainWindow.cpp:1569
 msgid "M3U Playlist (*.m3u8)"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1573
+#: app-winui/src/MainWindow.cpp:1571
 msgid "PLS Playlist (*.pls)"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1575
+#: app-winui/src/MainWindow.cpp:1573
 msgid "XSPF Playlist (*.xspf)"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1584 app-gtk/src/Dialogs.cpp:250
+#: app-winui/src/MainWindow.cpp:1582 app-gtk/src/Dialogs.cpp:250
 msgid "Could not write the playlist."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1597 app-gtk/src/Dialogs.cpp:76
+#: app-winui/src/MainWindow.cpp:1595 app-gtk/src/Dialogs.cpp:76
 msgid "Open URL"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1602 app-gtk/src/Dialogs.cpp:120
+#: app-winui/src/MainWindow.cpp:1600 app-gtk/src/Dialogs.cpp:120
 msgid "Open"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1603 app-winui/src/MainWindow.cpp:1638 app-winui/src/MainWindow.cpp:1669 app-winui/src/MainWindow.cpp:1712 app-winui/src/MainWindow.cpp:2198 app-winui/src/PreferencesServices.cpp:90 app-winui/src/PreferencesServices.cpp:461 app-gtk/src/Dialogs.cpp:119 app-gtk/src/Dialogs.cpp:159 app-gtk/src/MainWindow.cpp:1183 app-gtk/src/PreferencesDialog.cpp:973 app-gtk/src/PreferencesDialog.cpp:1493 app-gtk/src/TagEditorDialog.cpp:343 app-gtk/ui/window.blp:200
+#: app-winui/src/MainWindow.cpp:1601 app-winui/src/MainWindow.cpp:1636 app-winui/src/MainWindow.cpp:1667 app-winui/src/MainWindow.cpp:1710 app-winui/src/MainWindow.cpp:2196 app-winui/src/PreferencesServices.cpp:90 app-winui/src/PreferencesServices.cpp:461 app-gtk/src/Dialogs.cpp:119 app-gtk/src/Dialogs.cpp:159 app-gtk/src/MainWindow.cpp:1181 app-gtk/src/PreferencesDialog.cpp:963 app-gtk/src/PreferencesDialog.cpp:1483 app-gtk/src/TagEditorDialog.cpp:343 app-gtk/ui/window.blp:200
 msgid "Cancel"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1632 app-gtk/src/MainWindow.cpp:1108
+#: app-winui/src/MainWindow.cpp:1630 app-gtk/src/MainWindow.cpp:1106
 msgid "Rename Playlist"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1637 app-gtk/src/MainWindow.cpp:1109
+#: app-winui/src/MainWindow.cpp:1635 app-gtk/src/MainWindow.cpp:1107
 msgid "Rename"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1662 app-gtk/src/MainWindow.cpp:1098
+#: app-winui/src/MainWindow.cpp:1660 app-gtk/src/MainWindow.cpp:1096
 msgid "Delete “%s”?"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1664 app-gtk/src/MainWindow.cpp:1099
+#: app-winui/src/MainWindow.cpp:1662 app-gtk/src/MainWindow.cpp:1097
 msgid "Its %zu track is removed from the playlist. This cannot be undone."
 msgid_plural ""
 "Its %zu tracks are removed from the playlist. This cannot be undone."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/MainWindow.cpp:1668 app-gtk/src/MainWindow.cpp:1103
+#: app-winui/src/MainWindow.cpp:1666 app-gtk/src/MainWindow.cpp:1101
 msgid "Delete"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1694 app-gtk/src/MainWindow.cpp:1176
+#: app-winui/src/MainWindow.cpp:1692 app-gtk/src/MainWindow.cpp:1174
 msgid "Move %u file to the trash?"
 msgid_plural "Move %u files to the trash?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/MainWindow.cpp:1704 app-gtk/src/MainWindow.cpp:1180
+#: app-winui/src/MainWindow.cpp:1702 app-gtk/src/MainWindow.cpp:1178
 msgid ""
 "Undo puts the rows back in the playlist. It does not bring the files back -- restore those from the trash itself."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1707 app-gtk/src/MainWindow.cpp:1190
+#: app-winui/src/MainWindow.cpp:1705 app-gtk/src/MainWindow.cpp:1188
 msgid "Do not ask again"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1785 app-gtk/src/TagEditorDialog.cpp:100
+#: app-winui/src/MainWindow.cpp:1783 app-gtk/src/TagEditorDialog.cpp:100
 msgid ""
 "The selected files disagree here; what you type replaces it in all of them."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1808 app-gtk/src/TagEditorDialog.cpp:286
+#: app-winui/src/MainWindow.cpp:1806 app-gtk/src/TagEditorDialog.cpp:286
 msgid "The file carries its own cover image."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1810 app-gtk/src/TagEditorDialog.cpp:288
+#: app-winui/src/MainWindow.cpp:1808 app-gtk/src/TagEditorDialog.cpp:288
 msgid ""
 "This album's picture comes from a file in its folder; it is not stored in this file."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1813 app-gtk/src/TagEditorDialog.cpp:291
+#: app-winui/src/MainWindow.cpp:1811 app-gtk/src/TagEditorDialog.cpp:291
 msgid "The file carries no cover image."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1816 app-gtk/src/TagEditorDialog.cpp:295
+#: app-winui/src/MainWindow.cpp:1814 app-gtk/src/TagEditorDialog.cpp:295
 msgid "The cover will be removed when you save."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1819 app-gtk/src/TagEditorDialog.cpp:299
+#: app-winui/src/MainWindow.cpp:1817 app-gtk/src/TagEditorDialog.cpp:299
 msgid "The chosen image will replace the file's cover."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1845 app-gtk/src/TagEditorDialog.cpp:335
+#: app-winui/src/MainWindow.cpp:1843 app-gtk/src/TagEditorDialog.cpp:335
 msgid "Edit Tags"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1862 app-gtk/src/TagEditorDialog.cpp:360
+#: app-winui/src/MainWindow.cpp:1860 app-gtk/src/TagEditorDialog.cpp:360
 msgid ""
 "Editing %zu file. Fields you change here are written to every one of them; the rest stays as it is."
 msgid_plural ""
@@ -1595,162 +1583,139 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/MainWindow.cpp:1910 app-gtk/src/TagEditorDialog.cpp:414
+#: app-winui/src/MainWindow.cpp:1908 app-gtk/src/TagEditorDialog.cpp:414
 msgid "Other tags"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1912 app-gtk/src/TagEditorDialog.cpp:421
+#: app-winui/src/MainWindow.cpp:1910 app-gtk/src/TagEditorDialog.cpp:421
 msgid "Add another tag"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1937 app-gtk/src/TagEditorDialog.cpp:144
+#: app-winui/src/MainWindow.cpp:1935 app-gtk/src/TagEditorDialog.cpp:144
 msgid "Name"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1940 app-gtk/src/TagEditorDialog.cpp:148
+#: app-winui/src/MainWindow.cpp:1938 app-gtk/src/TagEditorDialog.cpp:148
 msgid "Values, separated by commas"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1945 app-gtk/src/TagEditorDialog.cpp:152
+#: app-winui/src/MainWindow.cpp:1943 app-gtk/src/TagEditorDialog.cpp:152
 msgid "Remove this tag"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1999 app-gtk/src/TagEditorDialog.cpp:437
+#: app-winui/src/MainWindow.cpp:1997 app-gtk/src/TagEditorDialog.cpp:437
 msgid "Cover"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2010 app-winui/src/PreferencesServices.cpp:111 app-gtk/src/PreferencesDialog.cpp:994 app-gtk/src/TagEditorDialog.cpp:446
+#: app-winui/src/MainWindow.cpp:2008 app-winui/src/PreferencesServices.cpp:111 app-gtk/src/PreferencesDialog.cpp:984 app-gtk/src/TagEditorDialog.cpp:446
 msgid "Remove"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2012 app-gtk/src/TagEditorDialog.cpp:447
+#: app-winui/src/MainWindow.cpp:2010 app-gtk/src/TagEditorDialog.cpp:447
 msgid "Keep"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2014 app-gtk/src/TagEditorDialog.cpp:448
+#: app-winui/src/MainWindow.cpp:2012 app-gtk/src/TagEditorDialog.cpp:448
 msgid "Replace..."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2040 app-gtk/src/TagEditorDialog.cpp:474
+#: app-winui/src/MainWindow.cpp:2038 app-gtk/src/TagEditorDialog.cpp:474
 msgid "Images"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2090 app-gtk/src/TagEditorDialog.cpp:524
+#: app-winui/src/MainWindow.cpp:2088 app-gtk/src/TagEditorDialog.cpp:524
 msgid "Chapters"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2093 app-gtk/src/TagEditorDialog.cpp:528
+#: app-winui/src/MainWindow.cpp:2091 app-gtk/src/TagEditorDialog.cpp:528
 msgid "Add Chapter"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2107 app-gtk/src/TagEditorDialog.cpp:537
+#: app-winui/src/MainWindow.cpp:2105 app-gtk/src/TagEditorDialog.cpp:537
 msgid ""
 "Each chapter ends where the next one starts, and the last where the file ends."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2134 app-gtk/src/TagEditorDialog.cpp:225
+#: app-winui/src/MainWindow.cpp:2132 app-gtk/src/TagEditorDialog.cpp:225
 msgid "Chapter title"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2139 app-gtk/src/TagEditorDialog.cpp:229
+#: app-winui/src/MainWindow.cpp:2137 app-gtk/src/TagEditorDialog.cpp:229
 msgid "Remove this chapter"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2197 app-gtk/src/TagEditorDialog.cpp:344
+#: app-winui/src/MainWindow.cpp:2195 app-gtk/src/TagEditorDialog.cpp:344
 msgid "Save"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2230 app-gtk/src/MainWindow.cpp:1235
+#: app-winui/src/MainWindow.cpp:2228 app-gtk/src/MainWindow.cpp:1233
 msgid "The chapters of “%s” changed."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2232 app-gtk/src/MainWindow.cpp:1237
+#: app-winui/src/MainWindow.cpp:2230 app-gtk/src/MainWindow.cpp:1235
 msgid "The chapters of %zu file changed."
 msgid_plural "The chapters of %zu files changed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/MainWindow.cpp:2241 app-gtk/src/MainWindow.cpp:1242
+#: app-winui/src/MainWindow.cpp:2239 app-gtk/src/MainWindow.cpp:1240
 msgid ""
 "Rebuild their rows in the playlists to match? Rows for the old chapters are replaced with rows for the new ones."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2244 app-gtk/src/MainWindow.cpp:1252
+#: app-winui/src/MainWindow.cpp:2242 app-gtk/src/MainWindow.cpp:1250
 msgid "Do this every time"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2248 app-gtk/src/MainWindow.cpp:1246
+#: app-winui/src/MainWindow.cpp:2246 app-gtk/src/MainWindow.cpp:1244
 msgid "Rebuild Rows"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2249 app-gtk/src/MainWindow.cpp:1245
+#: app-winui/src/MainWindow.cpp:2247 app-gtk/src/MainWindow.cpp:1243
 msgid "Keep Rows"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2268
+#: app-winui/src/MainWindow.cpp:2266
 msgid "About XPCog"
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2270 app-winui/src/Panes.cpp:835 app-winui/src/PlaylistTable.cpp:393
+#: app-winui/src/MainWindow.cpp:2268 app-winui/src/Panes.cpp:835 app-winui/src/PlaylistTable.cpp:393
 msgid "Close"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2290 app-gtk/src/MainWindow.cpp:1293
-msgid "Crash reporting"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2295 app-gtk/src/MainWindow.cpp:1294
-msgid ""
-"Would you like to allow Sentry to submit crash reports?\n"
-"\n"
-"You may turn this off again in Preferences. We won't ask you again."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2298 app-winui/src/PreferencesGeneral.cpp:61 app-gtk/src/MainWindow.cpp:1305 app-gtk/src/PreferencesDialog.cpp:909
-msgid "Privacy policy"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2304 app-gtk/src/MainWindow.cpp:1298
-msgid "Yes"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2305 app-gtk/src/MainWindow.cpp:1297
-msgid "No"
 msgstr ""
 
 #: app-winui/src/Meters.cpp:190 app-gtk/src/Meters.cpp:246
 msgid "Signal Inspector"
 msgstr ""
 
-#: app-winui/src/Oscilloscope.cpp:34 app-winui/src/PreferencesGeneral.cpp:226 app-winui/src/PreferencesGeneral.cpp:243 app-winui/src/Visualizers.cpp:33 app-gtk/src/PreferencesDialog.cpp:1371 app-gtk/src/PreferencesDialog.cpp:1388 app-gtk/src/Visualizers.cpp:211 app-gtk/src/Visualizers.cpp:522
+#: app-winui/src/Oscilloscope.cpp:34 app-winui/src/PreferencesGeneral.cpp:216 app-winui/src/PreferencesGeneral.cpp:233 app-winui/src/Visualizers.cpp:33 app-gtk/src/PreferencesDialog.cpp:1361 app-gtk/src/PreferencesDialog.cpp:1378 app-gtk/src/Visualizers.cpp:211 app-gtk/src/Visualizers.cpp:522
 msgid "Mono"
 msgstr ""
 
-#: app-winui/src/Oscilloscope.cpp:35 app-winui/src/PreferencesGeneral.cpp:227 app-winui/src/PreferencesGeneral.cpp:244 app-winui/src/Visualizers.cpp:34 app-gtk/src/PreferencesDialog.cpp:1372 app-gtk/src/PreferencesDialog.cpp:1389 app-gtk/src/Visualizers.cpp:212 app-gtk/src/Visualizers.cpp:523
+#: app-winui/src/Oscilloscope.cpp:35 app-winui/src/PreferencesGeneral.cpp:217 app-winui/src/PreferencesGeneral.cpp:234 app-winui/src/Visualizers.cpp:34 app-gtk/src/PreferencesDialog.cpp:1362 app-gtk/src/PreferencesDialog.cpp:1379 app-gtk/src/Visualizers.cpp:212 app-gtk/src/Visualizers.cpp:523
 msgid "Left"
 msgstr ""
 
-#: app-winui/src/Oscilloscope.cpp:36 app-winui/src/PreferencesGeneral.cpp:228 app-winui/src/PreferencesGeneral.cpp:245 app-winui/src/Visualizers.cpp:35 app-gtk/src/PreferencesDialog.cpp:1373 app-gtk/src/PreferencesDialog.cpp:1390 app-gtk/src/Visualizers.cpp:213 app-gtk/src/Visualizers.cpp:524
+#: app-winui/src/Oscilloscope.cpp:36 app-winui/src/PreferencesGeneral.cpp:218 app-winui/src/PreferencesGeneral.cpp:235 app-winui/src/Visualizers.cpp:35 app-gtk/src/PreferencesDialog.cpp:1363 app-gtk/src/PreferencesDialog.cpp:1380 app-gtk/src/Visualizers.cpp:213 app-gtk/src/Visualizers.cpp:524
 msgid "Right"
 msgstr ""
 
-#: app-winui/src/Oscilloscope.cpp:37 app-winui/src/PreferencesGeneral.cpp:230 app-winui/src/PreferencesGeneral.cpp:246 app-winui/src/Visualizers.cpp:37 app-gtk/src/PreferencesDialog.cpp:1375 app-gtk/src/PreferencesDialog.cpp:1391 app-gtk/src/Visualizers.cpp:215 app-gtk/src/Visualizers.cpp:525
+#: app-winui/src/Oscilloscope.cpp:37 app-winui/src/PreferencesGeneral.cpp:220 app-winui/src/PreferencesGeneral.cpp:236 app-winui/src/Visualizers.cpp:37 app-gtk/src/PreferencesDialog.cpp:1365 app-gtk/src/PreferencesDialog.cpp:1381 app-gtk/src/Visualizers.cpp:215 app-gtk/src/Visualizers.cpp:525
 msgid "Stereo, stacked"
 msgstr ""
 
-#: app-winui/src/Oscilloscope.cpp:38 app-winui/src/PreferencesGeneral.cpp:231 app-winui/src/PreferencesGeneral.cpp:247 app-winui/src/Visualizers.cpp:38 app-gtk/src/PreferencesDialog.cpp:1376 app-gtk/src/PreferencesDialog.cpp:1392 app-gtk/src/Visualizers.cpp:216 app-gtk/src/Visualizers.cpp:526
+#: app-winui/src/Oscilloscope.cpp:38 app-winui/src/PreferencesGeneral.cpp:221 app-winui/src/PreferencesGeneral.cpp:237 app-winui/src/Visualizers.cpp:38 app-gtk/src/PreferencesDialog.cpp:1366 app-gtk/src/PreferencesDialog.cpp:1382 app-gtk/src/Visualizers.cpp:216 app-gtk/src/Visualizers.cpp:526
 msgid "Stereo, overlaid"
 msgstr ""
 
-#: app-winui/src/Oscilloscope.cpp:332 app-winui/src/PreferencesGeneral.cpp:256 app-gtk/src/PreferencesDialog.cpp:1401 app-gtk/src/Visualizers.cpp:530
+#: app-winui/src/Oscilloscope.cpp:332 app-winui/src/PreferencesGeneral.cpp:246 app-gtk/src/PreferencesDialog.cpp:1391 app-gtk/src/Visualizers.cpp:530
 msgid "Hold a steady tone still"
 msgstr ""
 
-#: app-winui/src/Oscilloscope.cpp:336 app-winui/src/PreferencesGeneral.cpp:259 app-gtk/src/PreferencesDialog.cpp:1404 app-gtk/src/Visualizers.cpp:531
+#: app-winui/src/Oscilloscope.cpp:336 app-winui/src/PreferencesGeneral.cpp:249 app-gtk/src/PreferencesDialog.cpp:1394 app-gtk/src/Visualizers.cpp:531
 msgid "Fill under the trace"
 msgstr ""
 
-#: app-winui/src/Oscilloscope.cpp:340 app-winui/src/PreferencesGeneral.cpp:260 app-gtk/src/PreferencesDialog.cpp:1405 app-gtk/src/Visualizers.cpp:532
+#: app-winui/src/Oscilloscope.cpp:340 app-winui/src/PreferencesGeneral.cpp:250 app-gtk/src/PreferencesDialog.cpp:1395 app-gtk/src/Visualizers.cpp:532
 msgid "Logarithmic scale"
 msgstr ""
 
@@ -1770,7 +1735,7 @@ msgstr ""
 msgid "Timed"
 msgstr ""
 
-#: app-winui/src/Panes.cpp:267 app-winui/src/PreferencesGeneral.cpp:71 app-gtk/src/Panes.cpp:263 app-gtk/src/PreferencesDialog.cpp:919
+#: app-winui/src/Panes.cpp:267 app-winui/src/PreferencesGeneral.cpp:61 app-gtk/src/Panes.cpp:263 app-gtk/src/PreferencesDialog.cpp:909
 msgid "Follow timed lyrics line by line"
 msgstr ""
 
@@ -1823,19 +1788,19 @@ msgid ""
 "31 bands, ±20 dB. Changes apply to the track already playing. A boost can clip; the preamp is the headroom for it."
 msgstr ""
 
-#: app-winui/src/Panes.cpp:703 app-winui/src/PreferencesSound.cpp:173 app-gtk/src/Panes.cpp:718 app-gtk/src/PreferencesDialog.cpp:806
+#: app-winui/src/Panes.cpp:703 app-winui/src/PreferencesSound.cpp:173 app-gtk/src/Panes.cpp:718 app-gtk/src/PreferencesDialog.cpp:805
 msgid "Pitch"
 msgstr ""
 
-#: app-winui/src/Panes.cpp:705 app-winui/src/PreferencesSound.cpp:174 app-gtk/src/Panes.cpp:720 app-gtk/src/PreferencesDialog.cpp:807
+#: app-winui/src/Panes.cpp:705 app-winui/src/PreferencesSound.cpp:174 app-gtk/src/Panes.cpp:720 app-gtk/src/PreferencesDialog.cpp:806
 msgid "Tempo"
 msgstr ""
 
-#: app-winui/src/Panes.cpp:708 app-winui/src/PreferencesSound.cpp:208 app-gtk/src/Panes.cpp:723 app-gtk/src/PreferencesDialog.cpp:840
+#: app-winui/src/Panes.cpp:708 app-winui/src/PreferencesSound.cpp:208 app-gtk/src/Panes.cpp:723 app-gtk/src/PreferencesDialog.cpp:839
 msgid "Lock pitch and tempo together"
 msgstr ""
 
-#: app-winui/src/Panes.cpp:722 app-winui/src/PreferencesSound.cpp:212 app-gtk/src/Panes.cpp:741 app-gtk/src/PreferencesDialog.cpp:843
+#: app-winui/src/Panes.cpp:722 app-winui/src/PreferencesSound.cpp:212 app-gtk/src/Panes.cpp:741 app-gtk/src/PreferencesDialog.cpp:842
 msgid "Reset to 1.00×"
 msgstr ""
 
@@ -1859,738 +1824,726 @@ msgstr ""
 msgid "Delete Playlist..."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:32 app-gtk/src/Dialogs.cpp:288 app-gtk/src/PreferencesDialog.cpp:880
+#: app-winui/src/PreferencesGeneral.cpp:31 app-gtk/src/Dialogs.cpp:288 app-gtk/src/PreferencesDialog.cpp:879
 msgid "General"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:41 app-gtk/src/PreferencesDialog.cpp:889
+#: app-winui/src/PreferencesGeneral.cpp:40 app-gtk/src/PreferencesDialog.cpp:888
 msgid "Follow the system"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:44 app-gtk/src/PreferencesDialog.cpp:892
+#: app-winui/src/PreferencesGeneral.cpp:43 app-gtk/src/PreferencesDialog.cpp:891
 msgid "Language"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:52 app-gtk/src/PreferencesDialog.cpp:900
+#: app-winui/src/PreferencesGeneral.cpp:51 app-gtk/src/PreferencesDialog.cpp:899
 msgid "Restart XPCog to apply."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:54 app-gtk/src/PreferencesDialog.cpp:902
+#: app-winui/src/PreferencesGeneral.cpp:53 app-gtk/src/PreferencesDialog.cpp:901
 msgid "Streaming buffer (bytes)"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:55 app-gtk/src/PreferencesDialog.cpp:903
+#: app-winui/src/PreferencesGeneral.cpp:54 app-gtk/src/PreferencesDialog.cpp:902
 msgid ""
 "How much of an internet radio stream is read ahead. Raise it for a slow or distant station."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:58 app-gtk/src/PreferencesDialog.cpp:906
-msgid "Send crash reports and usage data"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:60 app-gtk/src/PreferencesDialog.cpp:908
-msgid "Nothing is collected or sent while this is off."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:64 app-gtk/src/PreferencesDialog.cpp:912
-msgid "Crash reporting is not included in this build."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:72 app-gtk/src/PreferencesDialog.cpp:920
+#: app-winui/src/PreferencesGeneral.cpp:62 app-gtk/src/PreferencesDialog.cpp:910
 msgid ""
 "Off, timed lyrics are shown as plain text, and a file's own lyrics tag is preferred over a .lrc file beside it."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:74 app-gtk/src/PreferencesDialog.cpp:922
+#: app-winui/src/PreferencesGeneral.cpp:64 app-gtk/src/PreferencesDialog.cpp:912
 msgid "Look up lyrics on LRCLIB when the file has none"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:76 app-gtk/src/PreferencesDialog.cpp:924
+#: app-winui/src/PreferencesGeneral.cpp:66 app-gtk/src/PreferencesDialog.cpp:914
 msgid ""
 "The artist, title, album and length of the track you are looking at are sent to LRCLIB, a free lyrics service with no accounts. Each answer is kept in the library, so a track is asked about once."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:79 app-gtk/src/PreferencesDialog.cpp:927
+#: app-winui/src/PreferencesGeneral.cpp:69 app-gtk/src/PreferencesDialog.cpp:917
 msgid "About LRCLIB"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:80 app-winui/src/PreferencesServices.cpp:270 app-gtk/src/PreferencesDialog.cpp:928 app-gtk/src/PreferencesDialog.cpp:1153
+#: app-winui/src/PreferencesGeneral.cpp:70 app-winui/src/PreferencesServices.cpp:270 app-gtk/src/PreferencesDialog.cpp:918 app-gtk/src/PreferencesDialog.cpp:1143
 msgid "API address"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:83 app-gtk/src/PreferencesDialog.cpp:931
+#: app-winui/src/PreferencesGeneral.cpp:73 app-gtk/src/PreferencesDialog.cpp:921
 msgid ""
 "This build was configured without HTTP support, so it cannot reach LRCLIB."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:86 app-gtk/src/PreferencesDialog.cpp:934
+#: app-winui/src/PreferencesGeneral.cpp:76 app-gtk/src/PreferencesDialog.cpp:924
 msgid "Tag editor"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:88 app-gtk/src/PreferencesDialog.cpp:936
+#: app-winui/src/PreferencesGeneral.cpp:78 app-gtk/src/PreferencesDialog.cpp:926
 msgid "Ask every time"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:88 app-gtk/src/PreferencesDialog.cpp:936
+#: app-winui/src/PreferencesGeneral.cpp:78 app-gtk/src/PreferencesDialog.cpp:926
 msgid "Rebuild the rows"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:88 app-gtk/src/PreferencesDialog.cpp:936
+#: app-winui/src/PreferencesGeneral.cpp:78 app-gtk/src/PreferencesDialog.cpp:926
 msgid "Keep the rows"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:96 app-gtk/src/PreferencesDialog.cpp:944
+#: app-winui/src/PreferencesGeneral.cpp:86 app-gtk/src/PreferencesDialog.cpp:934
 msgid "After a save changes a file's chapters"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:105 app-gtk/src/PreferencesDialog.cpp:953
+#: app-winui/src/PreferencesGeneral.cpp:95 app-gtk/src/PreferencesDialog.cpp:943
 msgid ""
 "Rebuilding replaces the file's rows in every playlist with the chapters it has now. The question's own check writes this choice too."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:111 app-gtk/src/PreferencesDialog.cpp:643
+#: app-winui/src/PreferencesGeneral.cpp:101 app-gtk/src/PreferencesDialog.cpp:642
 msgid "Stop after every track"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:112 app-gtk/src/PreferencesDialog.cpp:644
+#: app-winui/src/PreferencesGeneral.cpp:102 app-gtk/src/PreferencesDialog.cpp:643
 msgid "Follow the playing track in the playlist"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:113 app-gtk/src/PreferencesDialog.cpp:645
+#: app-winui/src/PreferencesGeneral.cpp:103 app-gtk/src/PreferencesDialog.cpp:644
 msgid "Move the selection to each track as it starts."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:114 app-gtk/src/PreferencesDialog.cpp:646
+#: app-winui/src/PreferencesGeneral.cpp:104 app-gtk/src/PreferencesDialog.cpp:645
 msgid "Keep playing while looking for the next playable track"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:116 app-gtk/src/PreferencesDialog.cpp:648
+#: app-winui/src/PreferencesGeneral.cpp:106 app-gtk/src/PreferencesDialog.cpp:647
 msgid ""
 "When Next or Previous lands on a track that will not open, carry on playing the current one until a playable track is found."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:118 app-gtk/src/PreferencesDialog.cpp:650
+#: app-winui/src/PreferencesGeneral.cpp:108 app-gtk/src/PreferencesDialog.cpp:649
 msgid "Resume playback on startup"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:119 app-gtk/src/PreferencesDialog.cpp:651
+#: app-winui/src/PreferencesGeneral.cpp:109 app-gtk/src/PreferencesDialog.cpp:650
 msgid ""
 "Continue the last track from where it stopped. The track is selected either way."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:121 app-gtk/src/PreferencesDialog.cpp:653
+#: app-winui/src/PreferencesGeneral.cpp:111 app-gtk/src/PreferencesDialog.cpp:652
 msgid "Read cue sheets when adding folders"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:122 app-gtk/src/PreferencesDialog.cpp:654
+#: app-winui/src/PreferencesGeneral.cpp:112 app-gtk/src/PreferencesDialog.cpp:653
 msgid "Read playlists when adding folders"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:123 app-gtk/src/PreferencesDialog.cpp:655
+#: app-winui/src/PreferencesGeneral.cpp:113 app-gtk/src/PreferencesDialog.cpp:654
 msgid "Ignore AppleDouble files"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:124 app-gtk/src/PreferencesDialog.cpp:656
+#: app-winui/src/PreferencesGeneral.cpp:114 app-gtk/src/PreferencesDialog.cpp:655
 msgid ""
 "The \"._\" files macOS leaves beside the audio. They keep the track's extension but hold no audio."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:129 app-gtk/src/PreferencesDialog.cpp:1234
+#: app-winui/src/PreferencesGeneral.cpp:119 app-gtk/src/PreferencesDialog.cpp:1224
 msgid "Appearance"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:131 app-gtk/src/PreferencesDialog.cpp:1236
+#: app-winui/src/PreferencesGeneral.cpp:121 app-gtk/src/PreferencesDialog.cpp:1226
 msgid "Close to tray"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:132 app-gtk/src/PreferencesDialog.cpp:1237
+#: app-winui/src/PreferencesGeneral.cpp:122 app-gtk/src/PreferencesDialog.cpp:1227
 msgid ""
 "Closing the window leaves XPCog running in the notification area instead of quitting."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:139 app-gtk/src/PreferencesDialog.cpp:1244
+#: app-winui/src/PreferencesGeneral.cpp:129 app-gtk/src/PreferencesDialog.cpp:1234
 msgid "This session has no notification area to keep XPCog in."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:143 app-gtk/src/PreferencesDialog.cpp:1248
+#: app-winui/src/PreferencesGeneral.cpp:133 app-gtk/src/PreferencesDialog.cpp:1238
 msgid "Keep the mini player on top"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:145 app-gtk/src/PreferencesDialog.cpp:1251
+#: app-winui/src/PreferencesGeneral.cpp:135 app-gtk/src/PreferencesDialog.cpp:1241
 msgid "Show the waveform in the seek bar"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:146 app-gtk/src/PreferencesDialog.cpp:1252
+#: app-winui/src/PreferencesGeneral.cpp:136 app-gtk/src/PreferencesDialog.cpp:1242
 msgid ""
 "The track's shape behind the playhead, analysed the first time it plays and kept for every play after."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:148 app-gtk/src/PreferencesDialog.cpp:1254
+#: app-winui/src/PreferencesGeneral.cpp:138 app-gtk/src/PreferencesDialog.cpp:1244
 msgid "Rectified: stand the waveform on the bottom edge"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:150 app-gtk/src/PreferencesDialog.cpp:1256
+#: app-winui/src/PreferencesGeneral.cpp:140 app-gtk/src/PreferencesDialog.cpp:1246
 msgid "Instead of mirroring it about the centre line."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:151 app-gtk/src/PreferencesDialog.cpp:1257
+#: app-winui/src/PreferencesGeneral.cpp:141 app-gtk/src/PreferencesDialog.cpp:1247
 msgid "Logarithmic: draw levels in decibels"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:152 app-gtk/src/PreferencesDialog.cpp:1259
+#: app-winui/src/PreferencesGeneral.cpp:142 app-gtk/src/PreferencesDialog.cpp:1249
 msgid "So quiet material is a shape rather than a line."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:153 app-gtk/src/PreferencesDialog.cpp:1260
+#: app-winui/src/PreferencesGeneral.cpp:143 app-gtk/src/PreferencesDialog.cpp:1250
 msgid "Height"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:185 app-gtk/src/PreferencesDialog.cpp:1296
+#: app-winui/src/PreferencesGeneral.cpp:175 app-gtk/src/PreferencesDialog.cpp:1286
 msgid "Played part follows the system accent colour"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:186 app-gtk/src/PreferencesDialog.cpp:1297
+#: app-winui/src/PreferencesGeneral.cpp:176 app-gtk/src/PreferencesDialog.cpp:1287
 msgid "Played colour"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:187 app-gtk/src/PreferencesDialog.cpp:1298
+#: app-winui/src/PreferencesGeneral.cpp:177 app-gtk/src/PreferencesDialog.cpp:1288
 msgid "Unplayed part follows the theme's text colour"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:188 app-gtk/src/PreferencesDialog.cpp:1299
+#: app-winui/src/PreferencesGeneral.cpp:178 app-gtk/src/PreferencesDialog.cpp:1289
 msgid "Unplayed colour"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:208 app-gtk/src/PreferencesDialog.cpp:958
+#: app-winui/src/PreferencesGeneral.cpp:198 app-gtk/src/PreferencesDialog.cpp:948
 msgid "Notifications"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:209 app-gtk/src/PreferencesDialog.cpp:959
+#: app-winui/src/PreferencesGeneral.cpp:199 app-gtk/src/PreferencesDialog.cpp:949
 msgid "Enable notifications"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:210 app-gtk/src/PreferencesDialog.cpp:960
+#: app-winui/src/PreferencesGeneral.cpp:200 app-gtk/src/PreferencesDialog.cpp:950
 msgid "Show album art"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:211 app-gtk/src/PreferencesDialog.cpp:961
+#: app-winui/src/PreferencesGeneral.cpp:201 app-gtk/src/PreferencesDialog.cpp:951
 msgid ""
 "Shown as each track starts. Focus Assist or Do Not Disturb can hold notifications back."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:216 app-gtk/src/PreferencesDialog.cpp:1361
+#: app-winui/src/PreferencesGeneral.cpp:206 app-gtk/src/PreferencesDialog.cpp:1351
 msgid "Visualizers"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:218 app-gtk/src/PreferencesDialog.cpp:1363
+#: app-winui/src/PreferencesGeneral.cpp:208 app-gtk/src/PreferencesDialog.cpp:1353
 msgid "Spectrum"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:219 app-gtk/src/PreferencesDialog.cpp:1364
+#: app-winui/src/PreferencesGeneral.cpp:209 app-gtk/src/PreferencesDialog.cpp:1354
 msgid "Bands"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:220 app-gtk/src/PreferencesDialog.cpp:1365
+#: app-winui/src/PreferencesGeneral.cpp:210 app-gtk/src/PreferencesDialog.cpp:1355
 msgid "Musical notes (one bar per semitone)"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:220 app-gtk/src/PreferencesDialog.cpp:1365
+#: app-winui/src/PreferencesGeneral.cpp:210 app-gtk/src/PreferencesDialog.cpp:1355
 msgid "Even frequency spacing"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:229 app-winui/src/Visualizers.cpp:36 app-gtk/src/PreferencesDialog.cpp:1374 app-gtk/src/Visualizers.cpp:214
+#: app-winui/src/PreferencesGeneral.cpp:219 app-winui/src/Visualizers.cpp:36 app-gtk/src/PreferencesDialog.cpp:1364 app-gtk/src/Visualizers.cpp:214
 msgid "Stereo, mirrored"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:234 app-gtk/src/PreferencesDialog.cpp:1379
+#: app-winui/src/PreferencesGeneral.cpp:224 app-gtk/src/PreferencesDialog.cpp:1369
 msgid "Bar colour"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:235 app-gtk/src/PreferencesDialog.cpp:1380
+#: app-winui/src/PreferencesGeneral.cpp:225 app-gtk/src/PreferencesDialog.cpp:1370
 msgid "Peak colour"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:236 app-winui/src/Visualizers.cpp:288 app-gtk/src/PreferencesDialog.cpp:1381 app-gtk/src/Visualizers.cpp:220
+#: app-winui/src/PreferencesGeneral.cpp:226 app-winui/src/Visualizers.cpp:288 app-gtk/src/PreferencesDialog.cpp:1371 app-gtk/src/Visualizers.cpp:220
 msgid "Show peak markers"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:237 app-gtk/src/PreferencesDialog.cpp:1382
+#: app-winui/src/PreferencesGeneral.cpp:227 app-gtk/src/PreferencesDialog.cpp:1372
 msgid "Quietest level shown (dB)"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:238 app-gtk/src/PreferencesDialog.cpp:1383
+#: app-winui/src/PreferencesGeneral.cpp:228 app-gtk/src/PreferencesDialog.cpp:1373
 msgid ""
 "Bars sit on semitones from C0, so the display lines up with the notes being played."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:241 app-gtk/src/PreferencesDialog.cpp:1386
+#: app-winui/src/PreferencesGeneral.cpp:231 app-gtk/src/PreferencesDialog.cpp:1376
 msgid "Oscilloscope"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:250 app-gtk/src/PreferencesDialog.cpp:1395
+#: app-winui/src/PreferencesGeneral.cpp:240 app-gtk/src/PreferencesDialog.cpp:1385
 msgid "Trace colour"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:251 app-gtk/src/PreferencesDialog.cpp:1396
+#: app-winui/src/PreferencesGeneral.cpp:241 app-gtk/src/PreferencesDialog.cpp:1386
 msgid "Background"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:252 app-gtk/src/PreferencesDialog.cpp:1397
+#: app-winui/src/PreferencesGeneral.cpp:242 app-gtk/src/PreferencesDialog.cpp:1387
 msgid "Stroke width"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:253 app-gtk/src/PreferencesDialog.cpp:1398
+#: app-winui/src/PreferencesGeneral.cpp:243 app-gtk/src/PreferencesDialog.cpp:1388
 msgid "Vertical gain"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:254 app-gtk/src/PreferencesDialog.cpp:1399
+#: app-winui/src/PreferencesGeneral.cpp:244 app-gtk/src/PreferencesDialog.cpp:1389
 msgid "Window (ms)"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:255 app-gtk/src/PreferencesDialog.cpp:1400
+#: app-winui/src/PreferencesGeneral.cpp:245 app-gtk/src/PreferencesDialog.cpp:1390
 msgid "Frames per second"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:257 app-gtk/src/PreferencesDialog.cpp:1402
+#: app-winui/src/PreferencesGeneral.cpp:247 app-gtk/src/PreferencesDialog.cpp:1392
 msgid ""
 "Start each frame at a rising zero crossing, so a tone does not crawl across the display."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:261 app-gtk/src/PreferencesDialog.cpp:1406
+#: app-winui/src/PreferencesGeneral.cpp:251 app-gtk/src/PreferencesDialog.cpp:1396
 msgid ""
 "Levels in decibels rather than linear, so quiet material is a shape rather than a line."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:87 app-gtk/src/PreferencesDialog.cpp:970
+#: app-winui/src/PreferencesServices.cpp:87 app-gtk/src/PreferencesDialog.cpp:960
 msgid "Scrobble to Last.fm"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:89 app-gtk/src/PreferencesDialog.cpp:972
+#: app-winui/src/PreferencesServices.cpp:89 app-gtk/src/PreferencesDialog.cpp:962
 msgid "Connect..."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:91 app-winui/src/PreferencesServices.cpp:265 app-gtk/src/PreferencesDialog.cpp:974 app-gtk/src/PreferencesDialog.cpp:1148
+#: app-winui/src/PreferencesServices.cpp:91 app-winui/src/PreferencesServices.cpp:265 app-gtk/src/PreferencesDialog.cpp:964 app-gtk/src/PreferencesDialog.cpp:1138
 msgid "Disconnect"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:93 app-winui/src/PreferencesServices.cpp:267 app-gtk/src/PreferencesDialog.cpp:976 app-gtk/src/PreferencesDialog.cpp:1150
+#: app-winui/src/PreferencesServices.cpp:93 app-winui/src/PreferencesServices.cpp:267 app-gtk/src/PreferencesDialog.cpp:966 app-gtk/src/PreferencesDialog.cpp:1140
 msgid ""
 "Plays are sent once you have heard half a track, or four minutes of it, whichever comes first. Tracks under 30 seconds are never scrobbled."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:95 app-gtk/src/PreferencesDialog.cpp:978
+#: app-winui/src/PreferencesServices.cpp:95 app-gtk/src/PreferencesDialog.cpp:968
 msgid "Your Last.fm applications"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:96 app-gtk/src/PreferencesDialog.cpp:979
+#: app-winui/src/PreferencesServices.cpp:96 app-gtk/src/PreferencesDialog.cpp:969
 msgid ""
 "Revoking access there stops scrobbling immediately, whatever this pane says."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:98 app-gtk/src/PreferencesDialog.cpp:981
+#: app-winui/src/PreferencesServices.cpp:98 app-gtk/src/PreferencesDialog.cpp:971
 msgid "API account"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:100 app-gtk/src/PreferencesDialog.cpp:983
+#: app-winui/src/PreferencesServices.cpp:100 app-gtk/src/PreferencesDialog.cpp:973
 msgid "Create a Last.fm API account"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:105 app-gtk/src/PreferencesDialog.cpp:986
+#: app-winui/src/PreferencesServices.cpp:105 app-gtk/src/PreferencesDialog.cpp:976
 msgid "API key"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:109 app-gtk/src/PreferencesDialog.cpp:990
+#: app-winui/src/PreferencesServices.cpp:109 app-gtk/src/PreferencesDialog.cpp:980
 msgid "Shared secret"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:110 app-gtk/src/PreferencesDialog.cpp:993
+#: app-winui/src/PreferencesServices.cpp:110 app-gtk/src/PreferencesDialog.cpp:983
 msgid "Use this key"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:113 app-gtk/src/PreferencesDialog.cpp:996
+#: app-winui/src/PreferencesServices.cpp:113 app-gtk/src/PreferencesDialog.cpp:986
 msgid ""
 "A connection belongs to the key that opened it, so changing the key disconnects you and you connect again under the new one."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:143 app-gtk/src/PreferencesDialog.cpp:1023
+#: app-winui/src/PreferencesServices.cpp:143 app-gtk/src/PreferencesDialog.cpp:1013
 msgid "Using your own API key."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:145 app-gtk/src/PreferencesDialog.cpp:1026
+#: app-winui/src/PreferencesServices.cpp:145 app-gtk/src/PreferencesDialog.cpp:1016
 msgid ""
 "Using the key built into XPCog. Enter your own to scrobble as an application of your own."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:148 app-gtk/src/PreferencesDialog.cpp:1031
+#: app-winui/src/PreferencesServices.cpp:148 app-gtk/src/PreferencesDialog.cpp:1021
 msgid "This build carries no API key, so scrobbling needs one of yours."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:156 app-gtk/src/PreferencesDialog.cpp:1041
+#: app-winui/src/PreferencesServices.cpp:156 app-gtk/src/PreferencesDialog.cpp:1031
 msgid ""
 "The system password store is not available, so a Last.fm session cannot be kept."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:160 app-gtk/src/PreferencesDialog.cpp:1045
+#: app-winui/src/PreferencesServices.cpp:160 app-gtk/src/PreferencesDialog.cpp:1035
 msgid "Waiting for you to allow access in your browser..."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:162 app-winui/src/PreferencesServices.cpp:304 app-gtk/src/PreferencesDialog.cpp:1047 app-gtk/src/PreferencesDialog.cpp:1188
+#: app-winui/src/PreferencesServices.cpp:162 app-winui/src/PreferencesServices.cpp:304 app-gtk/src/PreferencesDialog.cpp:1037 app-gtk/src/PreferencesDialog.cpp:1178
 msgid "Connected as %s."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:164 app-gtk/src/PreferencesDialog.cpp:1049
+#: app-winui/src/PreferencesServices.cpp:164 app-gtk/src/PreferencesDialog.cpp:1039
 msgid ""
 "Not connected. Connecting opens Last.fm in your browser; XPCog never sees your password."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:169 app-winui/src/PreferencesServices.cpp:311 app-gtk/src/PreferencesDialog.cpp:1054 app-gtk/src/PreferencesDialog.cpp:1195
+#: app-winui/src/PreferencesServices.cpp:169 app-winui/src/PreferencesServices.cpp:311 app-gtk/src/PreferencesDialog.cpp:1044 app-gtk/src/PreferencesDialog.cpp:1185
 msgid "%zu play waiting to be sent."
 msgid_plural "%zu plays waiting to be sent."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/PreferencesServices.cpp:216 app-gtk/src/PreferencesDialog.cpp:1100
+#: app-winui/src/PreferencesServices.cpp:216 app-gtk/src/PreferencesDialog.cpp:1090
 msgid ""
 "The key changed, so you have been disconnected. Connect again to scrobble under it."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:220 app-gtk/src/PreferencesDialog.cpp:1104
+#: app-winui/src/PreferencesServices.cpp:220 app-gtk/src/PreferencesDialog.cpp:1094
 msgid "Both the API key and the shared secret are needed."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:223 app-gtk/src/PreferencesDialog.cpp:1107
+#: app-winui/src/PreferencesServices.cpp:223 app-gtk/src/PreferencesDialog.cpp:1097
 msgid "The system password store would not keep the key."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:258 app-gtk/src/PreferencesDialog.cpp:1141
+#: app-winui/src/PreferencesServices.cpp:258 app-gtk/src/PreferencesDialog.cpp:1131
 msgid "Scrobble to ListenBrainz"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:262 app-gtk/src/PreferencesDialog.cpp:1144
+#: app-winui/src/PreferencesServices.cpp:262 app-gtk/src/PreferencesDialog.cpp:1134
 msgid "User token"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:263 app-gtk/src/PreferencesDialog.cpp:1146
+#: app-winui/src/PreferencesServices.cpp:263 app-gtk/src/PreferencesDialog.cpp:1136
 msgid "Your ListenBrainz user token"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:264 app-gtk/src/PreferencesDialog.cpp:1147
+#: app-winui/src/PreferencesServices.cpp:264 app-gtk/src/PreferencesDialog.cpp:1137
 msgid "Connect"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:269 app-gtk/src/PreferencesDialog.cpp:1152
+#: app-winui/src/PreferencesServices.cpp:269 app-gtk/src/PreferencesDialog.cpp:1142
 msgid "Server"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:271 app-gtk/src/PreferencesDialog.cpp:1154
+#: app-winui/src/PreferencesServices.cpp:271 app-gtk/src/PreferencesDialog.cpp:1144
 msgid ""
 "The public service by default. A ListenBrainz you run yourself, or Maloja, takes the same requests at its own address."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:298 app-gtk/src/PreferencesDialog.cpp:1182
+#: app-winui/src/PreferencesServices.cpp:298 app-gtk/src/PreferencesDialog.cpp:1172
 msgid ""
 "The system password store is not available, so a ListenBrainz token cannot be kept."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:302 app-gtk/src/PreferencesDialog.cpp:1186
+#: app-winui/src/PreferencesServices.cpp:302 app-gtk/src/PreferencesDialog.cpp:1176
 msgid "Checking the token with ListenBrainz..."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:306 app-gtk/src/PreferencesDialog.cpp:1190
+#: app-winui/src/PreferencesServices.cpp:306 app-gtk/src/PreferencesDialog.cpp:1180
 msgid ""
 "Not connected. Paste the user token from your ListenBrainz settings page and press Connect."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:354 app-gtk/src/PreferencesDialog.cpp:1411
+#: app-winui/src/PreferencesServices.cpp:354 app-gtk/src/PreferencesDialog.cpp:1401
 msgid "Remote"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:356 app-gtk/src/PreferencesDialog.cpp:1413
+#: app-winui/src/PreferencesServices.cpp:356 app-gtk/src/PreferencesDialog.cpp:1403
 msgid "Allow remote control over HTTP"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:358 app-gtk/src/PreferencesDialog.cpp:1415
+#: app-winui/src/PreferencesServices.cpp:358 app-gtk/src/PreferencesDialog.cpp:1405
 msgid "This computer only"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:359 app-gtk/src/PreferencesDialog.cpp:1416
+#: app-winui/src/PreferencesServices.cpp:359 app-gtk/src/PreferencesDialog.cpp:1406
 msgid "Any computer on the network"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:361 app-gtk/src/PreferencesDialog.cpp:1418
+#: app-winui/src/PreferencesServices.cpp:361 app-gtk/src/PreferencesDialog.cpp:1408
 msgid "Listen on"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:362 app-gtk/src/PreferencesDialog.cpp:1419
+#: app-winui/src/PreferencesServices.cpp:362 app-gtk/src/PreferencesDialog.cpp:1409
 msgid "Port"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:363 app-gtk/src/PreferencesDialog.cpp:1420
+#: app-winui/src/PreferencesServices.cpp:363 app-gtk/src/PreferencesDialog.cpp:1410
 msgid "Allow changes, not just reading"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:364 app-gtk/src/PreferencesDialog.cpp:1421
+#: app-winui/src/PreferencesServices.cpp:364 app-gtk/src/PreferencesDialog.cpp:1411
 msgid "Let programs on this computer connect without the token"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:366 app-gtk/src/PreferencesDialog.cpp:1423
+#: app-winui/src/PreferencesServices.cpp:366 app-gtk/src/PreferencesDialog.cpp:1413
 msgid ""
 "For a script or a command line driving your own player. Any program on this computer can then control it, including a web page that was told to try. Other computers still need the token."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:370 app-gtk/src/PreferencesDialog.cpp:1431
+#: app-winui/src/PreferencesServices.cpp:370 app-gtk/src/PreferencesDialog.cpp:1421
 msgid "Copy"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:371 app-winui/src/PreferencesServices.cpp:460 app-gtk/src/PreferencesDialog.cpp:1432 app-gtk/src/PreferencesDialog.cpp:1494
+#: app-winui/src/PreferencesServices.cpp:371 app-winui/src/PreferencesServices.cpp:460 app-gtk/src/PreferencesDialog.cpp:1422 app-gtk/src/PreferencesDialog.cpp:1484
 msgid "Regenerate"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:379 app-gtk/src/PreferencesDialog.cpp:1428
+#: app-winui/src/PreferencesServices.cpp:379 app-gtk/src/PreferencesDialog.cpp:1418
 msgid "Access token"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:402 app-gtk/src/PreferencesDialog.cpp:1449
+#: app-winui/src/PreferencesServices.cpp:402 app-gtk/src/PreferencesDialog.cpp:1439
 msgid "This build has no remote-control server."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:404 app-gtk/src/PreferencesDialog.cpp:1451
+#: app-winui/src/PreferencesServices.cpp:404 app-gtk/src/PreferencesDialog.cpp:1441
 msgid ""
 "The system password store is not available, so an access token cannot be kept safely."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:412 app-gtk/src/PreferencesDialog.cpp:1457
+#: app-winui/src/PreferencesServices.cpp:412 app-gtk/src/PreferencesDialog.cpp:1447
 msgid "Off. Nothing is listening."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:418 app-gtk/src/PreferencesDialog.cpp:1463
+#: app-winui/src/PreferencesServices.cpp:418 app-gtk/src/PreferencesDialog.cpp:1453
 msgid "Listening on %s -- open %s/docs in a browser to try it."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:421 app-gtk/src/PreferencesDialog.cpp:1466
+#: app-winui/src/PreferencesServices.cpp:421 app-gtk/src/PreferencesDialog.cpp:1456
 msgid "Programs on this computer are connecting without the token."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:425 app-gtk/src/PreferencesDialog.cpp:1470
+#: app-winui/src/PreferencesServices.cpp:425 app-gtk/src/PreferencesDialog.cpp:1460
 msgid ""
 "Reachable from other machines. The connection is not encrypted and the access token is sent with every request, so use this on a network you trust."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:454 app-gtk/src/PreferencesDialog.cpp:1489
+#: app-winui/src/PreferencesServices.cpp:454 app-gtk/src/PreferencesDialog.cpp:1479
 msgid "Regenerate Access Token"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:457 app-gtk/src/PreferencesDialog.cpp:1490
+#: app-winui/src/PreferencesServices.cpp:457 app-gtk/src/PreferencesDialog.cpp:1480
 msgid ""
 "Every device using the current token will stop working until it is given the new one.\n"
 "\n"
 "Generate a new token?"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:477 app-gtk/src/PreferencesDialog.cpp:1522
+#: app-winui/src/PreferencesServices.cpp:477 app-gtk/src/PreferencesDialog.cpp:1512
 msgid "Advanced"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:548 app-gtk/src/PreferencesDialog.cpp:1568
+#: app-winui/src/PreferencesServices.cpp:548 app-gtk/src/PreferencesDialog.cpp:1558
 msgid "Maintained automatically, and not meant to be edited."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:551 app-gtk/src/PreferencesDialog.cpp:1572
+#: app-winui/src/PreferencesServices.cpp:551 app-gtk/src/PreferencesDialog.cpp:1562
 msgid ""
 "The greyed rows are what XPCog remembers about the last session, not settings."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:27 app-gtk/src/PreferencesDialog.cpp:665
+#: app-winui/src/PreferencesSound.cpp:27 app-gtk/src/PreferencesDialog.cpp:664
 msgid "System default"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:31 app-gtk/src/PreferencesDialog.cpp:669
+#: app-winui/src/PreferencesSound.cpp:31 app-gtk/src/PreferencesDialog.cpp:668
 msgid "%s (current default)"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:45 app-gtk/src/PreferencesDialog.cpp:682
+#: app-winui/src/PreferencesSound.cpp:45 app-gtk/src/PreferencesDialog.cpp:681
 msgid "%s (not connected)"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:49 app-gtk/src/PreferencesDialog.cpp:686
+#: app-winui/src/PreferencesSound.cpp:49 app-gtk/src/PreferencesDialog.cpp:685
 msgid "Output device"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:57 app-gtk/src/PreferencesDialog.cpp:694
+#: app-winui/src/PreferencesSound.cpp:57 app-gtk/src/PreferencesDialog.cpp:693
 msgid "Play exclusively"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:58 app-gtk/src/PreferencesDialog.cpp:695
+#: app-winui/src/PreferencesSound.cpp:58 app-gtk/src/PreferencesDialog.cpp:694
 msgid ""
 "Use the file's own rate and format instead of the system mixer's. Other applications cannot play while this is active. Falls back to sharing if the device is unavailable."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:61 app-gtk/src/PreferencesDialog.cpp:698
+#: app-winui/src/PreferencesSound.cpp:61 app-gtk/src/PreferencesDialog.cpp:697
 msgid "Volume scaling"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:62 app-gtk/src/PreferencesDialog.cpp:699
+#: app-winui/src/PreferencesSound.cpp:62 app-gtk/src/PreferencesDialog.cpp:698
 msgid "Resampler quality"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:63 app-gtk/src/PreferencesDialog.cpp:700
+#: app-winui/src/PreferencesSound.cpp:63 app-gtk/src/PreferencesDialog.cpp:699
 msgid "Decode HDCD"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:64 app-gtk/src/PreferencesDialog.cpp:701
+#: app-winui/src/PreferencesSound.cpp:64 app-gtk/src/PreferencesDialog.cpp:700
 msgid ""
 "Applies to 16-bit 44.1 kHz stereo only. Files without HDCD codes are unaffected."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:66 app-gtk/src/PreferencesDialog.cpp:703
+#: app-winui/src/PreferencesSound.cpp:66 app-gtk/src/PreferencesDialog.cpp:702
 msgid "Halve DSD volume"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:67 app-gtk/src/PreferencesDialog.cpp:704
+#: app-winui/src/PreferencesSound.cpp:67 app-gtk/src/PreferencesDialog.cpp:703
 msgid ""
 "DSD is converted with a filter whose gain puts half modulation — as loud as most SACDs go — at full scale. Turn on if a loud SACD rip clips."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:70 app-gtk/src/PreferencesDialog.cpp:707
+#: app-winui/src/PreferencesSound.cpp:70 app-gtk/src/PreferencesDialog.cpp:706
 msgid "Upmix stereo to surround"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:71 app-gtk/src/PreferencesDialog.cpp:708
+#: app-winui/src/PreferencesSound.cpp:71 app-gtk/src/PreferencesDialog.cpp:707
 msgid "Uses FreeSurround. Takes effect when the device is next opened."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:72 app-gtk/src/PreferencesDialog.cpp:709
+#: app-winui/src/PreferencesSound.cpp:72 app-gtk/src/PreferencesDialog.cpp:708
 msgid "Fade on seek and stop"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:73 app-gtk/src/PreferencesDialog.cpp:710
+#: app-winui/src/PreferencesSound.cpp:73 app-gtk/src/PreferencesDialog.cpp:709
 msgid "Release the device while paused"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:74 app-gtk/src/PreferencesDialog.cpp:711
+#: app-winui/src/PreferencesSound.cpp:74 app-gtk/src/PreferencesDialog.cpp:710
 msgid ""
 "Let other applications use the device while playback is paused. Turn off to keep an exclusive device reserved."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:76 app-gtk/src/PreferencesDialog.cpp:713
+#: app-winui/src/PreferencesSound.cpp:76 app-gtk/src/PreferencesDialog.cpp:712
 msgid ""
 "Volume scaling and resampler quality apply from the next track. Changing the device moves playback across with a brief gap."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:143 app-gtk/src/PreferencesDialog.cpp:782
+#: app-winui/src/PreferencesSound.cpp:143 app-gtk/src/PreferencesDialog.cpp:781
 msgid "Engine"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:209 app-gtk/src/PreferencesDialog.cpp:841
+#: app-winui/src/PreferencesSound.cpp:209 app-gtk/src/PreferencesDialog.cpp:840
 msgid ""
 "Moving either slider moves both, which is what a record player's speed control does."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:227 app-gtk/src/PreferencesDialog.cpp:858
+#: app-winui/src/PreferencesSound.cpp:227 app-gtk/src/PreferencesDialog.cpp:857
 msgid "Transients"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:228 app-gtk/src/PreferencesDialog.cpp:859
+#: app-winui/src/PreferencesSound.cpp:228 app-gtk/src/PreferencesDialog.cpp:858
 msgid "Detector"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:229 app-gtk/src/PreferencesDialog.cpp:860
+#: app-winui/src/PreferencesSound.cpp:229 app-gtk/src/PreferencesDialog.cpp:859
 msgid "Phase"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:231 app-gtk/src/PreferencesDialog.cpp:861
+#: app-winui/src/PreferencesSound.cpp:231 app-gtk/src/PreferencesDialog.cpp:860
 msgid "Window"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:240 app-gtk/src/PreferencesDialog.cpp:870
+#: app-winui/src/PreferencesSound.cpp:240 app-gtk/src/PreferencesDialog.cpp:869
 msgid "Smoothing"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:241 app-gtk/src/PreferencesDialog.cpp:871
+#: app-winui/src/PreferencesSound.cpp:241 app-gtk/src/PreferencesDialog.cpp:870
 msgid "Formant"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:242 app-gtk/src/PreferencesDialog.cpp:872
+#: app-winui/src/PreferencesSound.cpp:242 app-gtk/src/PreferencesDialog.cpp:871
 msgid "Pitch mode"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:244 app-gtk/src/PreferencesDialog.cpp:874
+#: app-winui/src/PreferencesSound.cpp:244 app-gtk/src/PreferencesDialog.cpp:873
 msgid ""
 "Varispeed resamples, as a record player would: one tempo slider, and the pitch follows it."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:267 app-gtk/src/PreferencesDialog.cpp:1336
+#: app-winui/src/PreferencesSound.cpp:267 app-gtk/src/PreferencesDialog.cpp:1326
 msgid "Synthesiser"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:268 app-gtk/src/PreferencesDialog.cpp:1337
+#: app-winui/src/PreferencesSound.cpp:268 app-gtk/src/PreferencesDialog.cpp:1327
 msgid "SoundFont"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:270 app-gtk/src/PreferencesDialog.cpp:1339
+#: app-winui/src/PreferencesSound.cpp:270 app-gtk/src/PreferencesDialog.cpp:1329
 msgid "XG SoundFont"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:272 app-gtk/src/PreferencesDialog.cpp:1341
+#: app-winui/src/PreferencesSound.cpp:272 app-gtk/src/PreferencesDialog.cpp:1331
 msgid "SC-55 ROMs"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:273 app-gtk/src/PreferencesDialog.cpp:1342
+#: app-winui/src/PreferencesSound.cpp:273 app-gtk/src/PreferencesDialog.cpp:1332
 msgid "Sample rate (Hz)"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:274 app-gtk/src/PreferencesDialog.cpp:1343
+#: app-winui/src/PreferencesSound.cpp:274 app-gtk/src/PreferencesDialog.cpp:1333
 msgid "Default play time (s)"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:275 app-gtk/src/PreferencesDialog.cpp:1344
+#: app-winui/src/PreferencesSound.cpp:275 app-gtk/src/PreferencesDialog.cpp:1334
 msgid "Default fade time (s)"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:276 app-gtk/src/PreferencesDialog.cpp:1345
+#: app-winui/src/PreferencesSound.cpp:276 app-gtk/src/PreferencesDialog.cpp:1335
 msgid "Default loop count"
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:277 app-gtk/src/PreferencesDialog.cpp:1346
+#: app-winui/src/PreferencesSound.cpp:277 app-gtk/src/PreferencesDialog.cpp:1336
 msgid ""
 "SpessaSynth needs a bank: any .sf2, .sf3 or .dls. Files that carry their own bank use that instead."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:279 app-gtk/src/PreferencesDialog.cpp:1348
+#: app-winui/src/PreferencesSound.cpp:279 app-gtk/src/PreferencesDialog.cpp:1338
 msgid ""
 "Files that announce XG play on the XG SoundFont when it is filled out, and on the SoundFont above when it is not; with neither set, on the XG bank XPCog ships."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:282 app-gtk/src/PreferencesDialog.cpp:1351
+#: app-winui/src/PreferencesSound.cpp:282 app-gtk/src/PreferencesDialog.cpp:1341
 msgid ""
 "The SC-55 needs its five ROM files, which are not supplied. Choose the folder or the archive they came in; they are recognised by content, so nothing needs renaming. Without them, MIDI plays on the OPL3. It also ignores the sample rate and always renders at its own."
 msgstr ""
 
-#: app-winui/src/PreferencesSound.cpp:287 app-gtk/src/PreferencesDialog.cpp:1356
+#: app-winui/src/PreferencesSound.cpp:287 app-gtk/src/PreferencesDialog.cpp:1346
 msgid "These apply to every synthesised format, not only MIDI."
 msgstr ""
 
-#: app-winui/src/PreferencesWindow.cpp:312 app-gtk/src/PreferencesDialog.cpp:227
+#: app-winui/src/PreferencesWindow.cpp:312 app-gtk/src/PreferencesDialog.cpp:226
 msgid "Folder..."
 msgstr ""
 
-#: app-winui/src/PreferencesWindow.cpp:326 app-gtk/src/PreferencesDialog.cpp:253
+#: app-winui/src/PreferencesWindow.cpp:326 app-gtk/src/PreferencesDialog.cpp:252
 msgid "Archive..."
 msgstr ""
 
-#: app-winui/src/PreferencesWindow.cpp:326 app-gtk/src/PreferencesDialog.cpp:253
+#: app-winui/src/PreferencesWindow.cpp:326 app-gtk/src/PreferencesDialog.cpp:252
 msgid "Choose..."
 msgstr ""
 
-#: app-winui/src/PreferencesWindow.cpp:440 app-gtk/src/PreferencesDialog.cpp:443
+#: app-winui/src/PreferencesWindow.cpp:440 app-gtk/src/PreferencesDialog.cpp:442
 msgid "Search"
 msgstr ""
 
-#: app-winui/src/PreferencesWindow.cpp:478 app-gtk/src/PreferencesDialog.cpp:501
+#: app-winui/src/PreferencesWindow.cpp:478 app-gtk/src/PreferencesDialog.cpp:500
 msgid "Sound"
 msgstr ""
 
-#: app-winui/src/PreferencesWindow.cpp:482 app-gtk/src/PreferencesDialog.cpp:505
+#: app-winui/src/PreferencesWindow.cpp:482 app-gtk/src/PreferencesDialog.cpp:504
 msgid "Services"
 msgstr ""
 
@@ -2666,15 +2619,15 @@ msgstr ""
 msgid "Ported from Cog"
 msgstr ""
 
-#: app-gtk/src/MainWindow.cpp:847
+#: app-gtk/src/MainWindow.cpp:845
 msgid "Open Files"
 msgstr ""
 
-#: app-gtk/src/MainWindow.cpp:885
+#: app-gtk/src/MainWindow.cpp:883
 msgid "Open Folder"
 msgstr ""
 
-#: app-gtk/src/MainWindow.cpp:1184
+#: app-gtk/src/MainWindow.cpp:1182
 msgid "Move to Trash"
 msgstr ""
 
@@ -2690,11 +2643,11 @@ msgstr ""
 msgid "&Panels"
 msgstr ""
 
-#: app-gtk/src/PreferencesDialog.cpp:412 app-gtk/src/PreferencesDialog.cpp:457
+#: app-gtk/src/PreferencesDialog.cpp:411 app-gtk/src/PreferencesDialog.cpp:456
 msgid "Preferences"
 msgstr ""
 
-#: app-gtk/src/PreferencesDialog.cpp:438
+#: app-gtk/src/PreferencesDialog.cpp:437
 msgid "No Results Found"
 msgstr ""
 

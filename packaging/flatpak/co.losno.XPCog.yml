@@ -173,7 +173,6 @@ modules:
             -DCMAKE_INSTALL_PREFIX=/app \
             -DXPCOG_USE_SYSTEM_LIBS=ON \
             -DXPCOG_BUILD_TESTS=OFF \
-            -DXPCOG_WITH_SENTRY=OFF \
             -DVCPKG_MANIFEST_FEATURES="ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm" \
             -DXPCOG_WITH_FFMPEG=ON \
             -DXPCOG_WITH_VGMSTREAM=ON \

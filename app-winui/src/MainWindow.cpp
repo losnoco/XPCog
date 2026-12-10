@@ -8,7 +8,6 @@
 #include "Translations.hpp"
 
 #include "xpcog/core/Version.hpp"
-#include "xpcog/platform/CrashReporter.hpp"
 
 #include <winrt/Microsoft.Windows.Storage.Pickers.h>
 
@@ -462,8 +461,7 @@ void MainWindow::build() {
     window_.Content(root);
     window_.SetTitleBar(titleBar_);
 
-    // What follows the first appearance, once the tree is loaded: a
-    // ContentDialog needs a XamlRoot, which a window not yet shown lacks.
+    // What follows the first appearance, once the tree is loaded.
     root.Loaded([this](auto&&, auto&&) {
         if (!started_) {
             started_ = true;
@@ -2273,58 +2271,9 @@ winrt::fire_and_forget MainWindow::showAbout() {
     dialogOpen_ = false;
 }
 
-winrt::Windows::Foundation::IAsyncAction MainWindow::askCrashReportingConsent() {
-    Settings& settings = session_.settings();
-    if (!platform::crashReportingAvailable() || settings.SentryAskedConsent() || dialogOpen_) {
-        co_return;
-    }
-    // Recorded before the answer, as Cog records it (Window/MainWindow.m:36,
-    // outside the completion handler): "we won't ask you again" holds for
-    // whoever closes the dialog without answering as much as for a No.
-    settings.setSentryAskedConsent(true);
-    settings.sync();
-
-    // Cog's text, from its own Localizable.xcstrings, and the wx prompt's link
-    // to what is being agreed to.
-    dialogOpen_ = true;
-    auto box  = dialog(app::tr("Crash reporting"));
-    auto body = mux::Controls::StackPanel();
-    body.Spacing(12);
-    auto text = mux::Controls::TextBlock();
-    text.TextWrapping(mux::TextWrapping::Wrap);
-    text.Text(toH(app::tr("Would you like to allow Sentry to submit crash reports?\n\n"
-                          "You may turn this off again in Preferences. We won't ask you again.")));
-    auto policy = mux::Controls::HyperlinkButton();
-    policy.Content(winrt::box_value(toH(app::tr("Privacy policy"))));
-    policy.NavigateUri(winrt::Windows::Foundation::Uri(toH(platform::kPrivacyPolicyUrl)));
-    policy.Padding(mux::ThicknessHelper::FromUniformLength(0));
-    body.Children().Append(text);
-    body.Children().Append(policy);
-    box.Content(body);
-    box.PrimaryButtonText(toH(app::tr("Yes")));
-    box.CloseButtonText(toH(app::tr("No")));
-
-    // Only a deliberate yes: Escape and the close button are the close
-    // result, and so a no, the right default for the direction this runs in.
-    const auto result = co_await box.ShowAsync();
-    dialogOpen_       = false;
-    const bool yes    = result == mux::Controls::ContentDialogResult::Primary;
-    settings.setSentryConsented(yes);
-    // Flushed now: this is read on the next launch, including the one after a
-    // crash, which is the exit that never reaches the save at quit.
-    settings.sync();
-    if (yes) {
-        platform::startCrashReporting();
-    }
-}
-
-winrt::fire_and_forget MainWindow::startUp() {
-    // The question first and on the full window -- the mini player is one
-    // title bar tall, too short to hold a dialog -- and then the mini player,
-    // if that is where the listener left off (Cog restores it at launch from
-    // the same key, AppController.m:314). The wx frame does these the other
-    // way round, with the prompt over the mini window.
-    co_await askCrashReportingConsent();
+void MainWindow::startUp() {
+    // The mini player, if that is where the listener left off (Cog restores it
+    // at launch from the same key, AppController.m:314).
     if (session_.settings().MiniMode()) {
         setMiniMode(true);
     }

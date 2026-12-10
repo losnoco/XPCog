@@ -37,16 +37,6 @@ msgstr "Cerrar"
 msgid "OK"
 msgstr "Aceptar"
 
-#. A wxWidgets stock label. See STOCK in tools/extract-messages.py.
-#: wxWidgets/src/common/stockitem.cpp
-msgid "Yes"
-msgstr "Sí"
-
-#. A wxWidgets stock label. See STOCK in tools/extract-messages.py.
-#: wxWidgets/src/common/stockitem.cpp
-msgid "No"
-msgstr "No"
-
 #: app/src/AboutDialog.cpp:41
 msgid "user interface"
 msgstr "interfaz de usuario"
@@ -94,10 +84,6 @@ msgstr "decodificación HDCD"
 #: app/src/AboutDialog.cpp:53
 msgid "gapless edges"
 msgstr "bordes sin silencios"
-
-#: app/src/AboutDialog.cpp:56
-msgid "opt-in crash reporting"
-msgstr "informes de fallos, si se activan"
 
 #: app/src/AboutDialog.cpp:60
 msgid "FLAC"
@@ -810,24 +796,6 @@ msgstr "Leyendo %s — %d de %d"
 msgid "Reading %s"
 msgstr "Leyendo %s"
 
-#: app/src/MainFrame.cpp:175
-msgid "Crash reporting"
-msgstr "Informes de fallos"
-
-#: app/src/MainFrame.cpp:179
-msgid ""
-"Would you like to allow Sentry to submit crash reports?\n"
-"\n"
-"You may turn this off again in Preferences. We won't ask you again."
-msgstr ""
-"¿Quieres permitir que Sentry envíe informes de fallos?\n"
-"\n"
-"Puedes desactivarlo de nuevo en Preferencias. No volveremos a preguntar."
-
-#: app/src/MainFrame.cpp:184 app/src/PreferencesDialog.cpp:955
-msgid "Privacy policy"
-msgstr "Política de privacidad"
-
 #: app/src/MainFrame.cpp:235
 msgid "Library unavailable: %s"
 msgstr "Biblioteca no disponible: %s"
@@ -1416,18 +1384,6 @@ msgid ""
 "How much of an internet radio stream is read ahead. Raise it for a slow or distant station."
 msgstr ""
 "Cuánto se adelanta la lectura de una emisión de radio por internet. Súbelo para una emisora lenta o lejana."
-
-#: app/src/PreferencesDialog.cpp:951
-msgid "Send crash reports and usage data"
-msgstr "Enviar informes de fallos y datos de uso"
-
-#: app/src/PreferencesDialog.cpp:954
-msgid "Nothing is collected or sent while this is off."
-msgstr "No se recoge ni se envía nada mientras esto esté desactivado."
-
-#: app/src/PreferencesDialog.cpp:964
-msgid "Crash reporting is not included in this build."
-msgstr "Esta compilación no incluye los informes de fallos."
 
 #: app/src/PreferencesDialog.cpp
 msgid "Look up lyrics on LRCLIB when the file has none"
@@ -2344,16 +2300,8 @@ msgid "resampling, under Rubber Band"
 msgstr "remuestreo, bajo Rubber Band"
 
 #: uicore/src/Credits.cpp
-msgid "stack traces in crash reports on Linux"
-msgstr "trazas de pila en los informes de fallos en Linux"
-
-#: uicore/src/Credits.cpp
 msgid "text conversion, under TagLib"
 msgstr "conversión de texto, bajo TagLib"
-
-#: uicore/src/Credits.cpp
-msgid "the crash handler, under sentry-native"
-msgstr "el gestor de fallos, bajo sentry-native"
 
 #: uicore/src/Credits.cpp
 msgid "vector maths, under Rubber Band"

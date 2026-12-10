@@ -123,7 +123,6 @@ add_custom_command(TARGET xpcog-winui POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${XPCOG_WIN2D_DLL}" "$<TARGET_FILE_DIR:xpcog-winui>")
 add_dependencies(xpcog-winui xpcog-assets)
-xpcog_stage_crashpad(xpcog-winui)
 
 # XPCog.exe: the name the installer, the Start menu shortcut and every "Open
 # with" entry have always pointed at, so an upgrade from the wx player keeps

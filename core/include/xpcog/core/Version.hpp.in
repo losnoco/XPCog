@@ -10,7 +10,7 @@ inline constexpr int kVersionPatch = @PROJECT_VERSION_PATCH@;
 inline constexpr std::string_view kVersionString = "@PROJECT_VERSION@";
 
 /// Where the project lives, for anything that has to say so: the User-Agent,
-/// the About dialog, a crash report.
+/// the About dialog.
 inline constexpr std::string_view kProjectUrl = "https://github.com/losnoco/XPCog";
 
 /// Version string plus the build's compiled-in codec count.

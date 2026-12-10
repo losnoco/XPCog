@@ -65,7 +65,6 @@ foreach(_entry IN LISTS _entries)
     # a path), not only a resource in the executable.
     if(_name STREQUAL "XPCog.exe"
             OR _name STREQUAL "xpcog.ico"
-            OR _name STREQUAL "crashpad_handler.exe"
             OR _name MATCHES "\\.dll$")
         list(APPEND _ship "${_entry}")
     else()

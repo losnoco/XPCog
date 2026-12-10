@@ -203,7 +203,7 @@ listening socket at all:
 > entirely self-inflicted.
 
 That argument has not gone away, and this feature is shaped by it rather than
-around it. The answer is the one the crash reporter already uses: opt in twice.
+around it. The answer is to opt in twice.
 The build option decides whether a server exists; the setting decides whether it
 listens; and the default bind is loopback, which raises no firewall prompt.
 

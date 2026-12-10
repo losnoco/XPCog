@@ -13,7 +13,6 @@
 
 #include "xpcog/core/PluginRegistry.hpp"
 #include "xpcog/core/Settings.hpp"
-#include "xpcog/platform/CrashReporter.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
 
 #include <chrono>
@@ -39,12 +38,6 @@ public:
         // Before the first string is built, so nothing comes up in English and
         // stays that way.
         app::installNeutralTranslations(settings_->Language());
-
-        // Crash reporting only with consent already given; asking is the
-        // window's, later, and not this step's.
-        if (settings_->SentryConsented()) {
-            platform::startCrashReporting();
-        }
 
         registry_ = std::make_unique<PluginRegistry>();
         registry_->setSettings(settings_.get());
@@ -91,7 +84,6 @@ public:
     ~Player() {
         window_.reset();
         session_.reset();
-        platform::stopCrashReporting();
         registry_.reset();
         settings_.reset();
         store_.reset();

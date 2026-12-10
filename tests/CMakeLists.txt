@@ -453,7 +453,6 @@ if(XPCOG_BUILD_APP)
     add_executable(xpcog-uicore-tests
         uicore/test_appcommands.cpp
         uicore/test_commands.cpp
-        uicore/test_crashreporter.cpp
         uicore/test_credits.cpp
         uicore/test_lyricstext.cpp
         uicore/test_remotejobs.cpp
@@ -468,13 +467,6 @@ if(XPCOG_BUILD_APP)
     # them the session test could scan nothing and play nothing.
     target_link_libraries(xpcog-uicore-tests
         PRIVATE xpcog-uicore xpcog-codecs Catch2::Catch2WithMain XPCog::warnings)
-    # So the crash reporter's availability case can assert rather than accept
-    # either answer. The test cannot ask the build system at run time, and a
-    # case that passes both ways is one that would not notice the reporter
-    # quietly dropping out of the build.
-    if(XPCOG_WITH_SENTRY)
-        target_compile_definitions(xpcog-uicore-tests PRIVATE XPCOG_TESTS_EXPECT_SENTRY=1)
-    endif()
     add_dependencies(xpcog-uicore-tests xpcog-assets)
     set_target_properties(xpcog-uicore-tests PROPERTIES FOLDER tests)
     catch_discover_tests(xpcog-uicore-tests)

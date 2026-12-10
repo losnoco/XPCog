@@ -10,7 +10,6 @@
 #include "xpcog/core/audio/IAudioOutput.hpp"
 #include "xpcog/core/net/HttpClient.hpp"
 #include "xpcog/core/remote/RemoteServer.hpp"
-#include "xpcog/platform/CrashReporter.hpp"
 #include "xpcog/platform/OpenUrl.hpp"
 
 #include <algorithm>
@@ -902,15 +901,6 @@ void PreferencesDialog::buildGeneralPage() {
     row->number(tr("Streaming buffer (bytes)"), "httpStreamingBufferSize", 65536, 134217728, 65536);
     row->note(tr("How much of an internet radio stream is read ahead. Raise it for a slow or "
                  "distant station."));
-
-    GtkWidget* consent = row->toggle(tr("Send crash reports and usage data"), "sentryConsented");
-    if (platform::crashReportingAvailable()) {
-        row->note(tr("Nothing is collected or sent while this is off."));
-        row->link(tr("Privacy policy"), platform::kPrivacyPolicyUrl);
-    } else {
-        gtk_widget_set_sensitive(consent, FALSE);
-        row->note(tr("Crash reporting is not included in this build."));
-    }
 
     row->heading(tr("Lyrics"));
     // How, before where from: it applies to the file's own lyrics as much as

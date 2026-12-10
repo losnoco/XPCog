@@ -181,9 +181,7 @@ struct Player {
                ("xpcog-winui-tests-" + std::to_string(::GetCurrentProcessId()));
         std::filesystem::create_directories(data);
 
-        // Asked, so the consent question does not open over the cases; and
-        // the full window, whatever a default says.
-        settings.setSentryAskedConsent(true);
+        // The full window, whatever a default says.
         settings.setMiniMode(false);
 
         registry.setSettings(&settings);

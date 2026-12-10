@@ -223,7 +223,7 @@ set(CPACK_PACKAGE_FILE_NAME
     "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-${CMAKE_SYSTEM_PROCESSOR}")
 
 # 120 MB of executable becomes 24. The symbols stay in the build tree, which is
-# where a crash report is symbolicated from and where a debugger is pointed;
+# where a backtrace is symbolicated from and where a debugger is pointed;
 # what is dropped here is a copy of them in a download, which nothing reads.
 set(CPACK_STRIP_FILES ON)
 

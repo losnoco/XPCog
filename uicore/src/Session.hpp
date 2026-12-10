@@ -253,7 +253,7 @@ public:
     /// is what that table was written to replace -- and it has a test
     /// asserting every key in Settings::all() is covered, so a setting added
     /// later cannot quietly do nothing. The arms that reach the engine, the
-    /// playlist, the scrobblers, the remote server and the crash reporter are
+    /// playlist, the scrobblers and the remote server are
     /// handled here; every arm is then published as effectApplied, and the
     /// frontend does what is left, which is redrawing a widget.
     void settingChanged(std::string_view key);

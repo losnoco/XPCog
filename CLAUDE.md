@@ -104,7 +104,7 @@ those:
   inside a plain `linux-*` tree, which is refused rather than obeyed.
 
 The presets turn on more than the option defaults do — FFmpeg, vgmstream, PSF,
-SID, MIDI, AdPlug, libvgm, Sentry and the REST remote control are all `OFF` for a
+SID, MIDI, AdPlug, libvgm and the REST remote control are all `OFF` for a
 bare `cmake` and `ON` in `base`. Configure with a preset unless you specifically want a minimal build.
 
 Catch2 v3 throughout, registered with ctest through `catch_discover_tests`:
@@ -302,7 +302,7 @@ the disk image and its signing, the installer, the Linux install tree and
 tarball, how a release is made, the system-libraries presets, the encoders and
 corpora the tests want, and Last.fm credentials. `docs/FEATURES.md` is the same
 for what the player does: formats, cue sheets, gapless, HDCD, the real-time
-callback, crash reporting, Last.fm, the remote control, languages. The README
+callback, Last.fm, the remote control, languages. The README
 keeps a paragraph on each and points here; put detail in these, not there.
 
 `docs/PORTING.md` is the long one: the survey, the structural decisions, progress,

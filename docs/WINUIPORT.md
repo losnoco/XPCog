@@ -122,7 +122,8 @@ runtime it skips; under `CI` it fails instead, and the workflow installs the
 runtime first. GitHub's Windows runner gives it a desktop.
 
 The cases from the wx suite that were never about wx moved to the uicore suite:
-the catalogue checks, the substituter and the crash reporter's consent rules.
+the catalogue checks and the substituter (and, until crash reporting was
+removed, the crash reporter's consent rules).
 
 ## Deliberate differences from the wx player
 
@@ -131,8 +132,6 @@ the catalogue checks, the substituter and the crash reporter's consent rules.
 - **Segoe Fluent Icons** instead of the Lucide set wx stroked from SVG.
 - **The tray icon answers a single click**, as Windows 11's own do, where wx
   wanted a double-click.
-- **The crash-reporting question is asked on the full window** before the mini
-  player is restored, since a window one title bar tall cannot hold a dialog.
 - **The window's size and pane layout start from defaults once** after the
   upgrade: they are kept under new keys. Settings, the library, the playlist
   and the Last.fm session carry over untouched.

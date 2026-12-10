@@ -101,9 +101,6 @@ SettingEffect effectOf(std::string_view key) {
         key == "listenBrainzUrl") {
         return {Effect::Scrobbler, Applies::Immediately};
     }
-    if (key == "sentryConsented") {
-        return {Effect::CrashReporter, Applies::Immediately};
-    }
     // The pane holds its answer, and the lookup holds the server root and a
     // memory of answers from it; both have to be told.
     if (key == "enableLrclib" || key == "lrclibUrl") {
@@ -113,7 +110,7 @@ SettingEffect effectOf(std::string_view key) {
     // Session state rather than preferences. Readable, never written from
     // outside: what the last session did is not something a peer gets to revise.
     if (key == "settingsSchemaVersion" || key == "UserDefaultURLsKey" ||
-        key == "sentryAskedConsent" || key == "lastPlaybackStatus" ||
+        key == "lastPlaybackStatus" ||
         key == "miniMode" || key == "trayHideAnnounced" || key == "outputDevice" ||
         key == "trashAskedConsent") {
         return {Effect::Internal, Applies::Immediately};

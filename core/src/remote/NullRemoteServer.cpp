@@ -3,8 +3,7 @@
 // Exactly one of this and RemoteServer.cpp is compiled, so every caller links
 // the same symbols and none of them carries an #ifdef -- NullHttpClient.cpp's
 // arrangement, for NullHttpClient.cpp's reason. remoteServerAvailable() answers
-// false and the preferences pane greys itself and says why, which is the same
-// shape as the crash-reporting checkbox in a build without Sentry.
+// false and the preferences pane greys itself and says why.
 //
 // Stubs rather than throws: a player built without a server is not a broken
 // player, it is a player that cannot be driven over HTTP. start() failing with a

@@ -176,9 +176,9 @@ row reach the right one. It borrows the main window's action group under the
 has. The main window's actions keep working while it is hidden, which is what
 a `GtkApplication` does with a window that is not visible.
 
-The crash-reporting question is an `AdwAlertDialog` over whichever window is
+The crash-reporting question was an `AdwAlertDialog` over whichever window is
 on screen, with the wx dialog's wording and its rule of writing "asked" before
-the answer.
+the answer. Crash reporting has since been removed (`docs/PORTING.md`).
 
 ### Step 9 — the painted widgets (done)
 
@@ -290,9 +290,8 @@ public surface and both changed.
   folded into the plain `linux-*` ones; `linux-gtk-only` is every Linux tree.
 - **The binary is `XPCog`**, the name the Linux player always installed under,
   so the desktop file and an upgraded package keep working. The target stays
-  `xpcog-gtk`. It stages and installs `crashpad_handler` now, which the wx
-  build had done on Linux and the GTK one had not -- a GTK build sent Sentry
-  messages but never a crash.
+  `xpcog-gtk`. It staged and installed `crashpad_handler` too, until crash
+  reporting was removed.
 - **CI**: the matrix's Linux job and the tarball job run on `ubuntu-26.04`, the
   first Ubuntu at the floor. The system-libraries job stays on 24.04 without
   the player, because its whole value is 24.04's mix of too-old and

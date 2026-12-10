@@ -52,12 +52,10 @@ password store through libsecret rather than in settings.
 keeps it, and XPCog is pointed at directories rather than handed files one at a
 time, so a narrower `xdg-music` alone would break the common case.
 
-## Two differences from `linux-repo-release`
+## One difference from `linux-repo-release`
 
-Both are the ones `packaging/arch/PKGBUILD` makes, for the same reasons: the
-crash reporter is off, because it is the upstream project's Sentry and a
-distributed package is not the right thing to report from, and the test suite
-is off because it is not what ships.
+The test suite is off, as `packaging/arch/PKGBUILD` has it, because it is not
+what ships.
 
 ## Building from a release rather than a checkout
 

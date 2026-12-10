@@ -69,7 +69,6 @@ public:
     /// The crash-reporting question, on the first launch of a build that can
     /// send reports. Asked once, ever, whichever way it was answered. The
     /// application asks once the window is on screen.
-    void askCrashReportingConsent();
 
 private:
     void buildUi(AdwApplication* application);

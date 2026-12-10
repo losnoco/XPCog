@@ -33,11 +33,8 @@ ctest --preset windows-debug
 
 There is no deploy step. On Windows, vcpkg's applocal pass copies every dependent
 DLL beside `XPCog.exe` as part of the build — the same pass that has always placed
-FFmpeg's and TagLib's — so a freshly built binary starts from Explorer. The one
-thing the build stages itself is `crashpad_handler`, which is a second executable
-rather than a library and so is not something applocal knows about; it lands
-beside the binary as a post-build step, on both platforms. What remains is
-packaging — an installer on Windows, an install tree and a tarball on Linux, both
+FFmpeg's and TagLib's — so a freshly built binary starts from Explorer. What
+remains is packaging — an installer on Windows, an install tree and a tarball on Linux, both
 below.
 
 **On Windows the toolkit comes from NuGet**, not vcpkg, which has no port for
@@ -91,8 +88,7 @@ machine without Visual Studio — as a missing-DLL dialog, long after the point
 where it could have been explained. Configuring says so.
 
 What it ships is whatever the build staged: `packaging/windows/Harvest.cmake`
-reads the output directory and takes `XPCog.exe`, `crashpad_handler.exe`, every
-DLL applocal put there, and the SoundFont and equaliser assets. Nothing lists
+reads the output directory and takes `XPCog.exe`, every DLL applocal put there, and the SoundFont and equaliser assets. Nothing lists
 DLLs by hand, so the installer cannot fall behind `vcpkg.json`. The CLI, the test
 binaries and the `.pdb`s are left out, and the build log names what it skipped.
 
@@ -193,8 +189,8 @@ for a Musepack file it cannot play. See `packaging/linux/CMakeLists.txt`.
 produces `XPCog-<version>-<arch>.tar.gz` beside the build, which is the Linux
 counterpart of `installer` on Windows. It is CPack's `TGZ`
 generator over the install rules above, stripped — 120 MB of executable becomes
-24, and the symbols stay in the build tree where a debugger and a crash report
-want them.
+24, and the symbols stay in the build tree where a debugger
+wants them.
 
 ```sh
 cmake --build build/linux-repo-release --target package
@@ -255,8 +251,8 @@ four never-substituted libraries are compiled into the overlay ports, so vcpkg
 downloads. The tree is pinned to the manifest's `builtin-baseline` and
 `prepare()` fails the build if the two drift apart, so what is removed is
 version drift rather than the network. `packaging/arch/README.md` covers the
-three deliberate differences from the preset — no crash reporter, no tests, and
-`libdir` set to `lib/xpcog` so the bundled `libvgmstream.so` does not claim a
+two deliberate differences from the preset — no tests, and `libdir` set to
+`lib/xpcog` so the bundled `libvgmstream.so` does not claim a
 name in `/usr/lib`.
 
 **Flatpak.** `packaging/flatpak/co.losno.XPCog.yml` builds against

@@ -12,7 +12,6 @@
 #include "xpcog/core/library/Scanner.hpp"
 #include "xpcog/core/scrobble/LastFmClient.hpp"
 #include "xpcog/core/scrobble/ListenBrainzClient.hpp"
-#include "xpcog/platform/CrashReporter.hpp"
 #include "xpcog/platform/FileManager.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
 
@@ -121,11 +120,6 @@ Session::Session(const PluginRegistry& registry, Settings& settings, Dispatcher 
         // just will not remember the playlist. Saying so once beats failing to
         // launch.
         setStatus(trf("Library unavailable: %s", library_->lastError()));
-        // And reported, when there is consent to report it. This is the shape
-        // Cog's captureMessage calls have -- a thing that should have worked and
-        // did not, on a path that then carries on regardless, which is exactly
-        // the kind nobody files a bug about because nothing appears to be wrong.
-        platform::reportProblem("Library would not open: " + library_->lastError());
         library_.reset();
     }
     commands_.setLibrary(library_.get());
@@ -1231,21 +1225,6 @@ void Session::settingChanged(std::string_view key) {
             if (lyricsLookup_) {
                 lyricsLookup_->setApiRoot(settings_.LrclibUrl());
             }
-            break;
-
-        case Effect::CrashReporter:
-            // Immediately, in both directions, which is the half of Cog's
-            // arrangement that is easy to leave out: its observer on
-            // `sentryConsented` calls `[SentrySDK close]` the moment the box is
-            // unticked (AppController.m:417-420), rather than waiting for a
-            // relaunch. Anything else means unticking the box and still being
-            // reported on for the rest of the session.
-            if (settings_.SentryConsented()) {
-                platform::startCrashReporting();
-            } else {
-                platform::stopCrashReporting();
-            }
-            settings_.sync();
             break;
 
         case Effect::RestartRemote:
