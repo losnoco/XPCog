@@ -632,6 +632,10 @@ impl Render for PlaylistTable {
                     .id("playlist-sideways")
                     .size_full()
                     .overflow_x_scroll()
+                    // Sideways only for a sideways gesture. Without this GPUI
+                    // gives a scroller with one axis the wheel's other one,
+                    // and the playlist slid across as it scrolled down.
+                    .restrict_scroll_to_axis()
                     .track_scroll(&self.sideways)
                     .child(
                         v_flex()
