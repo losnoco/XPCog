@@ -132,9 +132,11 @@ fades to the new colours over a quarter of a second; a track with no cover, or
 the switch turned off, fades back to the system's. An explicit waveform colour
 set in Preferences still wins over the cover's.
 
-In the dark the lean is several times stronger than in the light. A dark
-surface holds very little of a colour before it reads as black, so the amount
-that shows on a white window disappears on a dark one.
+The window's own background is tinted with the rest. Black and white hold no
+colour at all, so the background and the bars around it are first brought a
+short way in — a little lighter in the dark, a little darker in the light —
+and the lean is several times stronger in the dark, where the amount that
+shows on a white window would disappear.
 
 ### Animation
 

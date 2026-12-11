@@ -105,8 +105,9 @@ Appearance. `app-gpui/src/theme/`:
   selection, sliders, progress, links, the active row) gets that hue at a
   lightness chosen for light or dark mode, then moved further if that is what
   it takes for white or near-black text on it to reach WCAG's 4.5:1. The
-  window's surfaces lean toward the hue at their own lightness, so what is
-  written on them is exactly as readable as before.
+  window's surfaces lean toward the hue too, and are first brought a short way
+  in from black or white -- neither holds a colour -- by an amount a unit test
+  holds to what the theme's text can still be read on.
 - A change of track fades from one set of colours to the next in OKLab over a
   quarter of a second.
 

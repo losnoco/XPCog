@@ -273,6 +273,12 @@ fn shade(seed: Oklab, from: [f32; 3], by: f32) -> [f32; 3] {
     Oklab::from_lch((at.l + by).clamp(0.0, 1.0), at.chroma(), seed.hue()).fit()
 }
 
+/// How light the window's own surfaces, and the bars around them, are brought
+/// to so that a tint shows: a floor in the dark, a ceiling in the light.
+fn surface_room(dark: bool) -> (f32, f32) {
+    if dark { (0.20, 0.24) } else { (0.975, 0.955) }
+}
+
 /// `base` with the seed's colours laid over it, `strength` of the way.
 /// `surfaces` leans the window's backgrounds toward the seed as well; without
 /// it only the accents move, which is what a desktop's accent colour means.
@@ -318,31 +324,42 @@ fn tinted(base: &ThemeColor, seed: Oklab, strength: f32, dark: bool, surfaces: b
     out.drop_target = blend(base.drop_target, primary, Some(wash));
 
     if surfaces {
-        // The same lightness, so whatever is written on a surface is exactly
-        // as readable as it was; only a little of the seed's hue comes in.
-        let lean = |from: Hsla, chroma: f32| {
+        // A little of the seed's hue, at a lightness that can hold it. Black
+        // and white hold none: a window at either end has to come a short way
+        // in before any colour put into it can be seen, and `room` is how far
+        // -- at least that light in the dark, at most that light otherwise.
+        // Short enough that what is written on it stays as readable as the
+        // theme meant; the test below holds it to that.
+        let lean = |from: Hsla, chroma: f32, room: Option<f32>| {
             let at = lab(from);
-            let to = Oklab::from_lch(at.l, chroma.min(seed.chroma()).max(at.chroma()), seed.hue());
+            let lightness = match room {
+                Some(room) if dark => at.l.max(room),
+                Some(room) => at.l.min(room),
+                None => at.l,
+            };
+            let to = Oklab::from_lch(lightness, chroma.min(seed.chroma()).max(at.chroma()), seed.hue());
             hsla(at.mix(to, strength).fit(), from.a)
         };
         // More in the dark: a dark surface holds far less of a colour than a
         // light one before the eye calls it black, so the same lean that shows
         // on white is lost there.
-        let (faint, plain) = if dark { (0.050, 0.075) } else { (0.012, 0.022) };
-        out.background = lean(base.background, faint);
-        out.popover = lean(base.popover, faint);
-        out.list = lean(base.list, faint);
-        out.table = lean(base.table, faint);
-        out.sidebar = lean(base.sidebar, plain);
-        out.title_bar = lean(base.title_bar, plain);
-        out.tab_bar = lean(base.tab_bar, plain);
-        out.status_bar = lean(base.status_bar, plain);
-        out.table_head = lean(base.table_head, plain);
-        out.list_head = lean(base.list_head, plain);
-        out.muted = lean(base.muted, plain);
-        out.secondary = lean(base.secondary, plain);
-        out.accent = lean(base.accent, plain);
-        out.border = lean(base.border, plain);
+        let (faint, plain) = if dark { (0.050, 0.075) } else { (0.022, 0.032) };
+        let (window, chrome) = surface_room(dark);
+        let (window, chrome) = (Some(window), Some(chrome));
+        out.background = lean(base.background, faint, window);
+        out.popover = lean(base.popover, faint, window);
+        out.list = lean(base.list, faint, window);
+        out.table = lean(base.table, faint, window);
+        out.sidebar = lean(base.sidebar, plain, chrome);
+        out.title_bar = lean(base.title_bar, plain, chrome);
+        out.tab_bar = lean(base.tab_bar, plain, chrome);
+        out.status_bar = lean(base.status_bar, plain, chrome);
+        out.table_head = lean(base.table_head, plain, chrome);
+        out.list_head = lean(base.list_head, plain, chrome);
+        out.muted = lean(base.muted, plain, None);
+        out.secondary = lean(base.secondary, plain, None);
+        out.accent = lean(base.accent, plain, None);
+        out.border = lean(base.border, plain, None);
     }
     out
 }
@@ -362,6 +379,25 @@ mod tests {
                     assert!(ratio >= READABLE, "{degrees}° c={chroma} dark={dark}: {ratio}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn a_tinted_window_can_still_be_written_on() {
+        // The worst case each way: the surface brought furthest in, carrying
+        // the most colour it is given, under the theme's ordinary text and
+        // under its quieter text.
+        for degrees in (0..360).step_by(15) {
+            let hue = (degrees as f32).to_radians();
+            let dark = Oklab::from_lch(surface_room(true).1, 0.075, hue).fit();
+            let light = Oklab::from_lch(surface_room(false).1, 0.032, hue).fit();
+            assert!(palette::contrast(dark, [0.98; 3]) >= 7.0, "{degrees}° dark");
+            assert!(palette::contrast(dark, [0.63; 3]) >= READABLE, "{degrees}° dark, muted");
+            assert!(palette::contrast(light, [0.04; 3]) >= 7.0, "{degrees}° light");
+            // The quieter text is not held to READABLE in the light, because
+            // the plain theme does not reach it either: its grey on its own
+            // untinted bars is 4.45. This keeps the tint within half a step.
+            assert!(palette::contrast(light, [0.45; 3]) >= 4.0, "{degrees}° light, muted");
         }
     }
 
