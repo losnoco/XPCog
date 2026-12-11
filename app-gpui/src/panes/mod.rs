@@ -1,6 +1,7 @@
 //! The panes around the playlist: Info and Lyrics beside it, the tools below.
 
 pub mod equalizer;
+pub mod file_tree;
 pub mod info;
 pub mod lyrics;
 pub mod speed;

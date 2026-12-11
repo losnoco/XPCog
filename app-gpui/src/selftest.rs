@@ -134,6 +134,22 @@ impl Walk {
             walk.view.read_with(&walk.cx, |view, _| view.side().is_none())
         })
         .await;
+        self.command(commands::ids().view_file_tree);
+        self.until("View > File Tree opens the file tree", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.file_tree_shown())
+        })
+        .await;
+        let folder = std::path::Path::new(&tracks[0]).parent().unwrap().to_string_lossy().into_owned();
+        let listed = self.view.update(&mut self.cx, |view, cx| view.browse(&folder, cx));
+        self.check(&format!("the file tree lists the folder's {count} files (it lists {listed})"), |_| {
+            listed == count
+        });
+        self.hold("files").await;
+        self.command(commands::ids().view_file_tree);
+        self.until("View > File Tree again closes it", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| !view.file_tree_shown())
+        })
+        .await;
         for (name, command) in [
             ("equalizer", commands::ids().view_equalizer),
             ("speed", commands::ids().view_speed),

@@ -31,6 +31,7 @@ use crate::commands::{self, Command, Menu, WINDOW_CONTEXT};
 use crate::events::{Effect, Event};
 use crate::ffi::ffi::{self, CommandState, MenuEntry, PlaylistTab};
 use crate::panes::equalizer::EqualizerPane;
+use crate::panes::file_tree::{FileTreeEvent, FileTreePane};
 use crate::panes::info::InfoPane;
 use crate::panes::lyrics::LyricsPane;
 use crate::panes::speed::{SettingsRequested, SpeedPane};
@@ -45,6 +46,8 @@ use crate::tr::{tr, trf, trnf};
 pub const GEOMETRY_KEY: &str = "xpcog.gpui.window.geometry";
 /// Which panes were open: their names, comma-separated.
 const PANES_KEY: &str = "xpcog.gpui.window.panes";
+/// The folder the file tree browses. Shared with every frontend there has been.
+const FILE_TREE_ROOT_KEY: &str = "xpcog.fileTree.root";
 
 /// The tools the strip can hold, in the order it holds them, each with the
 /// command that shows it.
@@ -68,6 +71,8 @@ pub struct MainWindow {
     lyrics: Entity<LyricsPane>,
     equalizer: Entity<EqualizerPane>,
     speed: Entity<SpeedPane>,
+    file_tree: Entity<FileTreePane>,
+    file_tree_shown: bool,
     /// What the side pane shows, when it is open.
     side: Option<SidePage>,
     /// The tools shown in the strip, by name.
@@ -112,6 +117,26 @@ impl MainWindow {
         let equalizer = cx.new(|cx| EqualizerPane::new(player.clone(), window, cx));
         let speed = cx.new(|cx| SpeedPane::new(player.clone(), window, cx));
 
+        let file_tree = {
+            let (extensions, saved) = {
+                let player = player.read(cx);
+                (player.ffi().audio_extensions(), player.setting(FILE_TREE_ROOT_KEY))
+            };
+            cx.new(|cx| {
+                let mut pane = FileTreePane::new(extensions, &saved, cx);
+                // Never chosen, or gone since: the music folder, or failing
+                // that the home folder, which at least exists.
+                if pane.row_count() == 0 && saved.is_empty() {
+                    let home = std::env::home_dir().unwrap_or_default();
+                    let music = home.join("Music");
+                    if !pane.set_root(&music.to_string_lossy(), cx) {
+                        pane.set_root(&home.to_string_lossy(), cx);
+                    }
+                }
+                pane
+            })
+        };
+
         let saved_panes = player.read(cx).setting(PANES_KEY);
         let was_open = |name: &str| saved_panes.split(',').any(|pane| pane == name);
         let side = if was_open("lyrics") {
@@ -124,7 +149,23 @@ impl MainWindow {
         let tools: Vec<&'static str> =
             tool_commands().iter().map(|(name, _)| *name).filter(|name| was_open(name)).collect();
 
+        let file_tree_shown = was_open("files");
+
         let subscriptions = vec![
+            cx.subscribe(&file_tree, |this, _, event: &FileTreeEvent, cx| match event {
+                FileTreeEvent::Activated(paths) => {
+                    this.player.update(cx, |player, _| player.ffi_mut().add_paths(paths, -1));
+                }
+                FileTreeEvent::RootChosen(root) => {
+                    this.player.update(cx, |player, _| {
+                        player.ffi_mut().set_state(FILE_TREE_ROOT_KEY, root);
+                    });
+                    // Choosing a folder is asking to see it.
+                    this.file_tree_shown = true;
+                    this.refresh_states(cx);
+                    cx.notify();
+                }
+            }),
             cx.subscribe_in(&speed, window, |this, _, _: &SettingsRequested, window, cx| {
                 this.run(commands::ids().file_preferences, window, cx);
             }),
@@ -168,6 +209,8 @@ impl MainWindow {
             lyrics,
             equalizer,
             speed,
+            file_tree,
+            file_tree_shown,
             side,
             tools,
             menus: commands::menus(),
@@ -199,6 +242,7 @@ impl MainWindow {
             states.entry(id).or_insert(CommandState { id, enabled: true, checked: false }).checked =
                 checked;
         };
+        check(ids.view_file_tree, self.file_tree_shown);
         check(ids.view_info, self.side == Some(SidePage::Info));
         check(ids.view_lyrics, self.side == Some(SidePage::Lyrics));
         for (name, id) in tool_commands() {
@@ -238,6 +282,19 @@ impl MainWindow {
         self.lyrics.read(cx).line_count()
     }
 
+    /// Points the file tree at `folder`; how many rows it then has.
+    #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
+    pub fn browse(&mut self, folder: &str, cx: &mut Context<Self>) -> usize {
+        self.file_tree.update(cx, |pane, cx| {
+            pane.set_root(folder, cx);
+            pane.row_count()
+        })
+    }
+
+    pub fn file_tree_shown(&self) -> bool {
+        self.file_tree_shown
+    }
+
     pub fn tool_shown(&self, name: &str) -> bool {
         self.tools.contains(&name)
     }
@@ -261,6 +318,9 @@ impl MainWindow {
 
     fn panes_text(&self) -> String {
         let mut open: Vec<&str> = self.tools.clone();
+        if self.file_tree_shown {
+            open.push("files");
+        }
         match self.side {
             Some(SidePage::Info) => open.push("info"),
             Some(SidePage::Lyrics) => open.push("lyrics"),
@@ -461,6 +521,13 @@ impl MainWindow {
             self.step_playlist(id == ids.view_next_playlist, cx);
         } else if id == ids.help_about {
             self.about(window, cx);
+        } else if id == ids.view_file_tree {
+            self.file_tree_shown = !self.file_tree_shown;
+            if self.file_tree_shown {
+                self.file_tree.update(cx, |pane, cx| pane.reload(cx));
+            }
+        } else if id == ids.view_file_tree_root {
+            self.file_tree.update(cx, |pane, cx| pane.prompt_for_root(cx));
         } else if id == ids.view_info {
             self.toggle_side(SidePage::Info, cx);
         } else if id == ids.view_lyrics {
@@ -978,6 +1045,13 @@ impl Render for MainWindow {
             .child(
                 div().flex_1().min_h_0().w_full().child(
                     h_resizable("main-split")
+                        .child(
+                            resizable_panel()
+                                .size(px(240.))
+                                .size_range(px(180.)..px(520.))
+                                .visible(self.file_tree_shown)
+                                .child(self.file_tree.clone()),
+                        )
                         .child(
                             resizable_panel().child(
                                 v_flex()
