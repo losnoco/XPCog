@@ -150,7 +150,9 @@ public:
         // Explorer restarting takes every icon with it and says so with this.
         taskbarCreated_ = ::RegisterWindowMessageW(L"TaskbarCreated");
         // Until setIcon() brings the player's own.
-        icon_   = ::LoadIconW(nullptr, IDI_APPLICATION);
+        // IDI_APPLICATION by number: the macro is the narrow spelling in a build
+        // that does not define UNICODE, which this one does not.
+        icon_   = ::LoadIconW(nullptr, MAKEINTRESOURCEW(32512));
         shared_ = true;
         shown_  = add();
         g_tray  = this;
