@@ -404,6 +404,37 @@ impl Walk {
         })
         .await;
 
+        // The font: a family that is installed is what the interface is
+        // written in, and an empty setting goes back to the one it had.
+        let before = self.cx.update(|cx| gpui_kit::component::Theme::global(cx).font_family.clone());
+        let family = self.cx.update(|cx| {
+            crate::font::families(cx).into_iter().find(|family| *family != before.as_ref())
+        });
+        match family {
+            Some(family) => {
+                player.update(&mut self.cx, |player, _| {
+                    player.set_setting(crate::font::SETTING, &family);
+                });
+                self.until("a chosen font is the one the interface is written in", |walk| {
+                    walk.cx.update(|cx| {
+                        gpui_kit::component::Theme::global(cx).font_family.as_ref() == family
+                    })
+                })
+                .await;
+                self.hold("font").await;
+                player.update(&mut self.cx, |player, _| {
+                    player.set_setting(crate::font::SETTING, "");
+                });
+                self.until("no choice goes back to the font it had", |walk| {
+                    walk.cx.update(|cx| {
+                        gpui_kit::component::Theme::global(cx).font_family == before
+                    })
+                })
+                .await;
+            }
+            None => eprintln!("selftest: SKIPPED: no second font family is installed to choose"),
+        }
+
         // A second playlist, and back.
         self.command(commands::ids().file_new_playlist);
         self.until("New Playlist adds a tab", |walk| walk.tabs() == 2).await;

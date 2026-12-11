@@ -40,6 +40,7 @@ pub fn run(arguments: Vec<String>) -> c_int {
         let player = Player::new(rehearsal, cx);
         crate::theme::ThemeDriver::install(player.clone(), cx);
         crate::motion::install(player.clone(), cx);
+        crate::font::install(player.clone(), cx);
         let shell = Shell::install(player.clone(), cx);
 
         player.update(cx, |player, _| {

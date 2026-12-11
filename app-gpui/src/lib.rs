@@ -12,6 +12,7 @@ mod desktop;
 mod dialogs;
 mod events;
 mod ffi;
+mod font;
 mod logging;
 mod main_window;
 mod mini_player;

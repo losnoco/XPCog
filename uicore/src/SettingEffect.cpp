@@ -96,7 +96,8 @@ SettingEffect effectOf(std::string_view key) {
     }
     // The interface's colours. Nothing here acts on it: the frontend hears the
     // key go by in effectApplied and repaints, which is at once.
-    if (key == "themeFromAlbumArt" || key == "interfaceAnimations") {
+    if (key == "themeFromAlbumArt" || key == "interfaceAnimations" ||
+        key == "interfaceFont") {
         return {Effect::None, Applies::Immediately};
     }
     // Both scrobblers, and the ListenBrainz root with them: the worker reads

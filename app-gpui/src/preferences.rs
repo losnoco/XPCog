@@ -521,6 +521,11 @@ impl Preferences {
                     rows.toggle(tr("Take the colours from the album art"), crate::theme::SETTING)
                         .description(tr("The accent and a tint for the window, from the playing track's cover. A track without one gets the ordinary colours.")),
                 )
+                .item(rows.picker(
+                    tr("Font"),
+                    crate::font::SETTING,
+                    crate::font::choices(cx),
+                ))
                 .item(
                     rows.toggle(tr("Animate the interface"), crate::motion::SETTING)
                         .description(tr("Panes ease in and colours fade from one track's to the next. Off as well whenever the system asks for reduced motion.")),

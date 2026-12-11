@@ -132,6 +132,10 @@ fades to the new colours over a quarter of a second; a track with no cover, or
 the switch turned off, fades back to the system's. An explicit waveform colour
 set in Preferences still wins over the cover's.
 
+In the dark the lean is several times stronger than in the light. A dark
+surface holds very little of a colour before it reads as black, so the amount
+that shows on a white window disappears on a dark one.
+
 ### Animation
 
 The interface animates a little — a pane or a tool eases in as it opens, and
@@ -142,6 +146,13 @@ the setting says: Windows' *Animation effects*, the settings portal's
 `reduced-motion` on Linux, GNOME's *Reduce Animation*, or Plasma's animation
 speed at *Instant*. The spectrum, oscilloscope and meters are what the music
 looks like, not animation, and keep moving.
+
+### Font
+
+Preferences → Appearance → **Font** writes the interface in any family
+installed on the machine; the first choice, and the default, is the desktop's
+own. The setting is `interfaceFont`, a family's name, and a name that is not
+installed here is treated as no choice.
 
 ## Gapless playback
 

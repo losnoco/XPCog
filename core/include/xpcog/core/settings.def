@@ -662,6 +662,15 @@ XPCOG_SETTING(ThemeFromAlbumArt, bool, "themeFromAlbumArt", false)
 /// Preferences -> Appearance.
 XPCOG_SETTING(InterfaceAnimations, bool, "interfaceAnimations", true)
 
+/// The family the interface is written in, by name; empty for the one the
+/// desktop uses. A name that is not installed on this machine -- a settings
+/// file carried from another -- is treated as empty rather than left to
+/// whatever the text system would substitute.
+///
+/// **No Cog counterpart**, and nothing below the interface reads it.
+/// Preferences -> Appearance.
+XPCOG_SETTING(InterfaceFont, std::string, "interfaceFont", "")
+
 // --- synthesised formats --------------------------------------------------
 //
 // Modules and game-music rips are emulated rather than decoded, so they have no

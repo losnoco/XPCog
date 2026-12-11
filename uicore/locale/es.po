@@ -2632,3 +2632,11 @@ msgstr "Animar la interfaz"
 #: app-gpui/src/preferences.rs
 msgid "Panes ease in and colours fade from one track's to the next. Off as well whenever the system asks for reduced motion."
 msgstr "Los paneles entran con suavidad y los colores se funden de una pista a la siguiente. También se desactiva cuando el sistema pide reducir el movimiento."
+
+#: app-gpui/src/preferences.rs
+msgid "Font"
+msgstr "Tipo de letra"
+
+#: app-gpui/src/font.rs
+msgid "The system's font"
+msgstr "El tipo de letra del sistema"

@@ -74,7 +74,7 @@ constexpr std::array kNothingToDo = {
     // Asked when a tag save reports that a file's chapters changed.
     "tagEditorChapterRows",
     // The interface's own: it hears the key in effectApplied and repaints.
-    "themeFromAlbumArt", "interfaceAnimations",
+    "themeFromAlbumArt", "interfaceAnimations", "interfaceFont",
 };
 
 bool listed(std::string_view key) {

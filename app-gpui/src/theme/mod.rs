@@ -97,6 +97,7 @@ impl ThemeDriver {
             driver.base = base;
             driver.paint(cx);
         });
+        crate::font::apply(cx);
     }
 
     /// The seed on screen, if a cover's colours are showing in full.
@@ -310,7 +311,7 @@ fn tinted(base: &ThemeColor, seed: Oklab, strength: f32, dark: bool, surfaces: b
     out.list_active_border = blend(base.list_active_border, primary, None);
     out.table_active_border = blend(base.table_active_border, primary, None);
     // Washes: the accent, thin enough to read text through.
-    let wash = if dark { 0.24 } else { 0.14 };
+    let wash = if dark { 0.34 } else { 0.14 };
     out.selection = blend(base.selection, primary, Some(0.32));
     out.list_active = blend(base.list_active, primary, Some(wash));
     out.table_active = blend(base.table_active, primary, Some(wash));
@@ -324,7 +325,10 @@ fn tinted(base: &ThemeColor, seed: Oklab, strength: f32, dark: bool, surfaces: b
             let to = Oklab::from_lch(at.l, chroma.min(seed.chroma()).max(at.chroma()), seed.hue());
             hsla(at.mix(to, strength).fit(), from.a)
         };
-        let (faint, plain) = if dark { (0.022, 0.034) } else { (0.012, 0.022) };
+        // More in the dark: a dark surface holds far less of a colour than a
+        // light one before the eye calls it black, so the same lean that shows
+        // on white is lost there.
+        let (faint, plain) = if dark { (0.050, 0.075) } else { (0.012, 0.022) };
         out.background = lean(base.background, faint);
         out.popover = lean(base.popover, faint);
         out.list = lean(base.list, faint);

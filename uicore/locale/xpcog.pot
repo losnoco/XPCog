@@ -1125,11 +1125,11 @@ msgstr ""
 msgid "Stereo upmixed to 5.1"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:96 uicore/src/SignalChain.cpp:100 uicore/src/TrackText.cpp:170 app-gpui/src/preferences.rs:600 app-gpui/src/preferences.rs:618 app-gpui/src/preferences.rs:732
+#: uicore/src/SignalChain.cpp:96 uicore/src/SignalChain.cpp:100 uicore/src/TrackText.cpp:170 app-gpui/src/preferences.rs:605 app-gpui/src/preferences.rs:623 app-gpui/src/preferences.rs:737
 msgid "Channels"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:104 uicore/src/SignalChain.cpp:108 app-gpui/src/preferences.rs:737
+#: uicore/src/SignalChain.cpp:104 uicore/src/SignalChain.cpp:108 app-gpui/src/preferences.rs:742
 msgid "Pitch & Tempo"
 msgstr ""
 
@@ -1169,7 +1169,7 @@ msgstr ""
 msgid "Exclusive"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:129 app-gpui/src/preferences.rs:648
+#: uicore/src/SignalChain.cpp:129 app-gpui/src/preferences.rs:653
 msgid "Output"
 msgstr ""
 
@@ -1550,7 +1550,7 @@ msgstr ""
 msgid "Address"
 msgstr ""
 
-#: app-gpui/src/dialogs.rs:140 app-gpui/src/main_window.rs:741 app-gpui/src/main_window.rs:776 app-gpui/src/main_window.rs:817 app-gpui/src/main_window.rs:1253 app-gpui/src/preferences.rs:864 app-gpui/src/tag_editor.rs:372
+#: app-gpui/src/dialogs.rs:140 app-gpui/src/main_window.rs:741 app-gpui/src/main_window.rs:776 app-gpui/src/main_window.rs:817 app-gpui/src/main_window.rs:1253 app-gpui/src/preferences.rs:869 app-gpui/src/tag_editor.rs:372
 msgid "Cancel"
 msgstr ""
 
@@ -1570,7 +1570,7 @@ msgstr ""
 msgid "Ported from Cog"
 msgstr ""
 
-#: app-gpui/src/dialogs.rs:258 app-gpui/src/preferences.rs:845
+#: app-gpui/src/dialogs.rs:258 app-gpui/src/preferences.rs:850
 msgid "Copy"
 msgstr ""
 
@@ -1584,6 +1584,10 @@ msgstr ""
 
 #: app-gpui/src/dialogs.rs:327 app-gpui/src/main_window.rs:1054
 msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: app-gpui/src/font.rs:67
+msgid "The system's font"
 msgstr ""
 
 #: app-gpui/src/main_window.rs:155 app-gpui/src/main_window.rs:1156
@@ -1708,7 +1712,7 @@ msgstr ""
 msgid "Drop music here, or open some from the File menu"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:112 app-gpui/src/preferences.rs:783 app-gpui/src/preferences.rs:784
+#: app-gpui/src/preferences.rs:112 app-gpui/src/preferences.rs:788 app-gpui/src/preferences.rs:789
 msgid "User token"
 msgstr ""
 
@@ -1741,7 +1745,7 @@ msgstr ""
 msgid "About LRCLIB"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:396 app-gpui/src/preferences.rs:824
+#: app-gpui/src/preferences.rs:396 app-gpui/src/preferences.rs:829
 msgid "API address"
 msgstr ""
 
@@ -1879,455 +1883,459 @@ msgid ""
 msgstr ""
 
 #: app-gpui/src/preferences.rs:525
+msgid "Font"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:530
 msgid "Animate the interface"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:526
+#: app-gpui/src/preferences.rs:531
 msgid ""
 "Panes ease in and colours fade from one track's to the next. Off as well whenever the system asks for reduced motion."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:529
+#: app-gpui/src/preferences.rs:534
 msgid "Show the waveform in the seek bar"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:530
+#: app-gpui/src/preferences.rs:535
 msgid ""
 "The track's shape behind the playhead, analysed the first time it plays and kept for every play after."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:533
+#: app-gpui/src/preferences.rs:538
 msgid "Rectified: stand the waveform on the bottom edge"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:534
+#: app-gpui/src/preferences.rs:539
 msgid "Instead of mirroring it about the centre line."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:538
+#: app-gpui/src/preferences.rs:543
 msgid "Logarithmic: draw levels in decibels"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:539
+#: app-gpui/src/preferences.rs:544
 msgid "So quiet material is a shape rather than a line."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:542
+#: app-gpui/src/preferences.rs:547
 msgid "Height"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:544
+#: app-gpui/src/preferences.rs:549
 msgid "Played part follows the system accent colour"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:545
+#: app-gpui/src/preferences.rs:550
 msgid "Played colour"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:549
+#: app-gpui/src/preferences.rs:554
 msgid "Unplayed part follows the theme's text colour"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:550
+#: app-gpui/src/preferences.rs:555
 msgid "Unplayed colour"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:557
+#: app-gpui/src/preferences.rs:562
 msgid "Notifications"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:559
+#: app-gpui/src/preferences.rs:564
 msgid "Enable notifications"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:560
+#: app-gpui/src/preferences.rs:565
 msgid "Show album art"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:561
+#: app-gpui/src/preferences.rs:566
 msgid ""
 "Shown as each track starts. Focus Assist or Do Not Disturb can hold notifications back."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:570
+#: app-gpui/src/preferences.rs:575
 msgid "Musical notes (one bar per semitone)"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:571
+#: app-gpui/src/preferences.rs:576
 msgid "Even frequency spacing"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:574
+#: app-gpui/src/preferences.rs:579
 msgid "Bands"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:588 app-gpui/src/visualizers.rs:212 app-gpui/src/visualizers.rs:224
+#: app-gpui/src/preferences.rs:593 app-gpui/src/visualizers.rs:212 app-gpui/src/visualizers.rs:224
 msgid "Mono"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:588 app-gpui/src/visualizers.rs:213 app-gpui/src/visualizers.rs:225
+#: app-gpui/src/preferences.rs:593 app-gpui/src/visualizers.rs:213 app-gpui/src/visualizers.rs:225
 msgid "Left"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:588 app-gpui/src/visualizers.rs:214 app-gpui/src/visualizers.rs:226
+#: app-gpui/src/preferences.rs:593 app-gpui/src/visualizers.rs:214 app-gpui/src/visualizers.rs:226
 msgid "Right"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:594
+#: app-gpui/src/preferences.rs:599
 msgid "Visualizers"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:597 app-gpui/src/visualizers.rs:573
+#: app-gpui/src/preferences.rs:602 app-gpui/src/visualizers.rs:573
 msgid "Spectrum"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:603 app-gpui/src/visualizers.rs:215
+#: app-gpui/src/preferences.rs:608 app-gpui/src/visualizers.rs:215
 msgid "Stereo, mirrored"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:604 app-gpui/src/preferences.rs:620 app-gpui/src/visualizers.rs:216 app-gpui/src/visualizers.rs:227
+#: app-gpui/src/preferences.rs:609 app-gpui/src/preferences.rs:625 app-gpui/src/visualizers.rs:216 app-gpui/src/visualizers.rs:227
 msgid "Stereo, stacked"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:605 app-gpui/src/preferences.rs:620 app-gpui/src/visualizers.rs:217 app-gpui/src/visualizers.rs:228
+#: app-gpui/src/preferences.rs:610 app-gpui/src/preferences.rs:625 app-gpui/src/visualizers.rs:217 app-gpui/src/visualizers.rs:228
 msgid "Stereo, overlaid"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:608
+#: app-gpui/src/preferences.rs:613
 msgid "Bar colour"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:609
+#: app-gpui/src/preferences.rs:614
 msgid "Peak colour"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:610 app-gpui/src/visualizers.rs:218
+#: app-gpui/src/preferences.rs:615 app-gpui/src/visualizers.rs:218
 msgid "Show peak markers"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:611
+#: app-gpui/src/preferences.rs:616
 msgid "Quietest level shown (dB)"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:612
+#: app-gpui/src/preferences.rs:617
 msgid ""
 "Bars sit on semitones from C0, so the display lines up with the notes being played."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:616 app-gpui/src/visualizers.rs:574
+#: app-gpui/src/preferences.rs:621 app-gpui/src/visualizers.rs:574
 msgid "Oscilloscope"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:622
+#: app-gpui/src/preferences.rs:627
 msgid "Trace colour"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:623
+#: app-gpui/src/preferences.rs:628
 msgid "Background"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:624
+#: app-gpui/src/preferences.rs:629
 msgid "Stroke width"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:625
+#: app-gpui/src/preferences.rs:630
 msgid "Vertical gain"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:626
+#: app-gpui/src/preferences.rs:631
 msgid "Window (ms)"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:627
+#: app-gpui/src/preferences.rs:632
 msgid "Frames per second"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:629 app-gpui/src/visualizers.rs:229
+#: app-gpui/src/preferences.rs:634 app-gpui/src/visualizers.rs:229
 msgid "Hold a steady tone still"
-msgstr ""
-
-#: app-gpui/src/preferences.rs:630
-msgid ""
-"Start each frame at a rising zero crossing, so a tone does not crawl across the display."
-msgstr ""
-
-#: app-gpui/src/preferences.rs:632 app-gpui/src/visualizers.rs:230
-msgid "Fill under the trace"
-msgstr ""
-
-#: app-gpui/src/preferences.rs:634 app-gpui/src/visualizers.rs:231
-msgid "Logarithmic scale"
 msgstr ""
 
 #: app-gpui/src/preferences.rs:635
 msgid ""
+"Start each frame at a rising zero crossing, so a tone does not crawl across the display."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:637 app-gpui/src/visualizers.rs:230
+msgid "Fill under the trace"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:639 app-gpui/src/visualizers.rs:231
+msgid "Logarithmic scale"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:640
+msgid ""
 "Levels in decibels rather than linear, so quiet material is a shape rather than a line."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:644
+#: app-gpui/src/preferences.rs:649
 msgid "Output device"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:652
+#: app-gpui/src/preferences.rs:657
 msgid "Play exclusively"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:653
+#: app-gpui/src/preferences.rs:658
 msgid ""
 "Use the file's own rate and format instead of the system mixer's. Other applications cannot play while this is active. Falls back to sharing if the device is unavailable."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:655
+#: app-gpui/src/preferences.rs:660
 msgid "Volume scaling"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:656
+#: app-gpui/src/preferences.rs:661
 msgid "Resampler quality"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:658
+#: app-gpui/src/preferences.rs:663
 msgid "Decode HDCD"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:659
+#: app-gpui/src/preferences.rs:664
 msgid ""
 "Applies to 16-bit 44.1 kHz stereo only. Files without HDCD codes are unaffected."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:662
+#: app-gpui/src/preferences.rs:667
 msgid "Halve DSD volume"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:663
+#: app-gpui/src/preferences.rs:668
 msgid ""
 "DSD is converted with a filter whose gain puts half modulation — as loud as most SACDs go — at full scale. Turn on if a loud SACD rip clips."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:666
+#: app-gpui/src/preferences.rs:671
 msgid "Upmix stereo to surround"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:667
+#: app-gpui/src/preferences.rs:672
 msgid "Uses FreeSurround. Takes effect when the device is next opened."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:669
+#: app-gpui/src/preferences.rs:674
 msgid "Fade on seek and stop"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:671
+#: app-gpui/src/preferences.rs:676
 msgid "Release the device while paused"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:672
+#: app-gpui/src/preferences.rs:677
 msgid ""
 "Let other applications use the device while playback is paused. Turn off to keep an exclusive device reserved."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:674
+#: app-gpui/src/preferences.rs:679
 msgid ""
 "Volume scaling and resampler quality apply from the next track. Changing the device moves playback across with a brief gap."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:685
+#: app-gpui/src/preferences.rs:690
 msgid "Engine"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:689 app-gpui/src/panes/speed.rs:139
+#: app-gpui/src/preferences.rs:694 app-gpui/src/panes/speed.rs:139
 msgid "Pitch"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:689 app-gpui/src/panes/speed.rs:140
+#: app-gpui/src/preferences.rs:694 app-gpui/src/panes/speed.rs:140
 msgid "Tempo"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:689 app-gpui/src/panes/speed.rs:144
+#: app-gpui/src/preferences.rs:694 app-gpui/src/panes/speed.rs:144
 msgid "Lock pitch and tempo together"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:695
+#: app-gpui/src/preferences.rs:700
 msgid "Transients"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:696
+#: app-gpui/src/preferences.rs:701
 msgid "Detector"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:697
+#: app-gpui/src/preferences.rs:702
 msgid "Phase"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:711
+#: app-gpui/src/preferences.rs:716
 msgid "Window"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:726
+#: app-gpui/src/preferences.rs:731
 msgid "Smoothing"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:730
+#: app-gpui/src/preferences.rs:735
 msgid "Formant"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:731
+#: app-gpui/src/preferences.rs:736
 msgid "Pitch mode"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:735
+#: app-gpui/src/preferences.rs:740
 msgid ""
 "Varispeed resamples, as a record player would: one tempo slider, and the pitch follows it."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:744
+#: app-gpui/src/preferences.rs:749
 msgid "Synthesiser"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:747
+#: app-gpui/src/preferences.rs:752
 msgid "SoundFont"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:748
+#: app-gpui/src/preferences.rs:753
 msgid "XG SoundFont"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:751
+#: app-gpui/src/preferences.rs:756
 msgid "SC-55 ROMs"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:754
+#: app-gpui/src/preferences.rs:759
 msgid "Sample rate (Hz)"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:755
+#: app-gpui/src/preferences.rs:760
 msgid "Default play time (s)"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:756
+#: app-gpui/src/preferences.rs:761
 msgid "Default fade time (s)"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:757
+#: app-gpui/src/preferences.rs:762
 msgid "Default loop count"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:760
+#: app-gpui/src/preferences.rs:765
 msgid ""
 "SpessaSynth needs a bank: any .sf2, .sf3 or .dls. Files that carry their own bank use that instead."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:761
+#: app-gpui/src/preferences.rs:766
 msgid ""
 "Files that announce XG play on the XG SoundFont when it is filled out, and on the SoundFont above when it is not; with neither set, on the XG bank XPCog ships."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:764
+#: app-gpui/src/preferences.rs:769
 msgid ""
 "The SC-55 needs its five ROM files, which are not supplied. Choose the folder or the archive they came in; they are recognised by content, so nothing needs renaming. Without them, MIDI plays on the OPL3. It also ignores the sample rate and always renders at its own."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:766
+#: app-gpui/src/preferences.rs:771
 msgid "These apply to every synthesised format, not only MIDI."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:775
+#: app-gpui/src/preferences.rs:780
 msgid "Scrobble to ListenBrainz"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:786
+#: app-gpui/src/preferences.rs:791
 msgid "Your ListenBrainz user token"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:792 app-gpui/src/preferences.rs:809
+#: app-gpui/src/preferences.rs:797 app-gpui/src/preferences.rs:814
 msgid "Connect"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:792 app-gpui/src/preferences.rs:799
+#: app-gpui/src/preferences.rs:797 app-gpui/src/preferences.rs:804
 msgid "Disconnect"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:819
+#: app-gpui/src/preferences.rs:824
 msgid ""
 "Plays are sent once you have heard half a track, or four minutes of it, whichever comes first. Tracks under 30 seconds are never scrobbled."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:823
+#: app-gpui/src/preferences.rs:828
 msgid "Server"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:825
+#: app-gpui/src/preferences.rs:830
 msgid ""
 "The public service by default. A ListenBrainz you run yourself, or Maloja, takes the same requests at its own address."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:836
+#: app-gpui/src/preferences.rs:841
 msgid "Access token"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:852 app-gpui/src/preferences.rs:862
+#: app-gpui/src/preferences.rs:857 app-gpui/src/preferences.rs:867
 msgid "Regenerate"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:859
+#: app-gpui/src/preferences.rs:864
 msgid "Regenerate Access Token"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:860
+#: app-gpui/src/preferences.rs:865
 msgid ""
 "Every device using the current token will stop working until it is given the new one.\n"
 "\n"
 "Generate a new token?"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:878
+#: app-gpui/src/preferences.rs:883
 msgid "This computer only"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:879
+#: app-gpui/src/preferences.rs:884
 msgid "Any computer on the network"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:881
+#: app-gpui/src/preferences.rs:886
 msgid "Remote"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:883
+#: app-gpui/src/preferences.rs:888
 msgid "Allow remote control over HTTP"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:884
+#: app-gpui/src/preferences.rs:889
 msgid "Listen on"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:885
+#: app-gpui/src/preferences.rs:890
 msgid "Port"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:886
+#: app-gpui/src/preferences.rs:891
 msgid "Allow changes, not just reading"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:888
+#: app-gpui/src/preferences.rs:893
 msgid "Let programs on this computer connect without the token"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:891
+#: app-gpui/src/preferences.rs:896
 msgid ""
 "For a script or a command line driving your own player. Any program on this computer can then control it, including a web page that was told to try. Other computers still need the token."
 msgstr ""
 
-#: app-gpui/src/preferences.rs:914
+#: app-gpui/src/preferences.rs:919
 msgid "Advanced"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:939
+#: app-gpui/src/preferences.rs:944
 msgid "Sound"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:943
+#: app-gpui/src/preferences.rs:948
 msgid "Services"
 msgstr ""
 
-#: app-gpui/src/preferences.rs:966
+#: app-gpui/src/preferences.rs:971
 msgid "Preferences"
 msgstr ""
 

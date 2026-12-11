@@ -1403,7 +1403,25 @@ impl Render for MainWindow {
             .size_full()
             .bg(theme.background)
             .text_color(theme.foreground)
-            .child(TitleBar::new().child(menu_bar))
+            .child(
+                TitleBar::new()
+                    // The player's name, where a title bar has one. The track
+                    // is in the window's title, which is what a taskbar shows.
+                    // One child, so the bar keeps the two together at its
+                    // start instead of spreading them to its ends.
+                    .child(
+                        h_flex()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .id("app-name")
+                                    .text_sm()
+                                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                                    .child("XPCog"),
+                            )
+                            .child(menu_bar),
+                    ),
+            )
             .child(transport)
             .child(
                 div().flex_1().min_h_0().w_full().child(
