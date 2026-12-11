@@ -140,6 +140,18 @@ and the desktop's accent colour (`platform::accentColour()`) where it has one.
   multiple selection and no row dragging. It is a virtual list of rows with
   the header, column resizing, sorting, selection and drag-and-drop written
   on GPUI's primitives.
+- **The panes can be dragged.** The file tree, Info and Lyrics, and each tool
+  are panels of Kit's dock around the playlist: dragged by the title to
+  another edge, beside another pane, or into a group of tabs with one. The
+  arrangement is saved with the window. Neither player this replaces could do
+  it, and the wxWidgets one before them could -- with panes that also floated,
+  which Kit's dock does not offer. A pane closed from the View menu or its own
+  button is hidden where it stands, so it comes back where it was put.
+  While a screen reader is listening the panes are drawn in their starting
+  places without the dock: Kit's dock reuses a panel's drawing between
+  frames, and GPUI 0.3.16 leaves a reused view out of that frame's
+  accessibility tree, so a docked playlist would come and go from under the
+  reader. The self-test reads the tree in that mode.
 - **A window is closed, not hidden.** Going to the mini player or to the tray
   closes the main window and coming back makes a new one. The playlist and
   playback are the session's and are untouched; an open dialog or a scroll

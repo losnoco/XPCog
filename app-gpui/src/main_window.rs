@@ -14,7 +14,9 @@ use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::progress::Progress;
-use gpui_kit::component::resizable::{h_resizable, resizable_panel};
+use gpui_kit::component::dock::{
+    DockArea, DockAreaState, DockLayout, DockPlacement, DockSkin, PanelHandle, register_panel,
+};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{
@@ -44,7 +46,7 @@ use crate::tag_editor::TagEditorView;
 use crate::visualizers::{self, Kind, Visual};
 use crate::panes::lyrics::LyricsPane;
 use crate::panes::speed::{SettingsRequested, SpeedPane};
-use crate::panes::tools::{self, Section};
+use crate::panes::dock::{Content, Pane};
 use crate::panes::SidePage;
 use crate::player::Player;
 use crate::playlist_table::{PlaylistTable, TableEvent};
@@ -55,6 +57,10 @@ use crate::tr::{tr, trf, trnf};
 pub const GEOMETRY_KEY: &str = "xpcog.gpui.window.geometry";
 /// Which panes were open: their names, comma-separated.
 const PANES_KEY: &str = "xpcog.gpui.window.panes";
+/// Where each pane was dragged to, as the dock writes it.
+const DOCK_KEY: &str = "xpcog.gpui.window.dock";
+/// Of the saved layout. A layout written under another number is not read.
+const DOCK_VERSION: usize = 1;
 /// The folder the file tree browses. Shared with every frontend there has been.
 const FILE_TREE_ROOT_KEY: &str = "xpcog.fileTree.root";
 
@@ -112,8 +118,12 @@ pub struct MainWindow {
     about_box: Option<gpui_kit::WeakEntity<AboutBox>>,
     /// What the side pane shows, when it is open.
     side: Option<SidePage>,
-    /// The tools shown in the strip, by name.
+    /// The tools shown, by name.
     tools: Vec<&'static str>,
+    /// Where the panes are: around the playlist, and draggable from there.
+    dock: Entity<DockArea>,
+    /// Every pane the dock holds, shown or not, by name.
+    panes: Vec<(&'static str, Entity<Pane>)>,
     menus: Vec<Menu>,
     context_menu: Rc<Vec<MenuEntry>>,
     states: States,
@@ -285,6 +295,66 @@ impl MainWindow {
             }
         });
 
+        // The panes, each wrapped for the dock. All of them, shown or not: a
+        // hidden pane keeps its place.
+        let main = cx.weak_entity();
+        let ids = commands::ids();
+        let mut panes: Vec<(&'static str, Entity<Pane>)> = Vec::new();
+        {
+            // The pane's own focus handle is made with it, unless it is given
+            // one: the playlist's is its table's.
+            let mut pane = |name: &'static str, title: String, content: Content, focus: Option<FocusHandle>, cx: &mut Context<Self>| {
+                let main = main.clone();
+                let pane = cx.new(|cx| {
+                    let focus = focus.unwrap_or_else(|| cx.focus_handle());
+                    Pane::new(name, title.into(), content, main, focus)
+                });
+                panes.push((name, pane));
+            };
+            let table_focus = table.focus_handle(cx);
+            pane("playlist", tr("Playlist"), Content::Playlist, Some(table_focus), cx);
+            pane(
+                "files",
+                ffi::command_label(ids.view_file_tree),
+                Content::View(file_tree.clone().into()),
+                None,
+                cx,
+            );
+            pane("side", tr("Info and Lyrics"), Content::Side, None, cx);
+            for (name, command) in tool_commands() {
+                let view: gpui_kit::AnyView = match name {
+                    "equalizer" => equalizer.clone().into(),
+                    "speed" => speed.clone().into(),
+                    "sc55" => sc55.clone().into(),
+                    other => match VISUALS.iter().position(|(visual, _)| *visual == other) {
+                        Some(ix) => visuals[ix].clone().into(),
+                        None => continue,
+                    },
+                };
+                pane(name, ffi::command_label(command), Content::View(view), None, cx);
+            }
+        }
+        let (dock, skin) = DockSkin::dock_area("main", Some(DOCK_VERSION), window, cx);
+        // The View menu opens and closes panes; the dock's own buttons for
+        // collapsing a whole edge would be a second answer to the same thing.
+        skin.set_toggle_button_visible(false, cx);
+        skin.set_collapsed_tab_bar_visible(false, cx);
+        let saved_layout = player.read(cx).setting(DOCK_KEY);
+        // The dock draws a pane once and keeps the drawing until the pane says
+        // it has changed. Two of them are drawn from this window's own state,
+        // so they are told whenever the window is.
+        subscriptions.push(cx.observe_self(|this, cx| {
+            for name in ["playlist", "side"] {
+                if let Some(pane) = this.pane(name).cloned() {
+                    pane.update(cx, |_, cx| cx.notify());
+                }
+            }
+        }));
+        subscriptions.push(cx.subscribe(&dock, |_, _, _: &gpui_kit::component::dock::DockEvent, cx| {
+            // A drag moved something: the rest of the window has to make room.
+            cx.notify();
+        }));
+
         let mut this = Self {
             tabs: player.read(cx).ffi().playlist_tabs(),
             player,
@@ -307,6 +377,8 @@ impl MainWindow {
             about_box: None,
             side,
             tools,
+            dock,
+            panes,
             menus: commands::menus(),
             context_menu: Rc::new(ffi::playlist_menu_layout()),
             states: States::default(),
@@ -314,6 +386,7 @@ impl MainWindow {
             setting_filter: false,
             _subscriptions: subscriptions,
         };
+        this.arrange(&saved_layout, window, cx);
         this.refresh_states(cx);
         this.refresh_panels(cx);
         this.sync_title(window, cx);
@@ -350,6 +423,7 @@ impl MainWindow {
             }
         }
         *self.states.borrow_mut() = states;
+        self.sync_panes(cx);
     }
 
     // --- the panes ---------------------------------------------------------------
@@ -455,10 +529,12 @@ impl MainWindow {
         let geometry = format!("{:.0},{:.0}", f32::from(size.width), f32::from(size.height));
         let columns = self.table.read(cx).widths_text();
         let panes = self.panes_text();
+        let layout = self.layout_text(cx);
         self.player.update(cx, |player, _| {
             player.ffi_mut().set_state(crate::playlist_table::WIDTHS_KEY, &columns);
             player.ffi_mut().set_state(GEOMETRY_KEY, &geometry);
             player.ffi_mut().set_state(PANES_KEY, &panes);
+            player.ffi_mut().set_state(DOCK_KEY, &layout);
             player.ffi_mut().save();
         });
     }
@@ -1262,15 +1338,17 @@ impl MainWindow {
 }
 
 impl MainWindow {
-    fn side_pane(&self, page: SidePage, cx: &mut Context<Self>) -> impl IntoElement {
+    /// The side pane's title: Info and Lyrics, as the two buttons that turn
+    /// between them.
+    pub fn side_title(&mut self, _: &mut Window, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
         let ids = commands::ids();
-        let theme = cx.theme();
+        let page = self.side;
         let tab = |id: &'static str, command: i32, shown: SidePage, cx: &mut Context<Self>| {
             Button::new(id)
                 .ghost()
-                .small()
+                .xsmall()
                 .label(ffi::command_label(command))
-                .selected(page == shown)
+                .selected(page == Some(shown))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if this.side != Some(shown) {
                         this.side = Some(shown);
@@ -1280,39 +1358,27 @@ impl MainWindow {
                     }
                 }))
         };
-        v_flex()
+        h_flex()
+            .id("side-tabs")
+            .role(Role::TabList)
+            .gap_0p5()
+            .child(tab("side-info", ids.view_info, SidePage::Info, cx))
+            .child(tab("side-lyrics", ids.view_lyrics, SidePage::Lyrics, cx))
+            .into_any_element()
+    }
+
+    /// What the side pane shows under that title.
+    pub fn side_body(&mut self, _: &mut Window, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        let Some(page) = self.side else {
+            return div().into_any_element();
+        };
+        let theme = cx.theme();
+        div()
             .id("side-pane")
             .size_full()
-            .border_l_1()
-            .border_color(theme.border)
             .bg(theme.sidebar)
-            .child(
-                h_flex()
-                    .id("side-tabs")
-                    .role(Role::TabList)
-                    .px_1()
-                    .py_0p5()
-                    .gap_0p5()
-                    .border_b_1()
-                    .border_color(theme.border)
-                    .child(tab("side-info", ids.view_info, SidePage::Info, cx))
-                    .child(tab("side-lyrics", ids.view_lyrics, SidePage::Lyrics, cx))
-                    .child(div().flex_1())
-                    .child(
-                        Button::new("side-close")
-                            .ghost()
-                            .xsmall()
-                            .icon(IconName::Close)
-                            .accessibility_label(tr("Close the side pane"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.side = None;
-                                this.refresh_states(cx);
-                                cx.notify();
-                            })),
-                    ),
-            )
             .child(crate::motion::arriving(
-                div().flex_1().min_h_0().map(|this| match page {
+                div().size_full().map(|this| match page {
                     SidePage::Info => this.child(self.info.clone()),
                     SidePage::Lyrics => this.child(self.lyrics.clone()),
                 }),
@@ -1322,44 +1388,230 @@ impl MainWindow {
                     SidePage::Lyrics => "side-arrives-lyrics",
                 },
             ))
+            .into_any_element()
     }
 
-    fn tools_strip(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
-        if self.tools.is_empty() {
-            return None;
+    /// The playlist's tabs and its table: the pane in the middle.
+    pub fn playlist_pane(&mut self, _: &mut Window, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        let tab_bar = self.tab_bar(cx).into_any_element();
+        let context_menu = self.context_menu.clone();
+        let states = self.states.clone();
+        let focus = self.focus.clone();
+        v_flex()
+            .size_full()
+            .child(tab_bar)
+            .child(gpui_kit::component::menu::ContextMenuExt::context_menu(
+                div().id("playlist-area").flex_1().min_h_0().w_full().child(self.table.clone()),
+                move |popup, _, _| {
+                    fill_menu(popup.action_context(focus.clone()), &context_menu, &states)
+                },
+            ))
+            .into_any_element()
+    }
+
+    /// A pane's own close button.
+    pub fn close_pane(&mut self, name: &'static str, cx: &mut Context<Self>) {
+        match name {
+            "files" => self.file_tree_shown = false,
+            "side" => self.side = None,
+            tool => self.show_tool(tool, false, cx),
         }
-        let sections = self
-            .tools
-            .iter()
-            .filter_map(|&name| {
-                let (_, command) = tool_commands().into_iter().find(|(tool, _)| *tool == name)?;
-                let grows = VISUALS.iter().any(|(visual, _)| *visual == name);
-                let content = match name {
-                    "equalizer" => self.equalizer.clone().into_any_element(),
-                    "speed" => self.speed.clone().into_any_element(),
-                    "sc55" => self.sc55.clone().into_any_element(),
-                    other => {
-                        let ix = VISUALS.iter().position(|(visual, _)| *visual == other)?;
-                        self.visuals[ix].clone().into_any_element()
-                    }
-                };
-                Some(Section { name, title: ffi::command_label(command).into(), content, grows })
+        self.refresh_states(cx);
+        cx.notify();
+    }
+
+    /// Where every pane is, as the next run reads it back. Empty if it cannot
+    /// be written, and the next run then lays the panes out afresh.
+    pub fn layout_text(&self, cx: &App) -> String {
+        serde_json::to_string(&self.dock.read(cx).dump(cx)).unwrap_or_default()
+    }
+
+    /// Whether `text` is a layout this build would restore: the right version,
+    /// readable, and naming every pane.
+    #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
+    pub fn layout_is_whole(&self, text: &str) -> bool {
+        serde_json::from_str::<DockAreaState>(text)
+            .is_ok_and(|state| state.version == Some(DOCK_VERSION))
+            && self.panes.iter().all(|(name, _)| text.contains(&format!("\"{name}\"")))
+    }
+
+    fn pane(&self, name: &str) -> Option<&Entity<Pane>> {
+        self.panes.iter().find(|(pane, _)| *pane == name).map(|(_, pane)| pane)
+    }
+
+    /// Tells each pane whether it is shown. The dock asks the pane, and draws
+    /// an edge with nothing shown in it as no edge at all.
+    fn sync_panes(&mut self, cx: &mut Context<Self>) {
+        for (name, pane) in &self.panes {
+            let shown = match *name {
+                "playlist" => true,
+                "files" => self.file_tree_shown,
+                "side" => self.side.is_some(),
+                tool => self.tools.contains(&tool),
+            };
+            pane.update(cx, |pane, cx| pane.set_shown(shown, cx));
+        }
+        self.dock.update(cx, |_, cx| cx.notify());
+    }
+
+    /// The panes where they start, with nothing to drag: what is drawn while
+    /// a screen reader is listening.
+    ///
+    /// The dock keeps each pane's drawing from one frame to the next, and GPUI
+    /// leaves a pane it did not draw again out of that frame's accessibility
+    /// tree -- so in the dock, the playlist would come and go from under a
+    /// screen reader as other things on the window changed. Dragging a pane is
+    /// a pointer's business; being told what is in one is not optional.
+    fn plain_panes(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        let theme = cx.theme();
+        let border = theme.border;
+        let muted = theme.muted_foreground;
+        let headed = |name: &'static str, cx: &mut Context<Self>| -> Option<gpui_kit::AnyElement> {
+            let pane = self.pane(name)?.clone();
+            let label: SharedString = match name {
+                "files" => ffi::command_label(commands::ids().view_file_tree).into(),
+                "side" => tr("Info and Lyrics").into(),
+                tool => tool_commands()
+                    .into_iter()
+                    .find(|(tool_name, _)| *tool_name == tool)
+                    .map(|(_, command)| ffi::command_label(command))?
+                    .into(),
+            };
+            Some(
+                v_flex()
+                    .size_full()
+                    .child(
+                        h_flex()
+                            .px_2()
+                            .pt_1()
+                            .gap_1p5()
+                            .text_xs()
+                            .text_color(muted)
+                            .child(div().flex_1().child(label.clone()))
+                            .child(
+                                Button::new(gpui_kit::ElementId::Name(format!("close-{name}").into()))
+                                    .ghost()
+                                    .xsmall()
+                                    .icon(IconName::Close)
+                                    .accessibility_label(trf("Close %s", &[&label]))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.close_pane(name, cx);
+                                    })),
+                            ),
+                    )
+                    .child(div().flex_1().min_h_0().child(pane))
+                    .into_any_element(),
+            )
+        };
+        let files = self.file_tree_shown.then(|| headed("files", cx)).flatten();
+        let side = self.side.is_some().then(|| headed("side", cx)).flatten();
+        let tools: Vec<gpui_kit::AnyElement> =
+            self.tools.clone().into_iter().filter_map(|name| headed(name, cx)).collect();
+        let playlist = self.pane("playlist").cloned();
+        h_flex()
+            .size_full()
+            .items_stretch()
+            .when_some(files, |this, files| {
+                this.child(div().w(px(240.)).flex_shrink_0().border_r_1().border_color(border).child(files))
             })
-            .collect();
-        let this = cx.entity().downgrade();
-        let strip = tools::strip(
-            sections,
-            move |name, _, cx| {
-                this.update(cx, |this, cx| {
-                    this.show_tool(name, false, cx);
-                    this.refresh_states(cx);
-                    cx.notify();
-                })
-                .ok();
-            },
-            cx,
-        );
-        Some(strip.into_any_element())
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .child(div().flex_1().min_h_0().children(playlist))
+                    .when(!tools.is_empty(), |this| {
+                        this.child(
+                            h_flex()
+                                .id("tools-strip")
+                                .role(Role::Group)
+                                .h(px(220.))
+                                .flex_shrink_0()
+                                .items_stretch()
+                                .border_t_1()
+                                .border_color(border)
+                                .children(tools.into_iter().map(|tool| {
+                                    div().flex_1().min_w_0().border_r_1().border_color(border).child(tool)
+                                })),
+                        )
+                    }),
+            )
+            .when_some(side, |this, side| {
+                this.child(div().w(px(320.)).flex_shrink_0().border_l_1().border_color(border).child(side))
+            })
+            .into_any_element()
+    }
+
+    /// Closes an edge with nothing shown in it and opens one with something:
+    /// a closed edge takes no room, and an open one keeps its width even when
+    /// every pane in it is hidden.
+    fn fit_docks(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dock.update(cx, |dock, cx| {
+            for placement in [DockPlacement::Left, DockPlacement::Right, DockPlacement::Bottom] {
+                if !dock.has_dock(placement) {
+                    continue;
+                }
+                let wanted = !dock.is_empty(placement, cx);
+                if dock.is_dock_open(placement) != wanted {
+                    dock.toggle_dock(placement, window, cx);
+                }
+            }
+        });
+    }
+
+    /// Puts the panes where the last run left them, or where they start: the
+    /// files on the left, Info and Lyrics on the right, the tools side by side
+    /// along the bottom.
+    fn arrange(&mut self, saved: &str, window: &mut Window, cx: &mut Context<Self>) {
+        // How a saved layout finds a pane again: by name, as the one already
+        // made. The dock would otherwise build a second.
+        for (name, pane) in &self.panes {
+            let pane = pane.clone();
+            register_panel(cx, name, move |_, _, _| std::sync::Arc::new(PanelHandle::new(pane.clone())));
+        }
+        let saved: Option<DockAreaState> = serde_json::from_str(saved).ok();
+        let restored = saved.is_some_and(|state| {
+            state.version == Some(DOCK_VERSION)
+                && self.dock.update(cx, |dock, cx| dock.load(state, window, cx)).is_ok()
+        });
+        // Every pane has to be somewhere. A layout from a build without one
+        // of them, or one that did not read at all, starts over: half a
+        // layout is worse than the plain one.
+        let complete = restored && {
+            let dock = self.dock.read(cx);
+            self.panes.iter().all(|(_, pane)| dock.panel(pane.entity_id().into()).is_some())
+        };
+        if complete {
+            return;
+        }
+        let handle = |this: &Self, name: &str| -> Option<std::sync::Arc<dyn gpui_kit::component::dock::BasePanelView>> {
+            this.pane(name).map(|pane| {
+                std::sync::Arc::new(PanelHandle::new(pane.clone()))
+                    as std::sync::Arc<dyn gpui_kit::component::dock::BasePanelView>
+            })
+        };
+        let tabs = |this: &Self, name: &str, cx: &App| {
+            handle(this, name).map(|pane| DockLayout::tabs().panel_view(pane, cx))
+        };
+        let (Some(center), Some(left), Some(right)) =
+            (tabs(self, "playlist", cx), tabs(self, "files", cx), tabs(self, "side", cx))
+        else {
+            return;
+        };
+        let mut bottom = DockLayout::h_split();
+        for (name, _) in tool_commands() {
+            if let Some(tool) = tabs(self, name, cx) {
+                bottom = bottom.child(tool, None);
+            }
+        }
+        self.dock.update(cx, |dock, cx| {
+            dock.set_center(center, window, cx);
+            dock.set_dock(DockPlacement::Left, left, window, cx);
+            dock.set_dock(DockPlacement::Right, right, window, cx);
+            dock.set_dock(DockPlacement::Bottom, bottom, window, cx);
+            dock.set_dock_size(DockPlacement::Left, px(240.), window, cx);
+            dock.set_dock_size(DockPlacement::Right, px(320.), window, cx);
+            dock.set_dock_size(DockPlacement::Bottom, px(220.), window, cx);
+        });
     }
 }
 
@@ -1383,16 +1635,15 @@ fn fill_menu(mut popup: PopupMenu, items: &[MenuEntry], states: &States) -> Popu
 }
 
 impl Render for MainWindow {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Here because this is where there is a window to tell the dock about;
+        // it does nothing unless a pane was shown or hidden since last time.
+        self.fit_docks(window, cx);
+        // See `plain_panes`.
+        let spoken = window.is_a11y_active();
         let menu_bar = self.menu_bar().into_any_element();
         let transport = self.transport(cx).into_any_element();
-        let tab_bar = self.tab_bar(cx).into_any_element();
         let status_bar = self.status_bar(cx).into_any_element();
-        let side_pane = self.side.map(|page| self.side_pane(page, cx).into_any_element());
-        let tools_strip = self.tools_strip(cx);
-        let context_menu = self.context_menu.clone();
-        let states = self.states.clone();
-        let focus = self.focus.clone();
         let theme = cx.theme();
 
         v_flex()
@@ -1438,48 +1689,13 @@ impl Render for MainWindow {
                     ),
             )
             .child(transport)
-            .child(
-                div().flex_1().min_h_0().w_full().child(
-                    h_resizable("main-split")
-                        .child(
-                            resizable_panel()
-                                .size(px(240.))
-                                .size_range(px(180.)..px(520.))
-                                .visible(self.file_tree_shown)
-                                .child(self.file_tree.clone()),
-                        )
-                        .child(
-                            resizable_panel().child(
-                                v_flex()
-                                    .size_full()
-                                    .child(tab_bar)
-                                    .child(gpui_kit::component::menu::ContextMenuExt::context_menu(
-                                        div()
-                                            .id("playlist-area")
-                                            .flex_1()
-                                            .min_h_0()
-                                            .w_full()
-                                            .child(self.table.clone()),
-                                        move |popup, _, _| {
-                                            fill_menu(
-                                                popup.action_context(focus.clone()),
-                                                &context_menu,
-                                                &states,
-                                            )
-                                        },
-                                    ))
-                                    .children(tools_strip),
-                            ),
-                        )
-                        .child(
-                            resizable_panel()
-                                .size(px(320.))
-                                .size_range(px(300.)..px(640.))
-                                .visible(side_pane.is_some())
-                                .children(side_pane),
-                        ),
-                ),
-            )
+            .child(div().flex_1().min_h_0().w_full().map(|this| {
+                if spoken {
+                    this.child(self.plain_panes(cx))
+                } else {
+                    this.child(self.dock.clone())
+                }
+            }))
             .child(status_bar)
     }
 }

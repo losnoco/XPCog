@@ -156,6 +156,18 @@ installed on the machine; the first choice, and the default, is the desktop's
 own. The setting is `interfaceFont`, a family's name, and a name that is not
 installed here is treated as no choice.
 
+## Panes
+
+The file tree, the Info and Lyrics pane, and each of the tools — spectrum,
+oscilloscope, level meter, waveform, equaliser, pitch and tempo, the SC-55
+panel — sit around the playlist and can be moved: drag one by its title to
+another edge of the window, to the side of another pane, or onto another pane
+to share its place as a tab. The dividers between them drag too. The View
+menu shows and hides each one, and a hidden pane comes back where it was
+left. The arrangement is saved when the window closes.
+
+Panes do not float as separate windows.
+
 ## Gapless playback
 
 When a decoder reaches end of stream the engine opens the next track immediately,

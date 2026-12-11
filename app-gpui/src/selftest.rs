@@ -193,6 +193,11 @@ impl Walk {
         })
         .await;
 
+        // Where the panes are is written down for the next run, whole.
+        self.check("the panes' arrangement is saved, and names every pane", |walk| {
+            walk.view.read_with(&walk.cx, |view, cx| view.layout_is_whole(&view.layout_text(cx)))
+        });
+
         // Preferences, page by page: each one has to lay out and draw
         // without an error being logged.
         self.command(commands::ids().file_preferences);

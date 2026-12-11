@@ -2507,10 +2507,6 @@ msgstr "Reproducción"
 msgid "Reading files"
 msgstr "Leyendo archivos"
 
-#: app-gpui/src/main_window.rs:1286
-msgid "Close the side pane"
-msgstr "Cerrar el panel lateral"
-
 #: app-gpui/src/playlist_table.rs:388
 msgid "Status"
 msgstr "Estado"
@@ -2636,3 +2632,7 @@ msgstr "Tipo de letra"
 #: app-gpui/src/font.rs
 msgid "The system's font"
 msgstr "El tipo de letra del sistema"
+
+#: app-gpui/src/main_window.rs
+msgid "Info and Lyrics"
+msgstr "Información y letras"

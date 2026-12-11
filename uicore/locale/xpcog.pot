@@ -771,7 +771,7 @@ msgstr ""
 msgid "Playlist %zu"
 msgstr ""
 
-#: uicore/src/Session.cpp:379 app-gpui/src/main_window.rs:702 app-gpui/src/playlist_table.rs:604 app-gpui/src/preferences.rs:455
+#: uicore/src/Session.cpp:379 app-gpui/src/main_window.rs:315 app-gpui/src/main_window.rs:768 app-gpui/src/playlist_table.rs:604 app-gpui/src/preferences.rs:455
 msgid "Playlist"
 msgstr ""
 
@@ -1149,7 +1149,7 @@ msgstr ""
 msgid "Off or flat"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:119 uicore/src/SignalChain.cpp:121 app-gpui/src/main_window.rs:1151 app-gpui/src/mini_player.rs:257
+#: uicore/src/SignalChain.cpp:119 uicore/src/SignalChain.cpp:121 app-gpui/src/main_window.rs:1217 app-gpui/src/mini_player.rs:257
 msgid "Volume"
 msgstr ""
 
@@ -1546,7 +1546,7 @@ msgstr ""
 msgid "Address"
 msgstr ""
 
-#: app-gpui/src/dialogs.rs:140 app-gpui/src/main_window.rs:741 app-gpui/src/main_window.rs:776 app-gpui/src/main_window.rs:817 app-gpui/src/main_window.rs:1253 app-gpui/src/preferences.rs:869 app-gpui/src/tag_editor.rs:372
+#: app-gpui/src/dialogs.rs:140 app-gpui/src/main_window.rs:807 app-gpui/src/main_window.rs:842 app-gpui/src/main_window.rs:883 app-gpui/src/main_window.rs:1319 app-gpui/src/preferences.rs:869 app-gpui/src/tag_editor.rs:372
 msgid "Cancel"
 msgstr ""
 
@@ -1578,7 +1578,7 @@ msgstr ""
 msgid "Credits"
 msgstr ""
 
-#: app-gpui/src/dialogs.rs:327 app-gpui/src/main_window.rs:1054
+#: app-gpui/src/dialogs.rs:327 app-gpui/src/main_window.rs:1120
 msgid "Keyboard Shortcuts"
 msgstr ""
 
@@ -1586,31 +1586,35 @@ msgstr ""
 msgid "The system's font"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:155 app-gpui/src/main_window.rs:1156
+#: app-gpui/src/main_window.rs:165 app-gpui/src/main_window.rs:1222
 msgid "Filter"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:723
+#: app-gpui/src/main_window.rs:323
+msgid "Info and Lyrics"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:789
 msgid "Open URL"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:737
+#: app-gpui/src/main_window.rs:803
 msgid "Rename Playlist"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:738 app-gpui/src/tag_editor.rs:79 app-gpui/src/tag_editor.rs:224
+#: app-gpui/src/main_window.rs:804 app-gpui/src/tag_editor.rs:79 app-gpui/src/tag_editor.rs:224
 msgid "Name"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:740
+#: app-gpui/src/main_window.rs:806
 msgid "Rename"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:766
+#: app-gpui/src/main_window.rs:832
 msgid "Delete “%s”?"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:767
+#: app-gpui/src/main_window.rs:833
 msgid ""
 "The playlist and its %zu track will be removed. The files stay where they are."
 msgid_plural ""
@@ -1618,64 +1622,60 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-gpui/src/main_window.rs:774
+#: app-gpui/src/main_window.rs:840
 msgid "Delete"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:800
+#: app-gpui/src/main_window.rs:866
 msgid "Move %zu file to the trash?"
 msgid_plural "Move %zu files to the trash?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-gpui/src/main_window.rs:809
+#: app-gpui/src/main_window.rs:875
 msgid ""
 "The files are removed from the playlist and moved to the trash, where they can be restored."
 msgstr ""
 
-#: app-gpui/src/main_window.rs:810
+#: app-gpui/src/main_window.rs:876
 msgid "Do not ask again"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:815
+#: app-gpui/src/main_window.rs:881
 msgid "Move to Trash"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:851 app-gpui/src/tag_editor.rs:352
+#: app-gpui/src/main_window.rs:917 app-gpui/src/tag_editor.rs:352
 msgid "Edit Tags"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:888
+#: app-gpui/src/main_window.rs:954
 msgid ""
 "Rebuild their rows in the playlists to match? Rows for the old chapters are replaced with rows for the new ones."
 msgstr ""
 
-#: app-gpui/src/main_window.rs:889
+#: app-gpui/src/main_window.rs:955
 msgid "Do this every time"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:894
+#: app-gpui/src/main_window.rs:960
 msgid "Rebuild Rows"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:895
+#: app-gpui/src/main_window.rs:961
 msgid "Keep Rows"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:1041
+#: app-gpui/src/main_window.rs:1107
 msgid "About XPCog"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:1114 app-gpui/src/mini_player.rs:237
+#: app-gpui/src/main_window.rs:1180 app-gpui/src/mini_player.rs:237
 msgid "Playback"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:1246
+#: app-gpui/src/main_window.rs:1312
 msgid "Reading files"
-msgstr ""
-
-#: app-gpui/src/main_window.rs:1306
-msgid "Close the side pane"
 msgstr ""
 
 #: app-gpui/src/playlist_table.rs:392
@@ -1704,7 +1704,7 @@ msgstr ""
 msgid "Queued"
 msgstr ""
 
-#: app-gpui/src/playlist_table.rs:659
+#: app-gpui/src/playlist_table.rs:663
 msgid "Drop music here, or open some from the File menu"
 msgstr ""
 
@@ -2467,6 +2467,10 @@ msgstr ""
 msgid "%s. Options are in the context menu."
 msgstr ""
 
+#: app-gpui/src/panes/dock.rs:119
+msgid "Close %s"
+msgstr ""
+
 #: app-gpui/src/panes/equalizer.rs:58
 msgid "Custom"
 msgstr ""
@@ -2554,9 +2558,5 @@ msgstr ""
 
 #: app-gpui/src/panes/speed.rs:164
 msgid "Reset to 1.00×"
-msgstr ""
-
-#: app-gpui/src/panes/tools.rs:68
-msgid "Close %s"
 msgstr ""
 
