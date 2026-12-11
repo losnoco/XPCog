@@ -30,7 +30,7 @@
 # Arrange for `target` to find XPCog's bundled runtime libraries once installed.
 #
 # A function rather than two copies because both installed executables need it
-# and they are declared in different directories: xpcog-gtk in app-gtk/, xpcog-cli in
+# and they are declared in different directories: xpcog-gpui in app-gpui/, xpcog-cli in
 # tools/cli/, and a headless build installs the second without the first.
 function(xpcog_install_linux_runtime target)
     if(NOT UNIX)

@@ -113,8 +113,7 @@ jobs:
     # tolerant is the habit docs/PORTING.md's Known gaps argues against; this
     # only converts a hang into a failure that can be re-run in a minute.
     #
-    # One of those three stalls cannot happen any more: the Qt install is gone,
-    # since the toolkit now comes from vcpkg like every other dependency.
+    # One of those three stalls cannot happen any more: the Qt install is gone.
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -131,9 +130,9 @@ jobs:
           # machines. It gets no secrets either way, so on the hosted image it
           # builds every dependency from source, as forks always have.
           #
-          # Ubuntu 26.04 because the GTK frontend's floor is GTK 4.22 and
-          # libadwaita 1.9 (cmake/XPCogGtk.cmake), and 26.04 is the first
-          # Ubuntu that ships them: 24.04 has 4.14 and 1.5.
+          # Ubuntu 26.04 is where the GTK frontend's floor put this job, and
+          # it stays there with that frontend gone: the tarball job shares the
+          # runner, and the release it builds on is the tarball's glibc floor.
           - name: Linux
             os: [self-hosted, ubuntu-26.04]
             hosted: ubuntu-26.04
@@ -157,14 +156,11 @@ jobs:
       # expects the package manager to supply it everywhere else, so without it
       # the ffmpeg port fails during configure rather than during the build.
       #
-      # The toolkit is GTK 4 and libadwaita, from apt rather than vcpkg on
-      # purpose: vcpkg's gtk ports would build the whole GNOME stack from
-      # source on a runner that already has it. blueprint-compiler turns the
-      # interface files into GtkBuilder XML and checks them against the Adw-1
-      # and Gtk-4.0 typelibs, which is why those are named too.
-      # glib-compile-resources comes with libglib2.0-dev-bin, under
-      # libglib2.0-dev. libsecret-1-dev is the password store behind the
-      # Last.fm, ListenBrainz and remote-control credentials.
+      # The interface is a Rust crate, and what it needs from apt is what it
+      # links: libxcb, libxkbcommon (and its X11 half) and FreeType. Wayland
+      # and Vulkan it opens at run time, so neither is a -dev package here.
+      # libsecret-1-dev is the password store behind the Last.fm, ListenBrainz
+      # and remote-control credentials.
       #
       # Two entries this list used to carry came from the wx-on-Linux days, one
       # CI round apart, both for ports nothing in this project asks for any
@@ -181,32 +177,35 @@ jobs:
       # install time, before a compiler is even detected, so what it looks like
       # is CMake unable to find Ninja.
       #
-      # libglib2.0-dev stays, and not for the toolkit: platform/ talks to MPRIS
-      # over GDBus, so gio-2.0 is a direct dependency of this project on Linux.
+      # libglib2.0-dev is platform/'s: it talks to MPRIS over GDBus, so gio-2.0
+      # is a direct dependency of this project on Linux.
       #
-      # xvfb is the fourth group, and it is one package for one suite:
-      # xpcog-gtk-tests walks the preferences dialog, measures the equaliser's
-      # scales and runs the painted panes, and all of that needs a display.
-      # tests/CMakeLists.txt looks for xvfb-run at *configure* time, so this
-      # has to be installed before the configure step -- and it refuses to
-      # configure without it here, so the wiring cannot silently come undone
-      # and leave the suite skipping in a green job.
+      # The last line is for one test, the player walking its own interface
+      # (tests/CMakeLists.txt), and each package on it is there for a reason
+      # that does not show until it is missing:
       #
-      # `locales` and the locale-gen at the end are for one test: the GTK
-      # suite builds window.ui in Spanish. gettext ignores LANGUAGE under the
-      # C locale the runner starts in, and the frontend answers that by moving
-      # LC_MESSAGES to an installed UTF-8 locale (app-gtk/src/Localization.cpp)
-      # -- which needs one to be installed rather than assumed.
+      #   * xvfb is the display. tests/CMakeLists.txt looks for xvfb-run at
+      #     *configure* time, so it has to be installed before the configure
+      #     step -- and it refuses to configure without it here, so the wiring
+      #     cannot silently come undone and leave the walk skipping.
+      #   * mesa-vulkan-drivers is the renderer: GPUI draws with Vulkan, the
+      #     runner has no GPU, and this is the software one.
+      #   * fonts-dejavu-core is a font. A bare image has none, and text that
+      #     cannot be shaped is an error GPUI logs and the walk fails on.
+      #   * dbus-daemon, at-spi2-core and libglib2.0-bin are the accessibility
+      #     half: a private session bus, the AT-SPI registry on it, and gdbus to
+      #     switch it on (tests/gpui/with-accessibility.sh). Without them the
+      #     walk still passes and prints SKIPPED for the screen-reader step.
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends locales \
+          sudo apt-get install -y --no-install-recommends \
             ninja-build pkg-config autoconf autoconf-archive automake libtool nasm \
-            libgtk-4-dev libadwaita-1-dev gir1.2-gtk-4.0 gir1.2-adw-1 \
-            blueprint-compiler libglib2.0-dev libsecret-1-dev xvfb \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev \
+            libglib2.0-dev libsecret-1-dev \
+            xvfb mesa-vulkan-drivers fonts-dejavu-core dbus-daemon at-spi2-core libglib2.0-bin \
             flac vorbis-tools opus-tools lame wavpack ffmpeg
-          sudo locale-gen en_US.UTF-8
 
       # The same encoders on Windows, from their upstream releases at pinned
       # versions. No package manager on the runners carries the set dependably:
@@ -312,6 +311,13 @@ jobs:
         with:
           arch: x64
 
+      # The interface's compiler. Corrosion looks for cargo when CMake
+      # configures, so this comes first. On the self-hosted runners it finds
+      # the toolchain already there and brings it up to date; on a hosted
+      # image it is the install.
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Set up vcpkg
         uses: lukka/run-vcpkg@v11
         with:
@@ -343,26 +349,6 @@ jobs:
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
-
-      # The Windows App Runtime, which the WinUI suite (tests/winui) needs to
-      # make a window at all. The self-hosted runner keeps it between jobs, and
-      # installing it again over itself is harmless; it stays a step so a fresh
-      # machine needs nothing done to it by hand. The version,
-      # URL and hash are cmake/XPCogWinAppSdk.cmake's, read out of it rather
-      # than restated, and the same script the installer runs fetches it.
-      - name: Install the Windows App Runtime
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $sdk = Get-Content cmake/XPCogWinAppSdk.cmake -Raw
-          $url = [regex]::Match($sdk, 'XPCOG_WINAPPSDK_RUNTIME_INSTALLER_URL\s+"([^"]+)"').Groups[1].Value
-          $sha = [regex]::Match($sdk, 'XPCOG_WINAPPSDK_RUNTIME_INSTALLER_SHA256\s+"([^"]+)"').Groups[1].Value
-          if (-not $url -or -not $sha) { throw "no runtime installer URL or hash in cmake/XPCogWinAppSdk.cmake" }
-          $out = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall.exe'
-          & packaging/windows/WindowsAppRuntime.ps1 -Download -Url $url -Sha256 $sha -OutFile $out
-          if ($LASTEXITCODE -ne 0) { throw "runtime download failed ($LASTEXITCODE)" }
-          & $out --quiet
-          if ($LASTEXITCODE -ne 0) { throw "runtime installer exited with $LASTEXITCODE" }
 
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
@@ -416,7 +402,7 @@ jobs:
 
       # Three groups, and they are not interchangeable.
       #
-      # The first is the toolchain and the toolkit, as in every Linux job here.
+      # The first is the toolchain, as in every Linux job here.
       # The second is the encoders the test fixtures are generated with --
       # musepack-tools is new to this job, because mpcenc normally comes from
       # ports/libmpcdec's `tools` feature and that port is not installed here;
@@ -454,11 +440,10 @@ jobs:
           secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           endpoint: ${{ secrets.R2_ENDPOINT }}
 
-      # Without the player. Its GTK floor is newer than this runner -- 24.04
-      # has GTK 4.14 and libadwaita 1.5 -- and the runner is chosen for the
-      # versions of everything else, which is what this job is about. The
-      # substitutions checked below are all codec and engine libraries. The
-      # player on the distribution's GTK is the matrix job's, on ubuntu-26.04.
+      # Without the player. The substitutions checked below are all codec and
+      # engine libraries, which is what this job is about, and the interface
+      # is a Rust build that would add its minutes here and test nothing new:
+      # the matrix job builds it.
       - name: Configure
         id: configure
         run: cmake --preset linux-repo-debug -D XPCOG_BUILD_APP=OFF
@@ -517,9 +502,8 @@ jobs:
     # genuine link-time dependency, and it is the job that proved the rule held
     # when the toolkit was swapped.
     #
-    # It also stays cheap: GTK comes from apt only in the jobs that build the
-    # player, and the Windows App SDK is fetched only when the WinUI player is
-    # built, so this job builds no toolkit at all.
+    # It also stays cheap, and needs no Rust: the interface's crate is built
+    # only where the player is, so this job compiles no toolkit at all.
     name: Headless (no toolkit)
     runs-on: ubuntu-24.04
     # See the matrix job above for why.
@@ -586,8 +570,8 @@ jobs:
     # its own container lists the rows. Every other Linux job builds FFmpeg,
     # so this path -- the decoder's fragment acceptance, the 0.4 container and
     # the chapter cases that used to be FFmpeg-gated -- had never been built or
-    # run in CI. The same GTK app and suite as the Linux job, minus FFmpeg;
-    # ubuntu-26.04 for the GTK 4.22 / libadwaita 1.9 floor. The ffmpeg *binary*
+    # run in CI. The same player and suite as the Linux job, minus FFmpeg, on
+    # the same runner. The ffmpeg *binary*
     # stays installed: the fixtures shell out to it even though nothing links
     # the libraries. nasm is gone with the ffmpeg port it assembled.
     name: Linux (no FFmpeg)
@@ -600,12 +584,16 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends locales \
+          sudo apt-get install -y --no-install-recommends \
             ninja-build pkg-config autoconf autoconf-archive automake libtool \
-            libgtk-4-dev libadwaita-1-dev gir1.2-gtk-4.0 gir1.2-adw-1 \
-            blueprint-compiler libglib2.0-dev libsecret-1-dev xvfb \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev \
+            libglib2.0-dev libsecret-1-dev \
+            xvfb mesa-vulkan-drivers fonts-dejavu-core dbus-daemon at-spi2-core libglib2.0-bin \
             flac vorbis-tools opus-tools lame wavpack ffmpeg
-          sudo locale-gen en_US.UTF-8
+
+      # The interface's compiler; see the matrix job.
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Set up vcpkg
         uses: lukka/run-vcpkg@v11
@@ -713,6 +701,10 @@ jobs:
           distro: negrutiu
           version: v3.13.7497.330
           arch: amd64
+
+      # The interface's compiler; see the matrix job.
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Set up vcpkg
         uses: lukka/run-vcpkg@v11
@@ -842,15 +834,15 @@ jobs:
     # libavcodec.so.63, libopenmpt.so.0 and the rest -- on the list of things that
     # have to already be right on someone else's system. linux-release takes them
     # from vcpkg and links them in, so what the tarball needs from its host is
-    # GTK, libadwaita, libsecret and the C library.
+    # GLib, libsecret, the X and font libraries the interface links, a Vulkan
+    # driver and the C library.
     #
-    # The floor is GTK 4.22 and libadwaita 1.9, and it is worth stating because
-    # nothing in the artifact says it: Ubuntu 26.04, Fedora 44, Arch and other
-    # distributions on GNOME 50 or newer meet it; Ubuntu 24.04 and Debian 13 do
-    # not and cannot run this download. The C library is a floor too -- this
-    # runs on Ubuntu 26.04, so the tarball wants that release's glibc or newer
-    # -- but GTK is the higher of the two in practice. The release notes say so,
-    # so nobody has to guess.
+    # The floor is the C library, and it is worth stating because nothing in
+    # the artifact says it: this runs on Ubuntu 26.04, so the tarball wants that
+    # release's glibc or newer. Ubuntu 24.04 and Debian 13 are below it and
+    # cannot run this download. There was a second, higher floor while the
+    # interface was GTK -- 4.22, and libadwaita 1.9 -- and it went with GTK.
+    # The release notes say what is left, so nobody has to guess.
     #
     # Self-hosted, the same Ubuntu 26.04 runner as the matrix job's Linux entry,
     # and the hosted image for a pull request from a fork; see the matrix.
@@ -871,14 +863,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The build tools and the toolkit, and one package that is neither.
+      # The build tools, what the interface links, and one line that is neither.
       #
       # No command-line encoders: those exist for test fixtures and this job runs
       # no tests. xvfb is here anyway, and not optionally -- linux-release
       # configures the test targets even though nothing here runs them, and
       # tests/CMakeLists.txt raises a fatal error when xvfb-run is missing and CI
-      # is set, precisely so the GTK suite cannot quietly go back to skipping.
-      # GitHub sets CI, so without this package the *configure* fails.
+      # is set, precisely so the player's walk cannot quietly go back to skipping.
+      # GitHub sets CI, so without this package the *configure* fails. The rest
+      # of that line is the walk's too, and is only kept the same as the matrix
+      # job's so there is one list to read.
       #
       # See the matrix job for what each of the rest is for; this is that list
       # without the encoders.
@@ -887,8 +881,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             ninja-build pkg-config autoconf autoconf-archive automake libtool nasm \
-            libgtk-4-dev libadwaita-1-dev gir1.2-gtk-4.0 gir1.2-adw-1 \
-            blueprint-compiler libglib2.0-dev libsecret-1-dev xvfb
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev \
+            libglib2.0-dev libsecret-1-dev \
+            xvfb mesa-vulkan-drivers fonts-dejavu-core dbus-daemon at-spi2-core libglib2.0-bin
+
+      # The interface's compiler; see the matrix job.
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Set up vcpkg
         uses: lukka/run-vcpkg@v11
@@ -1123,10 +1122,11 @@ jobs:
           - **\`XPCog-$VERSION-x86_64.tar.gz\`** — Linux x86_64. Unpack it at the
             prefix you mean to run it from; the desktop file's \`Exec\` is an absolute
             path, and everything else in the archive is relocatable.
-            **Needs GTK 4.22 and libadwaita 1.9 or newer** — Ubuntu 26.04, Fedora
-            44, Arch, or any distribution on GNOME 50 or later. Ubuntu 24.04 and
-            Debian 13 are below that line. GTK, libadwaita and libsecret come
-            from your distribution; the codecs are linked in.
+            **Needs the C library of Ubuntu 26.04 or newer, and a Vulkan driver** —
+            Ubuntu 26.04, Fedora 44, Arch and their contemporaries. Ubuntu 24.04
+            and Debian 13 are below that line. GLib, libsecret, libxcb,
+            libxkbcommon and FreeType come from your distribution; the codecs
+            are linked in.
 
           There is no macOS build: XPCog is for Windows and Linux, and Cog itself
           is the player on the Mac.

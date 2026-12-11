@@ -1,4 +1,4 @@
-// The credits both About dialogs show. A licence list has to be right rather
+// The credits About shows. A licence list has to be right rather
 // than convenient, and these are the checks that do not need a person: every
 // row says what it is, under what terms and why it is here, and nothing is
 // listed twice.
@@ -40,19 +40,18 @@ void checkRows(std::span<const Component> rows, std::set<std::string>& seen) {
 TEST_CASE("every credit names its licence and its purpose, once", "[credits]") {
     std::set<std::string> seen;
     checkRows(xpcog::app::playerComponents(), seen);
-    checkRows(xpcog::app::winuiComponents(), seen);
-    checkRows(xpcog::app::gtkComponents(), seen);
+    checkRows(xpcog::app::gpuiComponents(), seen);
     checkRows(xpcog::app::codecComponents(), seen);
     checkRows(xpcog::app::dataComponents(), seen);
 }
 
-TEST_CASE("each frontend credits its own toolkit", "[credits]") {
+TEST_CASE("the interface credits what it is built on", "[credits]") {
     // The GTK About shipped 2.0.0 with no credits at all; these are the rows
     // that are easiest to lose, because they are not in the shared list.
-    CHECK(lists(xpcog::app::gtkComponents(), "GTK"));
-    CHECK(lists(xpcog::app::gtkComponents(), "libadwaita"));
-    CHECK(lists(xpcog::app::winuiComponents(), "WinUI 3"));
-    CHECK(lists(xpcog::app::winuiComponents(), "Win2D"));
+    CHECK(lists(xpcog::app::gpuiComponents(), "GPUI Kit"));
+    CHECK(lists(xpcog::app::gpuiComponents(), "GPUI"));
+    CHECK(lists(xpcog::app::gpuiComponents(), "Taffy"));
+    CHECK(lists(xpcog::app::gpuiComponents(), "AccessKit"));
     // And the remote control's server, which the old list predated.
     CHECK(lists(xpcog::app::playerComponents(), "cpp-httplib"));
 }

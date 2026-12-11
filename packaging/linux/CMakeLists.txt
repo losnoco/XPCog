@@ -132,7 +132,7 @@ install(FILES "${_metainfo}"
 #
 # No scalable/ entry: the SVG artwork this project has is the layered
 # assets/icons/xpcog.icon package, which is three layers meant for Icon Composer to
-# compose, not one flat SVG a GTK icon loader can render. Adding a flattened one
+# compose, not one flat SVG an icon loader can render. Adding a flattened one
 # is worth doing and is not this change.
 foreach(_size IN ITEMS 16 24 32 48 64 128 256)
     install(FILES "${CMAKE_SOURCE_DIR}/assets/icons/xpcog-${_size}.png"
@@ -169,8 +169,8 @@ endforeach()
 #
 # --- What this tarball is, and is not --------------------------------------
 #
-# It is not an AppImage and does not pretend to be. GTK, libadwaita and most of
-# the codec libraries are the distribution's, linked dynamically, so the tarball
+# It is not an AppImage and does not pretend to be. GLib, the X and Wayland
+# libraries and most of the codec libraries are the distribution's, linked dynamically, so the tarball
 # runs on the distribution release that built it or a compatible newer one -- it
 # is a convenience for that case, not a portable binary for any Linux.
 #

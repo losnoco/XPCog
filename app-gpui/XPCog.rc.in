@@ -2,9 +2,8 @@
 // Explorer's Details tab and the UAC prompt read.
 //
 // The icon is named AAAA_XPCOG rather than 1 so it sorts first among the
-// resources: the shell takes the first icon in a file as its icon. The wx
-// player needed that because wx.rc added icons of its own; nothing does here,
-// and the name stays so the tray (Tray.cpp) can load it by name.
+// resources: the shell takes the first icon in a file as its icon. Nothing
+// else adds an icon here now, and the name stays because it costs nothing.
 
 #include <winver.h>
 #include <winuser.h>

@@ -159,5 +159,7 @@ and the desktop's accent colour (`platform::accentColour()`) where it has one.
   and any `XPCOG_BUILD_APP=OFF` build need none.
 - Vulkan on Linux and Direct3D 11 on Windows at run time. A machine with
   neither loses the player; `xpcog-cli` still works.
-- Packagers need the crates offline: `cargo vendor` against the committed
-  `Cargo.lock`.
+- The network the first time it is built: cargo fetches the crates, against
+  the committed `Cargo.lock` and with `--locked`. The AUR package and the
+  Flatpak already reach the network during the build, for vcpkg, so neither
+  vendors them. A packager who must build offline wants `cargo vendor`.

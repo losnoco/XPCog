@@ -13,10 +13,10 @@
 # to 14 -- 12 with the AUR's vgmstream-git installed as well, 11 with
 # libspessasynth-git too -- and 643 MB of vcpkg_installed down to 46 MB.
 #
-# This is the trade cmake/XPCogGtk.cmake makes for GTK and libadwaita, and for
-# the same reason. The difference is that the toolkit is unconditional there
-# (vcpkg's ports would build the whole stack from source) while these are
-# decided per machine, at configure time, against a version floor.
+# It is the trade the build always makes for GLib, libsecret and the libraries
+# the interface links, which never come from vcpkg. The difference is that
+# those are unconditional while these are decided per machine, at configure
+# time, against a version floor.
 #
 # Off by default and Linux-only. `-D XPCOG_USE_SYSTEM_LIBS=ON` turns it on, and
 # the `linux-repo-debug` / `linux-repo-release` presets are that switch plus a

@@ -14,7 +14,7 @@
 # `--unregister`. Those wrote HKCU whatever the install's scope, so a
 # per-machine install offered XPCog to the one account that ran the installer
 # and nobody else; the uninstaller needed the executable still on disk to
-# undo them; and the WinUI player has no such switch to run. NSIS writes the
+# undo them; and the player has no such switch to run. NSIS writes the
 # same keys under SHCTX -- HKLM for everyone or HKCU for one user, the scope
 # the install itself was given -- and its uninstaller removes exactly the list
 # its installer wrote, since both were built from this one.

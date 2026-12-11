@@ -23,9 +23,10 @@
 // below are all hand-written where they used to be generated.
 //
 // GDBus rather than libdbus-1, for one decisive reason that has nothing to do
-// with line count: a GTK application's main loop *is* a GMainLoop on the default
-// main context, so an object registered from the GUI thread has its method calls
-// delivered on the GUI thread. That is exactly the guarantee QtDBus was quietly
+// with line count: an object registered from the GUI thread has its method
+// calls delivered wherever the default main context is iterated, and that is
+// the GUI thread -- a GTK application's loop was that context, and the GPUI
+// player pumps it from its own (EventPump.hpp). That is exactly the guarantee QtDBus was quietly
 // providing. libdbus-1 would mean owning main-loop integration -- a pump thread
 // and a marshalling hop back -- to rebuild something already true here.
 //
@@ -33,7 +34,8 @@
 // one. It is still used, because "an implementation never publishes directly" is
 // a rule worth having exactly one of.
 //
-// GLib is not a new dependency: the toolkit's own package depends on GTK.
+// GLib arrived as the toolkit's own dependency and outlived the toolkit: it is
+// this layer's now, for GDBus here and libsecret beside it.
 //
 // --- Four things the spec makes non-obvious, all silent when wrong ---------
 //

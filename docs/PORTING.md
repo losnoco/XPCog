@@ -22,6 +22,13 @@ Quick Look, Sparkle, or macOS window fixes with nothing here to fix.
 > XML playlists still open. It is all kept for what it explains, not as a
 > description of the code. `docs/GTKPORT.md` step 12 lists what went.
 
+> **6.0.0: one interface, in Rust.** `app-gtk/` and `app-winui/` were replaced
+> by `app-gpui/`, a Rust crate on GPUI Kit that is the player on both
+> platforms, over a C++ bridge onto the same `app::Session`. Wherever this
+> document says what "the GTK player" or "the WinUI player" does, read it as
+> how the behaviour came to be; `docs/GPUIPORT.md` records the move and what it
+> deliberately does differently. Nothing below the interface changed for it.
+
 ---
 
 ## What the survey established
@@ -2589,7 +2596,7 @@ The badge and progress bar stay a Windows feature and macOS keeps the do-nothing
   optional probe — `MetadataCapabilities` says whether the file saves at all,
   then whether arbitrary names survive on their own, whether repeated values do,
   whether cover art does, and whether the result is a lossy representation of
-  what was typed. `app-gtk` and `app-winui` ask it per file and put its answers
+  what was typed. The tag editor asks it per file and puts its answers
   on the individual rows, which is where a promise like "this format keeps only
   the first value" belongs. It is a policy decision that nothing here blocks:
   `writable` gates whether editing is offered, the rest only annotates. The

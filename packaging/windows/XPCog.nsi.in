@@ -18,8 +18,6 @@
 ;     the extensions this build's codecs claim -- Associations.cmake asks the
 ;     codec registry at packaging time and generates the lines. Written here,
 ;     under the install's own scope, and removed by the uninstaller.
-;   * The Windows App Runtime the player runs on, fetched from Microsoft when
-;     the machine does not have it already.
 ;   * An uninstaller, and an Add/Remove Programs entry, so a folder of 45 DLLs
 ;     can be removed by the means Windows users actually reach for.
 ;
@@ -29,7 +27,6 @@
 ;   /AllUsers           install for everyone (Program Files; needs elevation)
 ;   /CurrentUser        install for the running user only (no elevation)
 ;   /NOASSOC            do not touch file associations
-;   /NORUNTIME          do not fetch the Windows App Runtime
 ;   /D=<dir>            installation directory; must be last, and unquoted
 ;
 ; The uninstaller takes /S and the same two scope switches; the scope it was
@@ -317,58 +314,6 @@ Section "Offer XPCog in the $\"Open with$\" lists" SecAssoc
     !insertmacro XPCogNotifyShell
 SectionEnd
 
-; ---------------------------------------------------------------------------
-; The Windows App Runtime.
-;
-; The WinUI player is unpackaged and framework-dependent: it finds the runtime's
-; framework package at start-up through the bootstrapper beside it, and without
-; one says so and stops. Microsoft's runtime installer is 120 MB, which would
-; triple this installer for the machines that already have it -- so it is
-; fetched only where the check below finds no runtime at the version the
-; player was built against, from the URL and with the hash
-; cmake/XPCogWinAppSdk.cmake pins. A machine offline at install time gets the
-; player and a message; running the runtime installer later is enough.
-; ---------------------------------------------------------------------------
-Section "Windows App Runtime (downloaded if missing)" SecRuntime
-    InitPluginsDir
-    File "/oname=$PLUGINSDIR\WindowsAppRuntime.ps1" "@XPCOG_RUNTIME_SCRIPT@"
-    StrCpy $R1 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\WindowsAppRuntime.ps1"'
-
-    nsExec::Exec '$R1 -Check -Minimum @XPCOG_RUNTIME_MINIMUM@'
-    Pop $0
-    ${If} $0 == 0
-        DetailPrint "The Windows App Runtime @XPCOG_RUNTIME_MINIMUM@ or later is installed."
-        Goto xpcog_runtime_done
-    ${EndIf}
-
-    DetailPrint "Downloading the Windows App Runtime..."
-    nsExec::Exec '$R1 -Download -Url "@XPCOG_WINAPPSDK_RUNTIME_INSTALLER_URL@" -Sha256 @XPCOG_WINAPPSDK_RUNTIME_INSTALLER_SHA256@ -OutFile "$PLUGINSDIR\WindowsAppRuntimeInstall.exe"'
-    Pop $0
-    ${If} $0 != 0
-        DetailPrint "  The download failed ($0)."
-        Goto xpcog_runtime_failed
-    ${EndIf}
-
-    DetailPrint "Installing the Windows App Runtime..."
-    ExecWait '"$PLUGINSDIR\WindowsAppRuntimeInstall.exe" --quiet' $0
-    ${If} $0 != 0
-        DetailPrint "  The runtime installer exited with $0."
-        Goto xpcog_runtime_failed
-    ${EndIf}
-    Goto xpcog_runtime_done
-
-    xpcog_runtime_failed:
-    ; Not fatal: the player is installed, and the runtime can be added after.
-    ${IfNot} ${Silent}
-        MessageBox MB_OK|MB_ICONEXCLAMATION \
-            "The Windows App Runtime could not be installed, and ${XPCOG_NAME} needs it to \
-             start.$\n$\nInstall it from @XPCOG_WINAPPSDK_RUNTIME_INSTALLER_URL@ \
-             and then run ${XPCOG_NAME}."
-    ${EndIf}
-
-    xpcog_runtime_done:
-SectionEnd
-
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
     !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} \
         "${XPCOG_NAME} and everything it needs to run. Required."
@@ -380,9 +325,6 @@ SectionEnd
         "Add ${XPCOG_NAME} to the $\"Open with$\" list for the audio formats this \
          build understands. It does not take any file type away from the program \
          that currently opens it."
-    !insertmacro MUI_DESCRIPTION_TEXT ${SecRuntime} \
-        "The Microsoft runtime ${XPCOG_NAME} is built on, downloaded from Microsoft \
-         (about 120 MB) only if this computer does not have it yet."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 ; ---------------------------------------------------------------------------
@@ -400,9 +342,6 @@ Section "Uninstall"
     DeleteRegKey SHCTX "${XPCOG_CLASSES}\${XPCOG_PROGID}"
     DeleteRegKey SHCTX "${XPCOG_CLASSES}\Applications\${XPCOG_EXE}"
     !insertmacro XPCogNotifyShell
-
-    ; The Windows App Runtime stays: it is Microsoft's, shared by every app on
-    ; the machine built on it, and not this program's to remove.
 
     ; Every Delete line, generated alongside the File lines it undoes.
     !include "@XPCOG_GENERATED_DIR_NATIVE@\payload-uninstall.nsh"
@@ -487,15 +426,6 @@ Function .onInit
     ${GetOptions} $R0 "/NOASSOC" $R1
     ${IfNot} ${Errors}
         !insertmacro UnselectSection ${SecAssoc}
-    ${EndIf}
-
-    ; /NORUNTIME, for a deployment that puts the Windows App Runtime on its
-    ; machines by its own means and does not want each install reaching out to
-    ; Microsoft for it.
-    ClearErrors
-    ${GetOptions} $R0 "/NORUNTIME" $R1
-    ${IfNot} ${Errors}
-        !insertmacro UnselectSection ${SecRuntime}
     ${EndIf}
 FunctionEnd
 

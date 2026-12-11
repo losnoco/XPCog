@@ -67,12 +67,9 @@ include(XPCogResources)
 include(XPCogCatalogs)
 # The rpath and the one bundled shared library an installed Linux build needs.
 include(XPCogInstallRuntime)
-# The toolkits, one per platform. WinUI 3 on Windows, from the Windows App SDK's
-# NuGet packages -- cmake/XPCogWinAppSdk.cmake, included below once the layers
-# it builds on exist; see docs/WINUIPORT.md. GTK4 and libadwaita on Linux, from
-# the distribution, for the frontend in app-gtk/ -- see docs/GTKPORT.md.
-include(XPCogGtk)
-include(XPCogBlueprint)
+# No toolkit is found here. The player's is GPUI Kit, a Rust crate that cargo
+# fetches and app-gpui/CMakeLists.txt builds through Corrosion; see
+# docs/GPUIPORT.md.
 
 # ---------------------------------------------------------------------------
 # Layers, innermost first. core and codecs link no toolkit; platform links no
@@ -91,33 +88,23 @@ endif()
 
 # Everything the player needs and the CLI does not. platform/ is per-OS
 # integration with no toolkit in its headers, and uicore/ the application layer
-# with none at all, which is exactly what lets the two frontends share them.
+# with none at all, which is what let the interface above them be replaced
+# three times.
 if(XPCOG_BUILD_APP)
     add_subdirectory(platform)
     add_subdirectory(uicore)
-endif()
-
-if(XPCOG_BUILD_WINUI_APP)
-    # The Windows App SDK: fetched, projected and wrapped in an imported target
-    # once, before the player that links it.
-    include(XPCogWinAppSdk)
-    add_subdirectory(app-winui)
-    # Packaging, after the thing being packaged. `installer` is never built by
-    # ALL; see packaging/windows/CMakeLists.txt.
-    add_subdirectory(packaging/windows)
-endif()
-
-if(XPCOG_BUILD_GTK_APP)
-    add_subdirectory(app-gtk)
-    # This one *is* built by ALL, because it builds nothing: install() rules and
-    # two configured text files, which are what `cmake --install` needs to
-    # produce a working player.
-    add_subdirectory(packaging/linux)
-endif()
-
-# The GPUI player, being built up beside the two it replaces; docs/GPUIPORT.md.
-if(XPCOG_BUILD_APP)
+    # The player: one interface for both platforms, in Rust on GPUI Kit.
     add_subdirectory(app-gpui)
+    # Packaging, after the thing being packaged.
+    if(WIN32)
+        # `installer` is never built by ALL; see packaging/windows/CMakeLists.txt.
+        add_subdirectory(packaging/windows)
+    else()
+        # This one *is* built by ALL, because it builds nothing: install() rules
+        # and two configured text files, which are what `cmake --install` needs
+        # to produce a working player.
+        add_subdirectory(packaging/linux)
+    endif()
 endif()
 
 if(XPCOG_BUILD_TESTS)
@@ -129,10 +116,8 @@ message(STATUS "")
 message(STATUS "XPCog ${PROJECT_VERSION}")
 message(STATUS "  build type ......... ${CMAKE_BUILD_TYPE}")
 message(STATUS "  app ................ ${XPCOG_BUILD_APP}")
-if(XPCOG_BUILD_WINUI_APP)
-    message(STATUS "  toolkit ............ WinUI 3, Windows App SDK ${XPCOG_WINAPPSDK_RUNTIME_MAJOR}.${XPCOG_WINAPPSDK_RUNTIME_MINOR}.${XPCOG_WINAPPSDK_RUNTIME_PATCH}")
-elseif(XPCOG_BUILD_GTK_APP)
-    message(STATUS "  toolkit ............ GTK ${XPCOG_GTK4_gtk4_VERSION}, libadwaita ${XPCOG_GTK4_libadwaita-1_VERSION}")
+if(XPCOG_BUILD_APP)
+    message(STATUS "  toolkit ............ GPUI Kit (app-gpui/Cargo.toml)")
 endif()
 message(STATUS "  cli ................ ${XPCOG_BUILD_CLI}")
 message(STATUS "  tests .............. ${XPCOG_BUILD_TESTS}")

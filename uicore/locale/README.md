@@ -10,18 +10,29 @@ uicore/locale/es.po         Spanish
 
 ## How a message gets here
 
-Mark it in `app/src` and nowhere else — `core`, `codecs` and `platform` link no
-toolkit, so they have no catalogue to consult. See `app/src/Localization.hpp`.
+Mark it in `uicore/src`, in `app-gpui/bridge` or in the Rust crate
+(`app-gpui/src`), and nowhere else — `core`, `codecs` and `platform` have no
+catalogue to consult. The C++ markers are in `uicore/src/Translations.hpp`, the
+Rust ones in `app-gpui/src/tr.rs`, and both end in the same lookup.
 
 ```cpp
-_("Open Files")                                   // translated here and now
-wxPLURAL("%zu track", "%zu tracks", n)            // and the plural of it
-wxTRANSLATE("&File")                              // marked; looked up later
+tr("Open Files")                                  // translated here and now
+trn("%zu track", "%zu tracks", n)                 // and the plural of it
+trf("Playing %s", title)                          // a sentence with a hole in it
+XPCOG_TRANSLATE("&File")                          // marked; looked up later
 ```
 
-`wxTRANSLATE` is for a literal that has to sit in a file-scope table — a menu
-row, a settings choice, a field caption — where `_()` cannot run. Whatever reads
-that table calls `wxGetTranslation()` on the way to the screen.
+```rust
+tr("Open Files")
+trn("%zu track", "%zu tracks", n)
+trf("Playing %s", &[&title])
+```
+
+`XPCOG_TRANSLATE` is for a literal that has to sit in a file-scope table — a
+menu row, a settings choice, a field caption — where `tr()` cannot run. Whatever
+reads that table calls `tr()` on the way to the screen. In every case the
+message must be a string literal: the extractor reads the source, not the
+running program.
 
 Then regenerate the template and add the message to each `.po`:
 
@@ -86,9 +97,9 @@ several platforms underline them badly.
 2. Fill in `Language:` and `Plural-Forms:` in the header. The plural rule is read
    at run time, so getting it wrong is a wrong sentence rather than a build
    failure.
-3. Add the file to `xpcog_add_catalogs()` in `app/CMakeLists.txt`.
+3. Add the file to `xpcog_add_catalogs()` in `uicore/CMakeLists.txt`.
 4. Add the language's own name for itself to `kEndonyms` in
-   `app/src/Localization.cpp`. Without it the Preferences picker shows the bare
+   `uicore/src/Translations.cpp`. Without it the Preferences picker shows the bare
    code, which works and looks like an oversight.
 
 A partly translated `.po` is fine: an empty `msgstr` is dropped at compile time

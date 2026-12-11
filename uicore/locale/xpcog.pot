@@ -124,7 +124,7 @@ msgstr ""
 msgid "&File Browser"
 msgstr ""
 
-#: uicore/src/Commands.cpp:70 app-winui/src/FileTreePane.cpp:255
+#: uicore/src/Commands.cpp:70
 msgid "Choose &Root Folder..."
 msgstr ""
 
@@ -392,231 +392,239 @@ msgstr ""
 msgid "vector maths, under Rubber Band"
 msgstr ""
 
-#: uicore/src/Credits.cpp:34 uicore/src/Credits.cpp:42 uicore/src/Credits.cpp:43
+#: uicore/src/Credits.cpp:35
 msgid "user interface"
 msgstr ""
 
-#: uicore/src/Credits.cpp:35
-msgid "windowing, startup and single instance"
-msgstr ""
-
 #: uicore/src/Credits.cpp:36
-msgid "drawing the spectrum, the oscilloscope and the waveform"
+msgid "windowing and drawing"
 msgstr ""
 
 #: uicore/src/Credits.cpp:37
-msgid "the Windows Runtime from C++"
+msgid "layout"
 msgstr ""
 
 #: uicore/src/Credits.cpp:38
-msgid "folder listing for the PSF cores"
+msgid "screen readers and other assistive technology"
 msgstr ""
 
-#: uicore/src/Credits.cpp:44
+#: uicore/src/Credits.cpp:39
+msgid "the seam between the interface and the engine"
+msgstr ""
+
+#: uicore/src/Credits.cpp:40
+msgid "icons"
+msgstr ""
+
+#: uicore/src/Credits.cpp:41
 msgid "D-Bus, media keys and notifications"
 msgstr ""
 
-#: uicore/src/Credits.cpp:45
+#: uicore/src/Credits.cpp:42
 msgid "the password store"
 msgstr ""
 
-#: uicore/src/Credits.cpp:49
+#: uicore/src/Credits.cpp:46
 msgid "FLAC"
 msgstr ""
 
-#: uicore/src/Credits.cpp:50
+#: uicore/src/Credits.cpp:47
 msgid "Ogg Vorbis"
 msgstr ""
 
-#: uicore/src/Credits.cpp:51
+#: uicore/src/Credits.cpp:48
 msgid "Opus"
 msgstr ""
 
-#: uicore/src/Credits.cpp:52
+#: uicore/src/Credits.cpp:49
 msgid "MP3"
 msgstr ""
 
-#: uicore/src/Credits.cpp:53
+#: uicore/src/Credits.cpp:50
 msgid "WavPack"
 msgstr ""
 
-#: uicore/src/Credits.cpp:54
+#: uicore/src/Credits.cpp:51
 msgid "Musepack"
 msgstr ""
 
-#: uicore/src/Credits.cpp:55
+#: uicore/src/Credits.cpp:52
 msgid "AAC, ALAC, WMA and more"
 msgstr ""
 
-#: uicore/src/Credits.cpp:56
+#: uicore/src/Credits.cpp:53
 msgid "tag reading"
 msgstr ""
 
-#: uicore/src/Credits.cpp:57
+#: uicore/src/Credits.cpp:54
 msgid "text conversion, under TagLib"
 msgstr ""
 
-#: uicore/src/Credits.cpp:58
+#: uicore/src/Credits.cpp:55
 msgid "tracker modules"
 msgstr ""
 
-#: uicore/src/Credits.cpp:59
+#: uicore/src/Credits.cpp:56
 msgid "MP3 samples, under libopenmpt"
 msgstr ""
 
-#: uicore/src/Credits.cpp:60
+#: uicore/src/Credits.cpp:57
 msgid "console chiptunes"
 msgstr ""
 
-#: uicore/src/Credits.cpp:61
+#: uicore/src/Credits.cpp:58
 msgid "archives, and the SC-55 ROMs"
 msgstr ""
 
-#: uicore/src/Credits.cpp:62
+#: uicore/src/Credits.cpp:59
 msgid "bzip2 archives, under libarchive"
 msgstr ""
 
-#: uicore/src/Credits.cpp:63
+#: uicore/src/Credits.cpp:60
 msgid "XZ and LZMA archives, under libarchive"
 msgstr ""
 
-#: uicore/src/Credits.cpp:64
+#: uicore/src/Credits.cpp:61
 msgid "LZ4 archives, under libarchive"
 msgstr ""
 
-#: uicore/src/Credits.cpp:65
+#: uicore/src/Credits.cpp:62
 msgid "Zstandard archives, under libarchive"
 msgstr ""
 
-#: uicore/src/Credits.cpp:66
+#: uicore/src/Credits.cpp:63
 msgid "game streaming formats"
 msgstr ""
 
-#: uicore/src/Credits.cpp:67
+#: uicore/src/Credits.cpp:64
 msgid "Commodore 64 SID"
 msgstr ""
 
-#: uicore/src/Credits.cpp:68
+#: uicore/src/Credits.cpp:65
 msgid "AdLib and OPL2 formats"
 msgstr ""
 
-#: uicore/src/Credits.cpp:69
+#: uicore/src/Credits.cpp:66
 msgid "AdPlug's file reading"
 msgstr ""
 
-#: uicore/src/Credits.cpp:70
+#: uicore/src/Credits.cpp:67
 msgid "VGM, S98, DRO and GYM"
 msgstr ""
 
-#: uicore/src/Credits.cpp:71
+#: uicore/src/Credits.cpp:68
 msgid "AHX and Hively modules"
 msgstr ""
 
-#: uicore/src/Credits.cpp:72
+#: uicore/src/Credits.cpp:69
 msgid "band-limited synthesis, under Hively and melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:73
+#: uicore/src/Credits.cpp:70
 msgid "Syntrax modules"
 msgstr ""
 
-#: uicore/src/Credits.cpp:74
+#: uicore/src/Credits.cpp:71
 msgid "SoundFont synthesis"
 msgstr ""
 
-#: uicore/src/Credits.cpp:75
+#: uicore/src/Credits.cpp:72
 msgid "OPL3 synthesis"
 msgstr ""
 
-#: uicore/src/Credits.cpp:76
+#: uicore/src/Credits.cpp:73
 msgid "OPL MIDI playback, under Nuked OPL3"
 msgstr ""
 
-#: uicore/src/Credits.cpp:77
+#: uicore/src/Credits.cpp:74
 msgid "Roland SC-55 emulation"
 msgstr ""
 
-#: uicore/src/Credits.cpp:78
+#: uicore/src/Credits.cpp:75
 msgid "the PSF container"
 msgstr ""
 
-#: uicore/src/Credits.cpp:79
+#: uicore/src/Credits.cpp:76
 msgid "PSF and PSF2 (PlayStation)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:80
+#: uicore/src/Credits.cpp:77
 msgid "QSF (Capcom QSound)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:81
+#: uicore/src/Credits.cpp:78
 msgid "DSF and SSF (Sega)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:82
+#: uicore/src/Credits.cpp:79
 msgid "USF (Nintendo 64)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:83
+#: uicore/src/Credits.cpp:80
 msgid "GSF (Game Boy Advance)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:84
+#: uicore/src/Credits.cpp:81
 msgid "SNSF (Super Nintendo)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:85
+#: uicore/src/Credits.cpp:82
 msgid "2SF (Nintendo DS)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:86
+#: uicore/src/Credits.cpp:83
 msgid "a FAT file system, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:87
+#: uicore/src/Credits.cpp:84
 msgid "JIT helpers, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:88
+#: uicore/src/Credits.cpp:85
 msgid "hashing, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:89
+#: uicore/src/Credits.cpp:86
 msgid "AES, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:90
+#: uicore/src/Credits.cpp:87
 msgid "SHA-1, under melonDS"
 msgstr ""
 
-#: uicore/src/Credits.cpp:91
+#: uicore/src/Credits.cpp:88
 msgid "NCSF (Nintendo DS)"
 msgstr ""
 
-#: uicore/src/Credits.cpp:104
+#: uicore/src/Credits.cpp:90
+msgid "folder listing for the PSF cores"
+msgstr ""
+
+#: uicore/src/Credits.cpp:103
 msgid "the bundled SoundFont bank, free to use in software"
 msgstr ""
 
-#: uicore/src/Credits.cpp:105
+#: uicore/src/Credits.cpp:104
 msgid "the equaliser's preset list"
 msgstr ""
 
-#: uicore/src/Credits.cpp:106
+#: uicore/src/Credits.cpp:105
 msgid "OPL4 wavetable, under libvgm"
 msgstr ""
 
-#: uicore/src/Credits.cpp:107
+#: uicore/src/Credits.cpp:106
 msgid "KERNAL, BASIC and character ROMs for SID"
 msgstr ""
 
-#: uicore/src/Credits.cpp:108
+#: uicore/src/Credits.cpp:107
 msgid "under HighlyExperimental"
 msgstr ""
 
-#: uicore/src/Credits.cpp:109
+#: uicore/src/Credits.cpp:108
 msgid "Organya and PixTone sounds"
 msgstr ""
 
-#: uicore/src/Credits.cpp:110
+#: uicore/src/Credits.cpp:109
 msgid "AdPlug's per-song fixes"
 msgstr ""
 
@@ -679,7 +687,7 @@ msgstr ""
 msgid "This file carries no lyrics."
 msgstr ""
 
-#: uicore/src/LyricsText.cpp:22 app-winui/src/Panes.cpp:165 app-gtk/src/Panes.cpp:102
+#: uicore/src/LyricsText.cpp:22 app-gpui/src/panes/info.rs:114
 msgid "Nothing selected or playing."
 msgstr ""
 
@@ -751,127 +759,127 @@ msgstr ""
 msgid "Library unavailable: %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:153
+#: uicore/src/Session.cpp:148
 msgid "Connecting to %s..."
 msgstr ""
 
-#: uicore/src/Session.cpp:154
+#: uicore/src/Session.cpp:149
 msgid "Connecting..."
 msgstr ""
 
-#: uicore/src/Session.cpp:267
+#: uicore/src/Session.cpp:268
 msgid "Could not save the playlist: %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:315 uicore/src/Session.cpp:317
+#: uicore/src/Session.cpp:316 uicore/src/Session.cpp:318
 msgid "Playlist %zu"
 msgstr ""
 
-#: uicore/src/Session.cpp:378 app-winui/src/PreferencesGeneral.cpp:100 app-gtk/src/PreferencesDialog.cpp:641
+#: uicore/src/Session.cpp:379 app-gpui/src/main_window.rs:690 app-gpui/src/playlist_table.rs:600 app-gpui/src/preferences.rs:455
 msgid "Playlist"
 msgstr ""
 
-#: uicore/src/Session.cpp:387
+#: uicore/src/Session.cpp:388
 msgid "%zu track — %s"
 msgid_plural "%zu tracks — %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:534
+#: uicore/src/Session.cpp:535
 msgid "Nothing was added."
 msgstr ""
 
-#: uicore/src/Session.cpp:534
+#: uicore/src/Session.cpp:535
 msgid "Nothing playable was found."
 msgstr ""
 
-#: uicore/src/Session.cpp:594
+#: uicore/src/Session.cpp:595
 msgid "Nothing could be read."
 msgstr ""
 
-#: uicore/src/Session.cpp:653
+#: uicore/src/Session.cpp:654
 msgid "Re-read %zu track."
 msgid_plural "Re-read %zu tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:752
+#: uicore/src/Session.cpp:753
 msgid "Playlist saved: %zu selected track."
 msgid_plural "Playlist saved: %zu selected tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:756
+#: uicore/src/Session.cpp:757
 msgid "Playlist saved: %zu of %zu tracks, the rest hidden by the filter."
 msgstr ""
 
-#: uicore/src/Session.cpp:759
+#: uicore/src/Session.cpp:760
 msgid "Playlist saved."
 msgstr ""
 
-#: uicore/src/Session.cpp:789
+#: uicore/src/Session.cpp:790
 msgid "%zu file could not be moved to the trash."
 msgid_plural "%zu files could not be moved to the trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1028
+#: uicore/src/Session.cpp:1029
 msgid "the file could not be written"
 msgstr ""
 
-#: uicore/src/Session.cpp:1030
+#: uicore/src/Session.cpp:1031
 msgid "%zu file could not have its tags saved: %s"
 msgid_plural "%zu files could not have their tags saved: %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1034
+#: uicore/src/Session.cpp:1035
 msgid "Saved tags for %zu file."
 msgid_plural "Saved tags for %zu files."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1037
+#: uicore/src/Session.cpp:1038
 msgid "No writable files in the selection."
 msgstr ""
 
-#: uicore/src/Session.cpp:1117
+#: uicore/src/Session.cpp:1118
 msgid "Could not show the file."
 msgstr ""
 
-#: uicore/src/Session.cpp:1127
+#: uicore/src/Session.cpp:1128
 msgid "Play count reset for %zu track."
 msgid_plural "Play count reset for %zu tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1141
+#: uicore/src/Session.cpp:1142
 msgid "Rating removed from %zu track."
 msgid_plural "Rating removed from %zu tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1284
+#: uicore/src/Session.cpp:1279
 msgid "Last.fm access was withdrawn. Reconnect in Preferences."
 msgstr ""
 
-#: uicore/src/Session.cpp:1299
+#: uicore/src/Session.cpp:1309
 msgid "ListenBrainz rejected the token. Reconnect in Preferences."
 msgstr ""
 
-#: uicore/src/Session.cpp:1577
+#: uicore/src/Session.cpp:1587
 msgid "Now Playing"
 msgstr ""
 
-#: uicore/src/Session.cpp:1730
+#: uicore/src/Session.cpp:1740
 msgid "The remote control could not create an access token."
 msgstr ""
 
-#: uicore/src/Session.cpp:1764
+#: uicore/src/Session.cpp:1774
 msgid "Remote control unavailable: %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:1769
+#: uicore/src/Session.cpp:1779
 msgid "Remote control listening on http://%s:%d"
 msgstr ""
 
@@ -1117,11 +1125,11 @@ msgstr ""
 msgid "Stereo upmixed to 5.1"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:95 uicore/src/SignalChain.cpp:99 uicore/src/TrackText.cpp:170 app-winui/src/PreferencesGeneral.cpp:223 app-winui/src/PreferencesGeneral.cpp:239 app-winui/src/PreferencesSound.cpp:243 app-gtk/src/PreferencesDialog.cpp:872 app-gtk/src/PreferencesDialog.cpp:1368 app-gtk/src/PreferencesDialog.cpp:1384
+#: uicore/src/SignalChain.cpp:95 uicore/src/SignalChain.cpp:99 uicore/src/TrackText.cpp:170 app-gpui/src/preferences.rs:596 app-gpui/src/preferences.rs:614 app-gpui/src/preferences.rs:728
 msgid "Channels"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:103 uicore/src/SignalChain.cpp:107 app-winui/src/PreferencesSound.cpp:81 app-gtk/src/PreferencesDialog.cpp:717
+#: uicore/src/SignalChain.cpp:103 uicore/src/SignalChain.cpp:107 app-gpui/src/preferences.rs:733
 msgid "Pitch & Tempo"
 msgstr ""
 
@@ -1133,7 +1141,7 @@ msgstr ""
 msgid "At normal speed"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:111 uicore/src/SignalChain.cpp:113
+#: uicore/src/SignalChain.cpp:111 uicore/src/SignalChain.cpp:113 app-gpui/src/panes/equalizer.rs:124
 msgid "Equalizer"
 msgstr ""
 
@@ -1145,7 +1153,7 @@ msgstr ""
 msgid "Off or flat"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:118 uicore/src/SignalChain.cpp:120 app-winui/src/MainWindow.cpp:241 app-winui/src/MiniPlayer.cpp:153 app-gtk/ui/window.blp:102
+#: uicore/src/SignalChain.cpp:118 uicore/src/SignalChain.cpp:120 app-gpui/src/main_window.rs:1131 app-gpui/src/mini_player.rs:247
 msgid "Volume"
 msgstr ""
 
@@ -1161,7 +1169,7 @@ msgstr ""
 msgid "Exclusive"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:128 app-winui/src/PreferencesSound.cpp:23 app-gtk/src/PreferencesDialog.cpp:660
+#: uicore/src/SignalChain.cpp:128 app-gpui/src/preferences.rs:644
 msgid "Output"
 msgstr ""
 
@@ -1225,7 +1233,7 @@ msgstr ""
 msgid "Comment"
 msgstr ""
 
-#: uicore/src/TagEditorModel.cpp:204 app-winui/src/PreferencesGeneral.cpp:57 app-gtk/src/PreferencesDialog.cpp:905 app-gtk/ui/window.blp:159
+#: uicore/src/TagEditorModel.cpp:204 app-gpui/src/preferences.rs:441 app-gpui/src/panes/lyrics.rs:117
 msgid "Lyrics"
 msgstr ""
 
@@ -1334,19 +1342,19 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
-#: uicore/src/TrayMenu.cpp:62 app-winui/src/MainWindow.cpp:201 app-winui/src/MiniPlayer.cpp:74
+#: uicore/src/TrayMenu.cpp:62
 msgid "Play"
 msgstr ""
 
-#: uicore/src/TrayMenu.cpp:64 app-winui/src/MainWindow.cpp:204 app-winui/src/MiniPlayer.cpp:77 app-gtk/ui/window.blp:50
+#: uicore/src/TrayMenu.cpp:64
 msgid "Stop"
 msgstr ""
 
-#: uicore/src/TrayMenu.cpp:66 app-winui/src/MainWindow.cpp:199 app-winui/src/MiniPlayer.cpp:72 app-gtk/ui/window.blp:40
+#: uicore/src/TrayMenu.cpp:66
 msgid "Previous"
 msgstr ""
 
-#: uicore/src/TrayMenu.cpp:67 app-winui/src/MainWindow.cpp:206 app-winui/src/MiniPlayer.cpp:79 app-gtk/ui/window.blp:55
+#: uicore/src/TrayMenu.cpp:67
 msgid "Next"
 msgstr ""
 
@@ -1358,33 +1366,28 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:131 app-gtk/src/Dialogs.cpp:376
+#: app-gpui/bridge/Bridge.cpp:873
+msgid "Pre"
+msgstr ""
+
+#: app-gpui/bridge/Bridge.cpp:999
+msgid "XPCog is still running"
+msgstr ""
+
+#: app-gpui/bridge/Bridge.cpp:1000
+msgid ""
+"Playback continues. Use the tray icon to bring the window back or to quit."
+msgstr ""
+
+#: app-gpui/bridge/Bridge.cpp:1017
 msgid "An audio player for Windows and Linux."
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:132 app-gtk/src/Dialogs.cpp:382
+#: app-gpui/bridge/Bridge.cpp:1020
 msgid "Copyright © 2026 the XPCog authors."
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:133
-msgid ""
-"Copyright © 2005–2026 Vincent Spader, Christopher Snowhill and the Cog authors."
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:137
-msgid ""
-"XPCog is free software, licensed under the <b>GNU General Public License, version 3 or later</b>. It comes with absolutely no warranty."
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:141
-msgid "Cog:"
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:143
-msgid "Source:"
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:161 app-gtk/src/Dialogs.cpp:345
+#: app-gpui/bridge/Bridge.cpp:1028
 msgid ""
 "%zu decoder is compiled in. A file goes to the first row below that claims its extension:"
 msgid_plural ""
@@ -1392,190 +1395,36 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/AboutDialog.cpp:187 app-gtk/src/Dialogs.cpp:362
+#: app-gpui/bridge/Bridge.cpp:1045
 msgid "chosen by scheme or MIME type"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:197
-msgid ""
-"An extension marked * is claimed by more than one decoder. The first row that claims it wins — which is what keeps FFmpeg, deliberately registered below the rest, from taking files a dedicated decoder handles better."
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:217
-msgid ""
-"XPCog is built from the following third-party components. Which decoder libraries a given build actually contains depends on how it was configured — the Formats tab lists what <i>this</i> build can play. Each library's own licence text ships with its sources."
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:222
+#: app-gpui/bridge/Bridge.cpp:1057
 msgid "The player"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:223
+#: app-gpui/bridge/Bridge.cpp:1058
 msgid "The interface"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:224
-msgid "Decoding and tags"
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:225
-msgid "Data"
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:240
-msgid "Version %s · %s"
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:253
-msgid "About"
-msgstr ""
-
-#: app-winui/src/AboutDialog.cpp:253
+#: app-gpui/bridge/Bridge.cpp:1059 app-gpui/src/dialogs.rs:284
 msgid "Formats"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:253
-msgid "Licences"
+#: app-gpui/bridge/Bridge.cpp:1060
+msgid "Data"
 msgstr ""
 
-#: app-winui/src/CommandMenus.cpp:66
-msgid "Panel &Options"
+#: app-gpui/bridge/Bridge.cpp:1075
+msgid "Type an address first."
 msgstr ""
 
-#: app-winui/src/CommandMenus.cpp:68
-msgid "Visuali&zations"
-msgstr ""
-
-#: app-winui/src/FileTreePane.cpp:202 app-winui/src/FileTreePane.cpp:297 app-gtk/src/FileTreePane.cpp:72 app-gtk/src/FileTreePane.cpp:209 app-gtk/src/FileTreePane.cpp:248
-msgid "Choose the folder to browse"
-msgstr ""
-
-#: app-winui/src/FileTreePane.cpp:243
-msgid "&Add to Playlist"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:589 app-gtk/src/MainWindow.cpp:415
-msgid "XPCog is still running"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:590 app-gtk/src/MainWindow.cpp:416
+#: app-gpui/bridge/Bridge.cpp:1082
 msgid ""
-"Playback continues. Use the tray icon to bring the window back or to quit."
+"“%s” is not an address XPCog can open. It needs a scheme, such as https:// or file://."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:1082 app-gtk/src/MainWindow.cpp:535
-msgid "The playing track is hidden by the filter"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1223 app-gtk/src/MainWindow.cpp:1078
-msgid "Add to Playlist"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1526 app-gtk/src/MainWindow.cpp:852
-msgid "Audio Files"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1527 app-winui/src/MainWindow.cpp:2041 app-gtk/src/MainWindow.cpp:857 app-gtk/src/PreferencesDialog.cpp:267 app-gtk/src/TagEditorDialog.cpp:479
-msgid "All Files"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1569
-msgid "M3U Playlist (*.m3u8)"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1571
-msgid "PLS Playlist (*.pls)"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1573
-msgid "XSPF Playlist (*.xspf)"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1582 app-gtk/src/Dialogs.cpp:250
-msgid "Could not write the playlist."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1595 app-gtk/src/Dialogs.cpp:76
-msgid "Open URL"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1600 app-gtk/src/Dialogs.cpp:120
-msgid "Open"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1601 app-winui/src/MainWindow.cpp:1636 app-winui/src/MainWindow.cpp:1667 app-winui/src/MainWindow.cpp:1710 app-winui/src/MainWindow.cpp:2196 app-winui/src/PreferencesServices.cpp:90 app-winui/src/PreferencesServices.cpp:461 app-gtk/src/Dialogs.cpp:119 app-gtk/src/Dialogs.cpp:159 app-gtk/src/MainWindow.cpp:1181 app-gtk/src/PreferencesDialog.cpp:963 app-gtk/src/PreferencesDialog.cpp:1483 app-gtk/src/TagEditorDialog.cpp:343 app-gtk/ui/window.blp:200
-msgid "Cancel"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1630 app-gtk/src/MainWindow.cpp:1106
-msgid "Rename Playlist"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1635 app-gtk/src/MainWindow.cpp:1107
-msgid "Rename"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1660 app-gtk/src/MainWindow.cpp:1096
-msgid "Delete “%s”?"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1662 app-gtk/src/MainWindow.cpp:1097
-msgid "Its %zu track is removed from the playlist. This cannot be undone."
-msgid_plural ""
-"Its %zu tracks are removed from the playlist. This cannot be undone."
-msgstr[0] ""
-msgstr[1] ""
-
-#: app-winui/src/MainWindow.cpp:1666 app-gtk/src/MainWindow.cpp:1101
-msgid "Delete"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1692 app-gtk/src/MainWindow.cpp:1174
-msgid "Move %u file to the trash?"
-msgid_plural "Move %u files to the trash?"
-msgstr[0] ""
-msgstr[1] ""
-
-#: app-winui/src/MainWindow.cpp:1702 app-gtk/src/MainWindow.cpp:1178
-msgid ""
-"Undo puts the rows back in the playlist. It does not bring the files back -- restore those from the trash itself."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1705 app-gtk/src/MainWindow.cpp:1188
-msgid "Do not ask again"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1783 app-gtk/src/TagEditorDialog.cpp:100
-msgid ""
-"The selected files disagree here; what you type replaces it in all of them."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1806 app-gtk/src/TagEditorDialog.cpp:286
-msgid "The file carries its own cover image."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1808 app-gtk/src/TagEditorDialog.cpp:288
-msgid ""
-"This album's picture comes from a file in its folder; it is not stored in this file."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1811 app-gtk/src/TagEditorDialog.cpp:291
-msgid "The file carries no cover image."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1814 app-gtk/src/TagEditorDialog.cpp:295
-msgid "The cover will be removed when you save."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1817 app-gtk/src/TagEditorDialog.cpp:299
-msgid "The chosen image will replace the file's cover."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1843 app-gtk/src/TagEditorDialog.cpp:335
-msgid "Edit Tags"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1860 app-gtk/src/TagEditorDialog.cpp:360
+#: app-gpui/bridge/Bridge.cpp:1144
 msgid ""
 "Editing %zu file. Fields you change here are written to every one of them; the rest stays as it is."
 msgid_plural ""
@@ -1583,1095 +1432,1118 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/MainWindow.cpp:1908 app-gtk/src/TagEditorDialog.cpp:414
-msgid "Other tags"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1910 app-gtk/src/TagEditorDialog.cpp:421
-msgid "Add another tag"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1935 app-gtk/src/TagEditorDialog.cpp:144
-msgid "Name"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1938 app-gtk/src/TagEditorDialog.cpp:148
-msgid "Values, separated by commas"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1943 app-gtk/src/TagEditorDialog.cpp:152
-msgid "Remove this tag"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:1997 app-gtk/src/TagEditorDialog.cpp:437
-msgid "Cover"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2008 app-winui/src/PreferencesServices.cpp:111 app-gtk/src/PreferencesDialog.cpp:984 app-gtk/src/TagEditorDialog.cpp:446
-msgid "Remove"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2010 app-gtk/src/TagEditorDialog.cpp:447
-msgid "Keep"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2012 app-gtk/src/TagEditorDialog.cpp:448
-msgid "Replace..."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2038 app-gtk/src/TagEditorDialog.cpp:474
-msgid "Images"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2088 app-gtk/src/TagEditorDialog.cpp:524
-msgid "Chapters"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2091 app-gtk/src/TagEditorDialog.cpp:528
-msgid "Add Chapter"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2105 app-gtk/src/TagEditorDialog.cpp:537
+#: app-gpui/bridge/Bridge.cpp:1172
 msgid ""
-"Each chapter ends where the next one starts, and the last where the file ends."
+"The selected files disagree here; what you type replaces it in all of them."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2132 app-gtk/src/TagEditorDialog.cpp:225
-msgid "Chapter title"
+#: app-gpui/bridge/Bridge.cpp:1225
+msgid "The cover will be removed when you save."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2137 app-gtk/src/TagEditorDialog.cpp:229
-msgid "Remove this chapter"
+#: app-gpui/bridge/Bridge.cpp:1227
+msgid "The chosen image will replace the file's cover."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2195 app-gtk/src/TagEditorDialog.cpp:344
-msgid "Save"
+#: app-gpui/bridge/Bridge.cpp:1232
+msgid "The file carries its own cover image."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2228 app-gtk/src/MainWindow.cpp:1233
+#: app-gpui/bridge/Bridge.cpp:1235
+msgid ""
+"This album's picture comes from a file in its folder; it is not stored in this file."
+msgstr ""
+
+#: app-gpui/bridge/Bridge.cpp:1237
+msgid "The file carries no cover image."
+msgstr ""
+
+#: app-gpui/bridge/Bridge.cpp:1343
 msgid "The chapters of “%s” changed."
 msgstr ""
 
-#: app-winui/src/MainWindow.cpp:2230 app-gtk/src/MainWindow.cpp:1235
+#: app-gpui/bridge/Bridge.cpp:1347
 msgid "The chapters of %zu file changed."
 msgid_plural "The chapters of %zu files changed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/MainWindow.cpp:2239 app-gtk/src/MainWindow.cpp:1240
-msgid ""
-"Rebuild their rows in the playlists to match? Rows for the old chapters are replaced with rows for the new ones."
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2242 app-gtk/src/MainWindow.cpp:1250
-msgid "Do this every time"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2246 app-gtk/src/MainWindow.cpp:1244
-msgid "Rebuild Rows"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2247 app-gtk/src/MainWindow.cpp:1243
-msgid "Keep Rows"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2266
-msgid "About XPCog"
-msgstr ""
-
-#: app-winui/src/MainWindow.cpp:2268 app-winui/src/Panes.cpp:835 app-winui/src/PlaylistTable.cpp:393
-msgid "Close"
-msgstr ""
-
-#: app-winui/src/Meters.cpp:190 app-gtk/src/Meters.cpp:246
-msgid "Signal Inspector"
-msgstr ""
-
-#: app-winui/src/Oscilloscope.cpp:34 app-winui/src/PreferencesGeneral.cpp:216 app-winui/src/PreferencesGeneral.cpp:233 app-winui/src/Visualizers.cpp:33 app-gtk/src/PreferencesDialog.cpp:1361 app-gtk/src/PreferencesDialog.cpp:1378 app-gtk/src/Visualizers.cpp:211 app-gtk/src/Visualizers.cpp:522
-msgid "Mono"
-msgstr ""
-
-#: app-winui/src/Oscilloscope.cpp:35 app-winui/src/PreferencesGeneral.cpp:217 app-winui/src/PreferencesGeneral.cpp:234 app-winui/src/Visualizers.cpp:34 app-gtk/src/PreferencesDialog.cpp:1362 app-gtk/src/PreferencesDialog.cpp:1379 app-gtk/src/Visualizers.cpp:212 app-gtk/src/Visualizers.cpp:523
-msgid "Left"
-msgstr ""
-
-#: app-winui/src/Oscilloscope.cpp:36 app-winui/src/PreferencesGeneral.cpp:218 app-winui/src/PreferencesGeneral.cpp:235 app-winui/src/Visualizers.cpp:35 app-gtk/src/PreferencesDialog.cpp:1363 app-gtk/src/PreferencesDialog.cpp:1380 app-gtk/src/Visualizers.cpp:213 app-gtk/src/Visualizers.cpp:524
-msgid "Right"
-msgstr ""
-
-#: app-winui/src/Oscilloscope.cpp:37 app-winui/src/PreferencesGeneral.cpp:220 app-winui/src/PreferencesGeneral.cpp:236 app-winui/src/Visualizers.cpp:37 app-gtk/src/PreferencesDialog.cpp:1365 app-gtk/src/PreferencesDialog.cpp:1381 app-gtk/src/Visualizers.cpp:215 app-gtk/src/Visualizers.cpp:525
-msgid "Stereo, stacked"
-msgstr ""
-
-#: app-winui/src/Oscilloscope.cpp:38 app-winui/src/PreferencesGeneral.cpp:221 app-winui/src/PreferencesGeneral.cpp:237 app-winui/src/Visualizers.cpp:38 app-gtk/src/PreferencesDialog.cpp:1366 app-gtk/src/PreferencesDialog.cpp:1382 app-gtk/src/Visualizers.cpp:216 app-gtk/src/Visualizers.cpp:526
-msgid "Stereo, overlaid"
-msgstr ""
-
-#: app-winui/src/Oscilloscope.cpp:332 app-winui/src/PreferencesGeneral.cpp:246 app-gtk/src/PreferencesDialog.cpp:1391 app-gtk/src/Visualizers.cpp:530
-msgid "Hold a steady tone still"
-msgstr ""
-
-#: app-winui/src/Oscilloscope.cpp:336 app-winui/src/PreferencesGeneral.cpp:249 app-gtk/src/PreferencesDialog.cpp:1394 app-gtk/src/Visualizers.cpp:531
-msgid "Fill under the trace"
-msgstr ""
-
-#: app-winui/src/Oscilloscope.cpp:340 app-winui/src/PreferencesGeneral.cpp:250 app-gtk/src/PreferencesDialog.cpp:1395 app-gtk/src/Visualizers.cpp:532
-msgid "Logarithmic scale"
-msgstr ""
-
-#: app-winui/src/Oscilloscope.cpp:346 app-winui/src/Panes.cpp:731 app-winui/src/Visualizers.cpp:298 app-gtk/src/Panes.cpp:750 app-gtk/src/Visualizers.cpp:130
-msgid "Preferences…"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:124 app-winui/src/Panes.cpp:125 app-gtk/src/Panes.cpp:90
-msgid "View Artwork"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:232 app-gtk/src/Panes.cpp:221
-msgid "Artwork"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:266 app-gtk/src/Panes.cpp:261
-msgid "Timed"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:267 app-winui/src/PreferencesGeneral.cpp:61 app-gtk/src/Panes.cpp:263 app-gtk/src/PreferencesDialog.cpp:909
-msgid "Follow timed lyrics line by line"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:420 app-gtk/src/Panes.cpp:447
-msgid "Enable"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:422 app-gtk/src/Panes.cpp:449
-msgid ""
-"Bypasses the equaliser without disturbing the curve, which is what comparing one against the original needs. A flat equaliser is skipped either way, so this costs nothing until a band is moved."
-msgstr ""
-
-#: app-winui/src/Panes.cpp:436 app-gtk/src/Panes.cpp:463
-msgid "Preset"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:441 app-gtk/src/Panes.cpp:468
-msgid "Custom"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:443 app-gtk/src/Panes.cpp:471
-msgid ""
-"Presets store ten points; the 31 bands are interpolated from them. Moving any slider afterwards leaves the curve alone and changes this to Custom."
-msgstr ""
-
-#: app-winui/src/Panes.cpp:455 app-gtk/src/Panes.cpp:487
-msgid "Follow the track's genre"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:458 app-gtk/src/Panes.cpp:490
-msgid ""
-"Chooses the preset whose name matches each track's genre tag as it starts. A track with no genre, or one nothing matches, gets Flat -- so this rewrites the equaliser at every track boundary rather than only when it has something to say."
-msgstr ""
-
-#: app-winui/src/Panes.cpp:480 app-gtk/src/Panes.cpp:516
-msgid "Pre"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:509 app-gtk/src/Panes.cpp:529
-msgid "Flat"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:511 app-gtk/src/Panes.cpp:531
-msgid ""
-"Selects the Flat preset: every band and the preamp back to 0 dB, which makes the equaliser bit-transparent again."
-msgstr ""
-
-#: app-winui/src/Panes.cpp:518 app-gtk/src/Panes.cpp:538
-msgid ""
-"31 bands, ±20 dB. Changes apply to the track already playing. A boost can clip; the preamp is the headroom for it."
-msgstr ""
-
-#: app-winui/src/Panes.cpp:703 app-winui/src/PreferencesSound.cpp:173 app-gtk/src/Panes.cpp:718 app-gtk/src/PreferencesDialog.cpp:805
-msgid "Pitch"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:705 app-winui/src/PreferencesSound.cpp:174 app-gtk/src/Panes.cpp:720 app-gtk/src/PreferencesDialog.cpp:806
-msgid "Tempo"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:708 app-winui/src/PreferencesSound.cpp:208 app-gtk/src/Panes.cpp:723 app-gtk/src/PreferencesDialog.cpp:839
-msgid "Lock pitch and tempo together"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:722 app-winui/src/PreferencesSound.cpp:212 app-gtk/src/Panes.cpp:741 app-gtk/src/PreferencesDialog.cpp:842
-msgid "Reset to 1.00×"
-msgstr ""
-
-#: app-winui/src/Panes.cpp:735 app-gtk/src/Panes.cpp:733
-msgid "No engine is chosen, so these do nothing yet."
-msgstr ""
-
-#: app-winui/src/PlaylistTable.cpp:380 app-gtk/ui/window.blp:112
-msgid "Filter"
-msgstr ""
-
-#: app-winui/src/PlaylistTable.cpp:391 app-winui/src/PlaylistTable.cpp:604
-msgid "Filter the playlist"
-msgstr ""
-
-#: app-winui/src/PlaylistTabs.cpp:62
-msgid "Rename Playlist..."
-msgstr ""
-
-#: app-winui/src/PlaylistTabs.cpp:63
-msgid "Delete Playlist..."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:31 app-gtk/src/Dialogs.cpp:288 app-gtk/src/PreferencesDialog.cpp:879
-msgid "General"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:40 app-gtk/src/PreferencesDialog.cpp:888
+#: app-gpui/bridge/Bridge.cpp:1368
 msgid "Follow the system"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:43 app-gtk/src/PreferencesDialog.cpp:891
-msgid "Language"
+#: app-gpui/bridge/Bridge.cpp:1389
+msgid "System default"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:51 app-gtk/src/PreferencesDialog.cpp:899
-msgid "Restart XPCog to apply."
+#: app-gpui/bridge/Bridge.cpp:1396
+msgid "%s (current default)"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:53 app-gtk/src/PreferencesDialog.cpp:901
-msgid "Streaming buffer (bytes)"
+#: app-gpui/bridge/Bridge.cpp:1402
+msgid "%s (not connected)"
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:54 app-gtk/src/PreferencesDialog.cpp:902
+#: app-gpui/bridge/Bridge.cpp:1445
 msgid ""
-"How much of an internet radio stream is read ahead. Raise it for a slow or distant station."
+"The system password store is not available, so a ListenBrainz token cannot be kept."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:62 app-gtk/src/PreferencesDialog.cpp:910
-msgid ""
-"Off, timed lyrics are shown as plain text, and a file's own lyrics tag is preferred over a .lrc file beside it."
+#: app-gpui/bridge/Bridge.cpp:1449
+msgid "Checking the token with ListenBrainz..."
 msgstr ""
 
-#: app-winui/src/PreferencesGeneral.cpp:64 app-gtk/src/PreferencesDialog.cpp:912
-msgid "Look up lyrics on LRCLIB when the file has none"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:66 app-gtk/src/PreferencesDialog.cpp:914
-msgid ""
-"The artist, title, album and length of the track you are looking at are sent to LRCLIB, a free lyrics service with no accounts. Each answer is kept in the library, so a track is asked about once."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:69 app-gtk/src/PreferencesDialog.cpp:917
-msgid "About LRCLIB"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:70 app-winui/src/PreferencesServices.cpp:270 app-gtk/src/PreferencesDialog.cpp:918 app-gtk/src/PreferencesDialog.cpp:1143
-msgid "API address"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:73 app-gtk/src/PreferencesDialog.cpp:921
-msgid ""
-"This build was configured without HTTP support, so it cannot reach LRCLIB."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:76 app-gtk/src/PreferencesDialog.cpp:924
-msgid "Tag editor"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:78 app-gtk/src/PreferencesDialog.cpp:926
-msgid "Ask every time"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:78 app-gtk/src/PreferencesDialog.cpp:926
-msgid "Rebuild the rows"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:78 app-gtk/src/PreferencesDialog.cpp:926
-msgid "Keep the rows"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:86 app-gtk/src/PreferencesDialog.cpp:934
-msgid "After a save changes a file's chapters"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:95 app-gtk/src/PreferencesDialog.cpp:943
-msgid ""
-"Rebuilding replaces the file's rows in every playlist with the chapters it has now. The question's own check writes this choice too."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:101 app-gtk/src/PreferencesDialog.cpp:642
-msgid "Stop after every track"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:102 app-gtk/src/PreferencesDialog.cpp:643
-msgid "Follow the playing track in the playlist"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:103 app-gtk/src/PreferencesDialog.cpp:644
-msgid "Move the selection to each track as it starts."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:104 app-gtk/src/PreferencesDialog.cpp:645
-msgid "Keep playing while looking for the next playable track"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:106 app-gtk/src/PreferencesDialog.cpp:647
-msgid ""
-"When Next or Previous lands on a track that will not open, carry on playing the current one until a playable track is found."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:108 app-gtk/src/PreferencesDialog.cpp:649
-msgid "Resume playback on startup"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:109 app-gtk/src/PreferencesDialog.cpp:650
-msgid ""
-"Continue the last track from where it stopped. The track is selected either way."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:111 app-gtk/src/PreferencesDialog.cpp:652
-msgid "Read cue sheets when adding folders"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:112 app-gtk/src/PreferencesDialog.cpp:653
-msgid "Read playlists when adding folders"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:113 app-gtk/src/PreferencesDialog.cpp:654
-msgid "Ignore AppleDouble files"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:114 app-gtk/src/PreferencesDialog.cpp:655
-msgid ""
-"The \"._\" files macOS leaves beside the audio. They keep the track's extension but hold no audio."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:119 app-gtk/src/PreferencesDialog.cpp:1224
-msgid "Appearance"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:121 app-gtk/src/PreferencesDialog.cpp:1226
-msgid "Close to tray"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:122 app-gtk/src/PreferencesDialog.cpp:1227
-msgid ""
-"Closing the window leaves XPCog running in the notification area instead of quitting."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:129 app-gtk/src/PreferencesDialog.cpp:1234
-msgid "This session has no notification area to keep XPCog in."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:133 app-gtk/src/PreferencesDialog.cpp:1238
-msgid "Keep the mini player on top"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:135 app-gtk/src/PreferencesDialog.cpp:1241
-msgid "Show the waveform in the seek bar"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:136 app-gtk/src/PreferencesDialog.cpp:1242
-msgid ""
-"The track's shape behind the playhead, analysed the first time it plays and kept for every play after."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:138 app-gtk/src/PreferencesDialog.cpp:1244
-msgid "Rectified: stand the waveform on the bottom edge"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:140 app-gtk/src/PreferencesDialog.cpp:1246
-msgid "Instead of mirroring it about the centre line."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:141 app-gtk/src/PreferencesDialog.cpp:1247
-msgid "Logarithmic: draw levels in decibels"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:142 app-gtk/src/PreferencesDialog.cpp:1249
-msgid "So quiet material is a shape rather than a line."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:143 app-gtk/src/PreferencesDialog.cpp:1250
-msgid "Height"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:175 app-gtk/src/PreferencesDialog.cpp:1286
-msgid "Played part follows the system accent colour"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:176 app-gtk/src/PreferencesDialog.cpp:1287
-msgid "Played colour"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:177 app-gtk/src/PreferencesDialog.cpp:1288
-msgid "Unplayed part follows the theme's text colour"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:178 app-gtk/src/PreferencesDialog.cpp:1289
-msgid "Unplayed colour"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:198 app-gtk/src/PreferencesDialog.cpp:948
-msgid "Notifications"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:199 app-gtk/src/PreferencesDialog.cpp:949
-msgid "Enable notifications"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:200 app-gtk/src/PreferencesDialog.cpp:950
-msgid "Show album art"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:201 app-gtk/src/PreferencesDialog.cpp:951
-msgid ""
-"Shown as each track starts. Focus Assist or Do Not Disturb can hold notifications back."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:206 app-gtk/src/PreferencesDialog.cpp:1351
-msgid "Visualizers"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:208 app-gtk/src/PreferencesDialog.cpp:1353
-msgid "Spectrum"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:209 app-gtk/src/PreferencesDialog.cpp:1354
-msgid "Bands"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:210 app-gtk/src/PreferencesDialog.cpp:1355
-msgid "Musical notes (one bar per semitone)"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:210 app-gtk/src/PreferencesDialog.cpp:1355
-msgid "Even frequency spacing"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:219 app-winui/src/Visualizers.cpp:36 app-gtk/src/PreferencesDialog.cpp:1364 app-gtk/src/Visualizers.cpp:214
-msgid "Stereo, mirrored"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:224 app-gtk/src/PreferencesDialog.cpp:1369
-msgid "Bar colour"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:225 app-gtk/src/PreferencesDialog.cpp:1370
-msgid "Peak colour"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:226 app-winui/src/Visualizers.cpp:288 app-gtk/src/PreferencesDialog.cpp:1371 app-gtk/src/Visualizers.cpp:220
-msgid "Show peak markers"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:227 app-gtk/src/PreferencesDialog.cpp:1372
-msgid "Quietest level shown (dB)"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:228 app-gtk/src/PreferencesDialog.cpp:1373
-msgid ""
-"Bars sit on semitones from C0, so the display lines up with the notes being played."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:231 app-gtk/src/PreferencesDialog.cpp:1376
-msgid "Oscilloscope"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:240 app-gtk/src/PreferencesDialog.cpp:1385
-msgid "Trace colour"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:241 app-gtk/src/PreferencesDialog.cpp:1386
-msgid "Background"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:242 app-gtk/src/PreferencesDialog.cpp:1387
-msgid "Stroke width"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:243 app-gtk/src/PreferencesDialog.cpp:1388
-msgid "Vertical gain"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:244 app-gtk/src/PreferencesDialog.cpp:1389
-msgid "Window (ms)"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:245 app-gtk/src/PreferencesDialog.cpp:1390
-msgid "Frames per second"
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:247 app-gtk/src/PreferencesDialog.cpp:1392
-msgid ""
-"Start each frame at a rising zero crossing, so a tone does not crawl across the display."
-msgstr ""
-
-#: app-winui/src/PreferencesGeneral.cpp:251 app-gtk/src/PreferencesDialog.cpp:1396
-msgid ""
-"Levels in decibels rather than linear, so quiet material is a shape rather than a line."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:87 app-gtk/src/PreferencesDialog.cpp:960
-msgid "Scrobble to Last.fm"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:89 app-gtk/src/PreferencesDialog.cpp:962
-msgid "Connect..."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:91 app-winui/src/PreferencesServices.cpp:265 app-gtk/src/PreferencesDialog.cpp:964 app-gtk/src/PreferencesDialog.cpp:1138
-msgid "Disconnect"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:93 app-winui/src/PreferencesServices.cpp:267 app-gtk/src/PreferencesDialog.cpp:966 app-gtk/src/PreferencesDialog.cpp:1140
-msgid ""
-"Plays are sent once you have heard half a track, or four minutes of it, whichever comes first. Tracks under 30 seconds are never scrobbled."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:95 app-gtk/src/PreferencesDialog.cpp:968
-msgid "Your Last.fm applications"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:96 app-gtk/src/PreferencesDialog.cpp:969
-msgid ""
-"Revoking access there stops scrobbling immediately, whatever this pane says."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:98 app-gtk/src/PreferencesDialog.cpp:971
-msgid "API account"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:100 app-gtk/src/PreferencesDialog.cpp:973
-msgid "Create a Last.fm API account"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:105 app-gtk/src/PreferencesDialog.cpp:976
-msgid "API key"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:109 app-gtk/src/PreferencesDialog.cpp:980
-msgid "Shared secret"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:110 app-gtk/src/PreferencesDialog.cpp:983
-msgid "Use this key"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:113 app-gtk/src/PreferencesDialog.cpp:986
-msgid ""
-"A connection belongs to the key that opened it, so changing the key disconnects you and you connect again under the new one."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:143 app-gtk/src/PreferencesDialog.cpp:1013
-msgid "Using your own API key."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:145 app-gtk/src/PreferencesDialog.cpp:1016
-msgid ""
-"Using the key built into XPCog. Enter your own to scrobble as an application of your own."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:148 app-gtk/src/PreferencesDialog.cpp:1021
-msgid "This build carries no API key, so scrobbling needs one of yours."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:156 app-gtk/src/PreferencesDialog.cpp:1031
-msgid ""
-"The system password store is not available, so a Last.fm session cannot be kept."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:160 app-gtk/src/PreferencesDialog.cpp:1035
-msgid "Waiting for you to allow access in your browser..."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:162 app-winui/src/PreferencesServices.cpp:304 app-gtk/src/PreferencesDialog.cpp:1037 app-gtk/src/PreferencesDialog.cpp:1178
+#: app-gpui/bridge/Bridge.cpp:1453
 msgid "Connected as %s."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:164 app-gtk/src/PreferencesDialog.cpp:1039
+#: app-gpui/bridge/Bridge.cpp:1455
 msgid ""
-"Not connected. Connecting opens Last.fm in your browser; XPCog never sees your password."
+"Not connected. Paste the user token from your ListenBrainz settings page and press Connect."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:169 app-winui/src/PreferencesServices.cpp:311 app-gtk/src/PreferencesDialog.cpp:1044 app-gtk/src/PreferencesDialog.cpp:1185
+#: app-gpui/bridge/Bridge.cpp:1461
 msgid "%zu play waiting to be sent."
 msgid_plural "%zu plays waiting to be sent."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/PreferencesServices.cpp:216 app-gtk/src/PreferencesDialog.cpp:1090
-msgid ""
-"The key changed, so you have been disconnected. Connect again to scrobble under it."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:220 app-gtk/src/PreferencesDialog.cpp:1094
-msgid "Both the API key and the shared secret are needed."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:223 app-gtk/src/PreferencesDialog.cpp:1097
-msgid "The system password store would not keep the key."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:258 app-gtk/src/PreferencesDialog.cpp:1131
-msgid "Scrobble to ListenBrainz"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:262 app-gtk/src/PreferencesDialog.cpp:1134
-msgid "User token"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:263 app-gtk/src/PreferencesDialog.cpp:1136
-msgid "Your ListenBrainz user token"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:264 app-gtk/src/PreferencesDialog.cpp:1137
-msgid "Connect"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:269 app-gtk/src/PreferencesDialog.cpp:1142
-msgid "Server"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:271 app-gtk/src/PreferencesDialog.cpp:1144
-msgid ""
-"The public service by default. A ListenBrainz you run yourself, or Maloja, takes the same requests at its own address."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:298 app-gtk/src/PreferencesDialog.cpp:1172
-msgid ""
-"The system password store is not available, so a ListenBrainz token cannot be kept."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:302 app-gtk/src/PreferencesDialog.cpp:1176
-msgid "Checking the token with ListenBrainz..."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:306 app-gtk/src/PreferencesDialog.cpp:1180
-msgid ""
-"Not connected. Paste the user token from your ListenBrainz settings page and press Connect."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:354 app-gtk/src/PreferencesDialog.cpp:1401
-msgid "Remote"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:356 app-gtk/src/PreferencesDialog.cpp:1403
-msgid "Allow remote control over HTTP"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:358 app-gtk/src/PreferencesDialog.cpp:1405
-msgid "This computer only"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:359 app-gtk/src/PreferencesDialog.cpp:1406
-msgid "Any computer on the network"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:361 app-gtk/src/PreferencesDialog.cpp:1408
-msgid "Listen on"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:362 app-gtk/src/PreferencesDialog.cpp:1409
-msgid "Port"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:363 app-gtk/src/PreferencesDialog.cpp:1410
-msgid "Allow changes, not just reading"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:364 app-gtk/src/PreferencesDialog.cpp:1411
-msgid "Let programs on this computer connect without the token"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:366 app-gtk/src/PreferencesDialog.cpp:1413
-msgid ""
-"For a script or a command line driving your own player. Any program on this computer can then control it, including a web page that was told to try. Other computers still need the token."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:370 app-gtk/src/PreferencesDialog.cpp:1421
-msgid "Copy"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:371 app-winui/src/PreferencesServices.cpp:460 app-gtk/src/PreferencesDialog.cpp:1422 app-gtk/src/PreferencesDialog.cpp:1484
-msgid "Regenerate"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:379 app-gtk/src/PreferencesDialog.cpp:1418
-msgid "Access token"
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:402 app-gtk/src/PreferencesDialog.cpp:1439
+#: app-gpui/bridge/Bridge.cpp:1520
 msgid "This build has no remote-control server."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:404 app-gtk/src/PreferencesDialog.cpp:1441
+#: app-gpui/bridge/Bridge.cpp:1522
 msgid ""
 "The system password store is not available, so an access token cannot be kept safely."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:412 app-gtk/src/PreferencesDialog.cpp:1447
+#: app-gpui/bridge/Bridge.cpp:1528
 msgid "Off. Nothing is listening."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:418 app-gtk/src/PreferencesDialog.cpp:1453
+#: app-gpui/bridge/Bridge.cpp:1534
 msgid "Listening on %s -- open %s/docs in a browser to try it."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:421 app-gtk/src/PreferencesDialog.cpp:1456
+#: app-gpui/bridge/Bridge.cpp:1537
 msgid "Programs on this computer are connecting without the token."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:425 app-gtk/src/PreferencesDialog.cpp:1460
+#: app-gpui/bridge/Bridge.cpp:1541
 msgid ""
 "Reachable from other machines. The connection is not encrypted and the access token is sent with every request, so use this on a network you trust."
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:454 app-gtk/src/PreferencesDialog.cpp:1479
+#: app-gpui/src/commands.rs:63
+msgid "&Keyboard Shortcuts"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:84 app-gpui/src/dialogs.rs:89
+msgid "Recent"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:118
+msgid "Address of a stream or file:"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:119
+msgid "Address"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:140 app-gpui/src/main_window.rs:729 app-gpui/src/main_window.rs:764 app-gpui/src/main_window.rs:805 app-gpui/src/main_window.rs:1233 app-gpui/src/preferences.rs:860 app-gpui/src/tag_editor.rs:372
+msgid "Cancel"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:146
+msgid "Open"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:199
+msgid "Website"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:200
+msgid "Report an Issue"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:202
+msgid "Ported from Cog"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:258 app-gpui/src/preferences.rs:841
+msgid "Copy"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:282
+msgid "About"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:283
+msgid "Credits"
+msgstr ""
+
+#: app-gpui/src/dialogs.rs:327 app-gpui/src/main_window.rs:1034
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:152 app-gpui/src/main_window.rs:1136
+msgid "Filter"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:711
+msgid "Open URL"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:725
+msgid "Rename Playlist"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:726 app-gpui/src/tag_editor.rs:79 app-gpui/src/tag_editor.rs:224
+msgid "Name"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:728
+msgid "Rename"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:754
+msgid "Delete “%s”?"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:755
+msgid ""
+"The playlist and its %zu track will be removed. The files stay where they are."
+msgid_plural ""
+"The playlist and its %zu tracks will be removed. The files stay where they are."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app-gpui/src/main_window.rs:762
+msgid "Delete"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:788
+msgid "Move %zu file to the trash?"
+msgid_plural "Move %zu files to the trash?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app-gpui/src/main_window.rs:797
+msgid ""
+"The files are removed from the playlist and moved to the trash, where they can be restored."
+msgstr ""
+
+#: app-gpui/src/main_window.rs:798
+msgid "Do not ask again"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:803
+msgid "Move to Trash"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:839 app-gpui/src/tag_editor.rs:352
+msgid "Edit Tags"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:876
+msgid ""
+"Rebuild their rows in the playlists to match? Rows for the old chapters are replaced with rows for the new ones."
+msgstr ""
+
+#: app-gpui/src/main_window.rs:877
+msgid "Do this every time"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:882
+msgid "Rebuild Rows"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:883
+msgid "Keep Rows"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:1021
+msgid "About XPCog"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:1094 app-gpui/src/mini_player.rs:227
+msgid "Playback"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:1226
+msgid "Reading files"
+msgstr ""
+
+#: app-gpui/src/main_window.rs:1286
+msgid "Close the side pane"
+msgstr ""
+
+#: app-gpui/src/playlist_table.rs:388
+msgid "Status"
+msgstr ""
+
+#: app-gpui/src/playlist_table.rs:483
+msgid "%zu track"
+msgid_plural "%zu tracks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app-gpui/src/playlist_table.rs:573
+msgid "Could not be opened"
+msgstr ""
+
+#: app-gpui/src/playlist_table.rs:575
+msgid "Playing"
+msgstr ""
+
+#: app-gpui/src/playlist_table.rs:577
+msgid "Stop after this track"
+msgstr ""
+
+#: app-gpui/src/playlist_table.rs:579
+msgid "Queued"
+msgstr ""
+
+#: app-gpui/src/playlist_table.rs:636
+msgid "Drop music here, or open some from the File menu"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:112 app-gpui/src/preferences.rs:779 app-gpui/src/preferences.rs:780
+msgid "User token"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:321
+msgid "Folder..."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:323
+msgid "Archive..."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:323
+msgid "Choose..."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:381
+msgid "Language"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:393 app-gpui/src/preferences.rs:400
+msgid "Look up lyrics on LRCLIB when the file has none"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:394
+msgid ""
+"The artist, title, album and length of the track you are looking at are sent to LRCLIB, a free lyrics service with no accounts. Each answer is kept in the library, so a track is asked about once."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:395
+msgid "About LRCLIB"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:396 app-gpui/src/preferences.rs:820
+msgid "API address"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:402
+msgid ""
+"This build was configured without HTTP support, so it cannot reach LRCLIB."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:408
+msgid "Ask every time"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:409
+msgid "Rebuild the rows"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:410
+msgid "Keep the rows"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:413
+msgid "After a save changes a file's chapters"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:424
+msgid "General"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:428
+msgid "Restart XPCog to apply."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:430
+msgid "Streaming buffer (bytes)"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:437
+msgid ""
+"How much of an internet radio stream is read ahead. Raise it for a slow or distant station."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:442 app-gpui/src/panes/lyrics.rs:133
+msgid "Follow timed lyrics line by line"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:443
+msgid ""
+"Off, timed lyrics are shown as plain text, and a file's own lyrics tag is preferred over a .lrc file beside it."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:448
+msgid "Tag editor"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:450
+msgid ""
+"Rebuilding replaces the file's rows in every playlist with the chapters it has now. The question's own check writes this choice too."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:457
+msgid "Stop after every track"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:459
+msgid "Follow the playing track in the playlist"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:460
+msgid "Move the selection to each track as it starts."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:463
+msgid "Keep playing while looking for the next playable track"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:464
+msgid ""
+"When Next or Previous lands on a track that will not open, carry on playing the current one until a playable track is found."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:467
+msgid "Resume playback on startup"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:468
+msgid ""
+"Continue the last track from where it stopped. The track is selected either way."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:470
+msgid "Read cue sheets when adding folders"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:471
+msgid "Read playlists when adding folders"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:473
+msgid "Ignore AppleDouble files"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:474
+msgid ""
+"The \"._\" files macOS leaves beside the audio. They keep the track's extension but hold no audio."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:482
+msgid "Close to tray"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:484
+msgid ""
+"Closing the window leaves XPCog running in the notification area instead of quitting."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:486
+msgid "This session has no notification area to keep XPCog in."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:516
+msgid "Appearance"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:519
+msgid "Keep the mini player on top"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:521
+msgid "Take the colours from the album art"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:522
+msgid ""
+"The accent and a tint for the window, from the playing track's cover. A track without one gets the ordinary colours."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:525
+msgid "Show the waveform in the seek bar"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:526
+msgid ""
+"The track's shape behind the playhead, analysed the first time it plays and kept for every play after."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:529
+msgid "Rectified: stand the waveform on the bottom edge"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:530
+msgid "Instead of mirroring it about the centre line."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:534
+msgid "Logarithmic: draw levels in decibels"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:535
+msgid "So quiet material is a shape rather than a line."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:538
+msgid "Height"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:540
+msgid "Played part follows the system accent colour"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:541
+msgid "Played colour"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:545
+msgid "Unplayed part follows the theme's text colour"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:546
+msgid "Unplayed colour"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:553
+msgid "Notifications"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:555
+msgid "Enable notifications"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:556
+msgid "Show album art"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:557
+msgid ""
+"Shown as each track starts. Focus Assist or Do Not Disturb can hold notifications back."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:566
+msgid "Musical notes (one bar per semitone)"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:567
+msgid "Even frequency spacing"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:570
+msgid "Bands"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:584 app-gpui/src/visualizers.rs:212 app-gpui/src/visualizers.rs:224
+msgid "Mono"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:584 app-gpui/src/visualizers.rs:213 app-gpui/src/visualizers.rs:225
+msgid "Left"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:584 app-gpui/src/visualizers.rs:214 app-gpui/src/visualizers.rs:226
+msgid "Right"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:590
+msgid "Visualizers"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:593 app-gpui/src/visualizers.rs:573
+msgid "Spectrum"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:599 app-gpui/src/visualizers.rs:215
+msgid "Stereo, mirrored"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:600 app-gpui/src/preferences.rs:616 app-gpui/src/visualizers.rs:216 app-gpui/src/visualizers.rs:227
+msgid "Stereo, stacked"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:601 app-gpui/src/preferences.rs:616 app-gpui/src/visualizers.rs:217 app-gpui/src/visualizers.rs:228
+msgid "Stereo, overlaid"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:604
+msgid "Bar colour"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:605
+msgid "Peak colour"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:606 app-gpui/src/visualizers.rs:218
+msgid "Show peak markers"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:607
+msgid "Quietest level shown (dB)"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:608
+msgid ""
+"Bars sit on semitones from C0, so the display lines up with the notes being played."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:612 app-gpui/src/visualizers.rs:574
+msgid "Oscilloscope"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:618
+msgid "Trace colour"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:619
+msgid "Background"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:620
+msgid "Stroke width"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:621
+msgid "Vertical gain"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:622
+msgid "Window (ms)"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:623
+msgid "Frames per second"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:625 app-gpui/src/visualizers.rs:229
+msgid "Hold a steady tone still"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:626
+msgid ""
+"Start each frame at a rising zero crossing, so a tone does not crawl across the display."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:628 app-gpui/src/visualizers.rs:230
+msgid "Fill under the trace"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:630 app-gpui/src/visualizers.rs:231
+msgid "Logarithmic scale"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:631
+msgid ""
+"Levels in decibels rather than linear, so quiet material is a shape rather than a line."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:640
+msgid "Output device"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:648
+msgid "Play exclusively"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:649
+msgid ""
+"Use the file's own rate and format instead of the system mixer's. Other applications cannot play while this is active. Falls back to sharing if the device is unavailable."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:651
+msgid "Volume scaling"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:652
+msgid "Resampler quality"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:654
+msgid "Decode HDCD"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:655
+msgid ""
+"Applies to 16-bit 44.1 kHz stereo only. Files without HDCD codes are unaffected."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:658
+msgid "Halve DSD volume"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:659
+msgid ""
+"DSD is converted with a filter whose gain puts half modulation — as loud as most SACDs go — at full scale. Turn on if a loud SACD rip clips."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:662
+msgid "Upmix stereo to surround"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:663
+msgid "Uses FreeSurround. Takes effect when the device is next opened."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:665
+msgid "Fade on seek and stop"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:667
+msgid "Release the device while paused"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:668
+msgid ""
+"Let other applications use the device while playback is paused. Turn off to keep an exclusive device reserved."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:670
+msgid ""
+"Volume scaling and resampler quality apply from the next track. Changing the device moves playback across with a brief gap."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:681
+msgid "Engine"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:685 app-gpui/src/panes/speed.rs:139
+msgid "Pitch"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:685 app-gpui/src/panes/speed.rs:140
+msgid "Tempo"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:685 app-gpui/src/panes/speed.rs:144
+msgid "Lock pitch and tempo together"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:691
+msgid "Transients"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:692
+msgid "Detector"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:693
+msgid "Phase"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:707
+msgid "Window"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:722
+msgid "Smoothing"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:726
+msgid "Formant"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:727
+msgid "Pitch mode"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:731
+msgid ""
+"Varispeed resamples, as a record player would: one tempo slider, and the pitch follows it."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:740
+msgid "Synthesiser"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:743
+msgid "SoundFont"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:744
+msgid "XG SoundFont"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:747
+msgid "SC-55 ROMs"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:750
+msgid "Sample rate (Hz)"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:751
+msgid "Default play time (s)"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:752
+msgid "Default fade time (s)"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:753
+msgid "Default loop count"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:756
+msgid ""
+"SpessaSynth needs a bank: any .sf2, .sf3 or .dls. Files that carry their own bank use that instead."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:757
+msgid ""
+"Files that announce XG play on the XG SoundFont when it is filled out, and on the SoundFont above when it is not; with neither set, on the XG bank XPCog ships."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:760
+msgid ""
+"The SC-55 needs its five ROM files, which are not supplied. Choose the folder or the archive they came in; they are recognised by content, so nothing needs renaming. Without them, MIDI plays on the OPL3. It also ignores the sample rate and always renders at its own."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:762
+msgid "These apply to every synthesised format, not only MIDI."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:771
+msgid "Scrobble to ListenBrainz"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:782
+msgid "Your ListenBrainz user token"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:788 app-gpui/src/preferences.rs:805
+msgid "Connect"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:788 app-gpui/src/preferences.rs:795
+msgid "Disconnect"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:815
+msgid ""
+"Plays are sent once you have heard half a track, or four minutes of it, whichever comes first. Tracks under 30 seconds are never scrobbled."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:819
+msgid "Server"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:821
+msgid ""
+"The public service by default. A ListenBrainz you run yourself, or Maloja, takes the same requests at its own address."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:832
+msgid "Access token"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:848 app-gpui/src/preferences.rs:858
+msgid "Regenerate"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:855
 msgid "Regenerate Access Token"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:457 app-gtk/src/PreferencesDialog.cpp:1480
+#: app-gpui/src/preferences.rs:856
 msgid ""
 "Every device using the current token will stop working until it is given the new one.\n"
 "\n"
 "Generate a new token?"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:477 app-gtk/src/PreferencesDialog.cpp:1512
+#: app-gpui/src/preferences.rs:874
+msgid "This computer only"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:875
+msgid "Any computer on the network"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:877
+msgid "Remote"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:879
+msgid "Allow remote control over HTTP"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:880
+msgid "Listen on"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:881
+msgid "Port"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:882
+msgid "Allow changes, not just reading"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:884
+msgid "Let programs on this computer connect without the token"
+msgstr ""
+
+#: app-gpui/src/preferences.rs:887
+msgid ""
+"For a script or a command line driving your own player. Any program on this computer can then control it, including a web page that was told to try. Other computers still need the token."
+msgstr ""
+
+#: app-gpui/src/preferences.rs:910
 msgid "Advanced"
 msgstr ""
 
-#: app-winui/src/PreferencesServices.cpp:548 app-gtk/src/PreferencesDialog.cpp:1558
-msgid "Maintained automatically, and not meant to be edited."
-msgstr ""
-
-#: app-winui/src/PreferencesServices.cpp:551 app-gtk/src/PreferencesDialog.cpp:1562
-msgid ""
-"The greyed rows are what XPCog remembers about the last session, not settings."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:27 app-gtk/src/PreferencesDialog.cpp:664
-msgid "System default"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:31 app-gtk/src/PreferencesDialog.cpp:668
-msgid "%s (current default)"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:45 app-gtk/src/PreferencesDialog.cpp:681
-msgid "%s (not connected)"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:49 app-gtk/src/PreferencesDialog.cpp:685
-msgid "Output device"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:57 app-gtk/src/PreferencesDialog.cpp:693
-msgid "Play exclusively"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:58 app-gtk/src/PreferencesDialog.cpp:694
-msgid ""
-"Use the file's own rate and format instead of the system mixer's. Other applications cannot play while this is active. Falls back to sharing if the device is unavailable."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:61 app-gtk/src/PreferencesDialog.cpp:697
-msgid "Volume scaling"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:62 app-gtk/src/PreferencesDialog.cpp:698
-msgid "Resampler quality"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:63 app-gtk/src/PreferencesDialog.cpp:699
-msgid "Decode HDCD"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:64 app-gtk/src/PreferencesDialog.cpp:700
-msgid ""
-"Applies to 16-bit 44.1 kHz stereo only. Files without HDCD codes are unaffected."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:66 app-gtk/src/PreferencesDialog.cpp:702
-msgid "Halve DSD volume"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:67 app-gtk/src/PreferencesDialog.cpp:703
-msgid ""
-"DSD is converted with a filter whose gain puts half modulation — as loud as most SACDs go — at full scale. Turn on if a loud SACD rip clips."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:70 app-gtk/src/PreferencesDialog.cpp:706
-msgid "Upmix stereo to surround"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:71 app-gtk/src/PreferencesDialog.cpp:707
-msgid "Uses FreeSurround. Takes effect when the device is next opened."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:72 app-gtk/src/PreferencesDialog.cpp:708
-msgid "Fade on seek and stop"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:73 app-gtk/src/PreferencesDialog.cpp:709
-msgid "Release the device while paused"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:74 app-gtk/src/PreferencesDialog.cpp:710
-msgid ""
-"Let other applications use the device while playback is paused. Turn off to keep an exclusive device reserved."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:76 app-gtk/src/PreferencesDialog.cpp:712
-msgid ""
-"Volume scaling and resampler quality apply from the next track. Changing the device moves playback across with a brief gap."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:143 app-gtk/src/PreferencesDialog.cpp:781
-msgid "Engine"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:209 app-gtk/src/PreferencesDialog.cpp:840
-msgid ""
-"Moving either slider moves both, which is what a record player's speed control does."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:227 app-gtk/src/PreferencesDialog.cpp:857
-msgid "Transients"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:228 app-gtk/src/PreferencesDialog.cpp:858
-msgid "Detector"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:229 app-gtk/src/PreferencesDialog.cpp:859
-msgid "Phase"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:231 app-gtk/src/PreferencesDialog.cpp:860
-msgid "Window"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:240 app-gtk/src/PreferencesDialog.cpp:869
-msgid "Smoothing"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:241 app-gtk/src/PreferencesDialog.cpp:870
-msgid "Formant"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:242 app-gtk/src/PreferencesDialog.cpp:871
-msgid "Pitch mode"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:244 app-gtk/src/PreferencesDialog.cpp:873
-msgid ""
-"Varispeed resamples, as a record player would: one tempo slider, and the pitch follows it."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:267 app-gtk/src/PreferencesDialog.cpp:1326
-msgid "Synthesiser"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:268 app-gtk/src/PreferencesDialog.cpp:1327
-msgid "SoundFont"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:270 app-gtk/src/PreferencesDialog.cpp:1329
-msgid "XG SoundFont"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:272 app-gtk/src/PreferencesDialog.cpp:1331
-msgid "SC-55 ROMs"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:273 app-gtk/src/PreferencesDialog.cpp:1332
-msgid "Sample rate (Hz)"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:274 app-gtk/src/PreferencesDialog.cpp:1333
-msgid "Default play time (s)"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:275 app-gtk/src/PreferencesDialog.cpp:1334
-msgid "Default fade time (s)"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:276 app-gtk/src/PreferencesDialog.cpp:1335
-msgid "Default loop count"
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:277 app-gtk/src/PreferencesDialog.cpp:1336
-msgid ""
-"SpessaSynth needs a bank: any .sf2, .sf3 or .dls. Files that carry their own bank use that instead."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:279 app-gtk/src/PreferencesDialog.cpp:1338
-msgid ""
-"Files that announce XG play on the XG SoundFont when it is filled out, and on the SoundFont above when it is not; with neither set, on the XG bank XPCog ships."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:282 app-gtk/src/PreferencesDialog.cpp:1341
-msgid ""
-"The SC-55 needs its five ROM files, which are not supplied. Choose the folder or the archive they came in; they are recognised by content, so nothing needs renaming. Without them, MIDI plays on the OPL3. It also ignores the sample rate and always renders at its own."
-msgstr ""
-
-#: app-winui/src/PreferencesSound.cpp:287 app-gtk/src/PreferencesDialog.cpp:1346
-msgid "These apply to every synthesised format, not only MIDI."
-msgstr ""
-
-#: app-winui/src/PreferencesWindow.cpp:312 app-gtk/src/PreferencesDialog.cpp:226
-msgid "Folder..."
-msgstr ""
-
-#: app-winui/src/PreferencesWindow.cpp:326 app-gtk/src/PreferencesDialog.cpp:252
-msgid "Archive..."
-msgstr ""
-
-#: app-winui/src/PreferencesWindow.cpp:326 app-gtk/src/PreferencesDialog.cpp:252
-msgid "Choose..."
-msgstr ""
-
-#: app-winui/src/PreferencesWindow.cpp:440 app-gtk/src/PreferencesDialog.cpp:442
-msgid "Search"
-msgstr ""
-
-#: app-winui/src/PreferencesWindow.cpp:478 app-gtk/src/PreferencesDialog.cpp:500
+#: app-gpui/src/preferences.rs:935
 msgid "Sound"
 msgstr ""
 
-#: app-winui/src/PreferencesWindow.cpp:482 app-gtk/src/PreferencesDialog.cpp:504
+#: app-gpui/src/preferences.rs:939
 msgid "Services"
 msgstr ""
 
-#: app-winui/src/Sc55View.cpp:124 app-gtk/src/Sc55View.cpp:99
+#: app-gpui/src/preferences.rs:962
+msgid "Preferences"
+msgstr ""
+
+#: app-gpui/src/sc55.rs:110
 msgid "Waiting for the panel…"
 msgstr ""
 
-#: app-winui/src/Sc55View.cpp:125 app-gtk/src/Sc55View.cpp:100
+#: app-gpui/src/sc55.rs:112
 msgid ""
 "Nothing is playing on the SC-55.\n"
 "\n"
 "Choose it under Preferences → MIDI; the OPL3 synthesisers have no display."
 msgstr ""
 
-#: app-winui/src/SeekBar.cpp:85 app-gtk/src/SeekBar.cpp:87
+#: app-gpui/src/sc55.rs:130
+msgid "SC-55 front panel"
+msgstr ""
+
+#: app-gpui/src/seek_bar.rs:424
 msgid "Position"
 msgstr ""
 
-#: app-gtk/src/Dialogs.cpp:28
-msgid "OK"
+#: app-gpui/src/signal_inspector.rs:88
+msgid "Passing the samples through"
 msgstr ""
 
-#: app-gtk/src/Dialogs.cpp:54
-msgid "Invalid URL"
+#: app-gpui/src/signal_inspector.rs:89
+msgid "Changing the samples"
 msgstr ""
 
-#: app-gtk/src/Dialogs.cpp:55
-msgid ""
-"“%s” is not an address XPCog can open. It needs a scheme, such as https:// or file://."
+#: app-gpui/src/signal_inspector.rs:90
+msgid "Not in use"
 msgstr ""
 
-#: app-gtk/src/Dialogs.cpp:92
-msgid "Address of a stream or file:"
+#: app-gpui/src/signal_inspector.rs:123
+msgid "Signal Inspector"
 msgstr ""
 
-#: app-gtk/src/Dialogs.cpp:100
-msgid "Recent"
+#: app-gpui/src/signal_inspector.rs:146
+msgid "Signal path"
 msgstr ""
 
-#: app-gtk/src/Dialogs.cpp:214
-msgid "Save Playlist"
+#: app-gpui/src/tag_editor.rs:84 app-gpui/src/tag_editor.rs:227
+msgid "Values, separated by commas"
 msgstr ""
 
-#: app-gtk/src/Dialogs.cpp:290 app-gtk/src/Menus.cpp:164
-msgid "&Keyboard Shortcuts"
+#: app-gpui/src/tag_editor.rs:119
+msgid "Chapter title"
 msgstr ""
 
-#: app-gtk/src/Dialogs.cpp:327
-msgid "Data: %s"
-msgstr ""
-
-#: app-gtk/src/Dialogs.cpp:328
-msgid "Used for: %s"
-msgstr ""
-
-#: app-gtk/src/Dialogs.cpp:329
-msgid "Credit: %s"
-msgstr ""
-
-#: app-gtk/src/Dialogs.cpp:330
-msgid "Library: %s"
-msgstr ""
-
-#: app-gtk/src/Dialogs.cpp:331
-msgid "Feature: %s"
-msgstr ""
-
-#: app-gtk/src/Dialogs.cpp:332
-msgid "Licence: %s"
-msgstr ""
-
-#: app-gtk/src/Dialogs.cpp:390
-msgid "Ported from Cog"
-msgstr ""
-
-#: app-gtk/src/MainWindow.cpp:845
-msgid "Open Files"
-msgstr ""
-
-#: app-gtk/src/MainWindow.cpp:883
-msgid "Open Folder"
-msgstr ""
-
-#: app-gtk/src/MainWindow.cpp:1182
-msgid "Move to Trash"
-msgstr ""
-
-#: app-gtk/src/Menus.cpp:138
-msgid "&Repeat"
-msgstr ""
-
-#: app-gtk/src/Menus.cpp:140
-msgid "&Shuffle"
-msgstr ""
-
-#: app-gtk/src/Menus.cpp:156
-msgid "&Panels"
-msgstr ""
-
-#: app-gtk/src/PreferencesDialog.cpp:411 app-gtk/src/PreferencesDialog.cpp:456
-msgid "Preferences"
-msgstr ""
-
-#: app-gtk/src/PreferencesDialog.cpp:437
-msgid "No Results Found"
-msgstr ""
-
-#: app-gtk/src/TagEditorDialog.cpp:472
+#: app-gpui/src/tag_editor.rs:155
 msgid "Choose a cover image"
 msgstr ""
 
-#: app-gtk/ui/mini.blp:31
-msgid "Full window"
+#: app-gpui/src/tag_editor.rs:234 app-gpui/src/tag_editor.rs:235
+msgid "Remove this tag"
 msgstr ""
 
-#: app-gtk/ui/window.blp:27
-msgid "Add music"
+#: app-gpui/src/tag_editor.rs:248
+msgid "Other tags"
 msgstr ""
 
-#: app-gtk/ui/window.blp:45
-msgid "Play/Pause"
+#: app-gpui/src/tag_editor.rs:249
+msgid "Add another tag"
 msgstr ""
 
-#: app-gtk/ui/window.blp:67
-msgid "Main Menu"
+#: app-gpui/src/tag_editor.rs:262
+msgid "Cover"
 msgstr ""
 
-#: app-gtk/ui/window.blp:153
+#: app-gpui/src/tag_editor.rs:271
+msgid "Remove"
+msgstr ""
+
+#: app-gpui/src/tag_editor.rs:279
+msgid "Keep"
+msgstr ""
+
+#: app-gpui/src/tag_editor.rs:286
+msgid "Replace..."
+msgstr ""
+
+#: app-gpui/src/tag_editor.rs:313
+msgid "Start of chapter %s"
+msgstr ""
+
+#: app-gpui/src/tag_editor.rs:318
+msgid "Title of chapter %s"
+msgstr ""
+
+#: app-gpui/src/tag_editor.rs:325 app-gpui/src/tag_editor.rs:326
+msgid "Remove this chapter"
+msgstr ""
+
+#: app-gpui/src/tag_editor.rs:337
+msgid "Chapters"
+msgstr ""
+
+#: app-gpui/src/tag_editor.rs:338
+msgid "Add Chapter"
+msgstr ""
+
+#: app-gpui/src/tag_editor.rs:346
+msgid ""
+"Each chapter ends where the next one starts, and the last where the file ends."
+msgstr ""
+
+#: app-gpui/src/tag_editor.rs:378
+msgid "Save"
+msgstr ""
+
+#: app-gpui/src/visualizers.rs:204 app-gpui/src/panes/speed.rs:174
+msgid "Preferences…"
+msgstr ""
+
+#: app-gpui/src/visualizers.rs:566
+msgid "Left level"
+msgstr ""
+
+#: app-gpui/src/visualizers.rs:567
+msgid "Right level"
+msgstr ""
+
+#: app-gpui/src/visualizers.rs:569
+msgid "Level meter"
+msgstr ""
+
+#: app-gpui/src/visualizers.rs:575
+msgid "Envelope"
+msgstr ""
+
+#: app-gpui/src/visualizers.rs:598
+msgid "%s. Options are in the context menu."
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:58
+msgid "Custom"
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:134
+msgid "Enable"
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:136
+msgid ""
+"Bypasses the equaliser without disturbing the curve, which is what comparing one against the original needs. A flat equaliser is skipped either way, so this costs nothing until a band is moved."
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:152
+msgid "Preset: %s"
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:153
+msgid ""
+"Presets store ten points; the 31 bands are interpolated from them. Moving any slider afterwards leaves the curve alone and changes this to Custom."
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:178
+msgid "Follow the track's genre"
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:180
+msgid ""
+"Chooses the preset whose name matches each track's genre tag as it starts. A track with no genre, or one nothing matches, gets Flat -- so this rewrites the equaliser at every track boundary rather than only when it has something to say."
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:208
+msgid "Preamp, decibels"
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:210
+msgid "%s Hz, decibels"
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:224
+msgid "Flat"
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:225
+msgid ""
+"Selects the Flat preset: every band and the preamp back to 0 dB, which makes the equaliser bit-transparent again."
+msgstr ""
+
+#: app-gpui/src/panes/equalizer.rs:233
+msgid ""
+"31 bands, ±20 dB. Changes apply to the track already playing. A boost can clip; the preamp is the headroom for it."
+msgstr ""
+
+#: app-gpui/src/panes/file_tree.rs:294 app-gpui/src/panes/file_tree.rs:347 app-gpui/src/panes/file_tree.rs:364
+msgid "Choose the folder to browse"
+msgstr ""
+
+#: app-gpui/src/panes/file_tree.rs:372
+msgid "Files"
+msgstr ""
+
+#: app-gpui/src/panes/info.rs:75
+msgid "Artwork"
+msgstr ""
+
+#: app-gpui/src/panes/info.rs:107
 msgid "Info"
+msgstr ""
+
+#: app-gpui/src/panes/info.rs:121
+msgid "View Artwork"
+msgstr ""
+
+#: app-gpui/src/panes/lyrics.rs:131
+msgid "Timed"
+msgstr ""
+
+#: app-gpui/src/panes/speed.rs:131
+msgid "Speed"
+msgstr ""
+
+#: app-gpui/src/panes/speed.rs:158
+msgid "No engine is chosen, so these do nothing yet."
+msgstr ""
+
+#: app-gpui/src/panes/speed.rs:164
+msgid "Reset to 1.00×"
+msgstr ""
+
+#: app-gpui/src/panes/tools.rs:60
+msgid "Close %s"
 msgstr ""
 

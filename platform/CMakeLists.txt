@@ -98,15 +98,15 @@ elseif(UNIX)
     # and should say so at configure time rather than produce a player with no
     # remote control and no explanation.
     #
-    # GDBus rather than libdbus-1 for one decisive reason: a GTK application's
-    # main loop *is* a GMainLoop on the default main context, so an object
-    # registered from the GUI thread has its method calls delivered on the GUI
-    # thread. That is the guarantee QtDBus was quietly providing, and libdbus-1
-    # would mean rebuilding it with a pump thread and a marshalling hop.
+    # GDBus rather than libdbus-1 for one decisive reason: an object registered
+    # from the interface thread has its method calls delivered on whichever
+    # thread iterates the default main context. Under GTK that was the
+    # toolkit's own loop; under GPUI the player's bridge iterates it from a
+    # timer on the interface thread (app-gpui/bridge), which keeps the same
+    # guarantee. libdbus-1 would mean a pump thread and a marshalling hop.
     #
     # From the system via pkg-config rather than as a vcpkg dependency of ours:
-    # GLib is already present, both on any desktop and in vcpkg_installed, since
-    # the toolkit's own port depends on GTK.
+    # GLib is present on any desktop this runs on.
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(XPCOG_GIO REQUIRED IMPORTED_TARGET gio-2.0 glib-2.0 gobject-2.0)
     target_link_libraries(xpcog-platform PRIVATE PkgConfig::XPCOG_GIO)

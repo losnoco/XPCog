@@ -34,8 +34,15 @@ license=('GPL-3.0-or-later')
 # libogg, libflac, libvorbis and zlib are absent on purpose: those four are never
 # substituted, vcpkg builds them static, and they end up inside the executable
 # rather than beside it.
+#
+# The first line is the interface's. GPUI links libxcb, libxkbcommon and
+# FreeType, and opens Vulkan and Wayland at run time rather than linking them,
+# so those two are here by name and not because a linker asked: without a
+# Vulkan loader the window does not open at all. GLib and libsecret are what
+# platform/ speaks D-Bus and the password store with.
 depends=(
-  'gtk4' 'libadwaita' 'libsecret' 'glib2' 'gcc-libs'
+  'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'freetype2' 'vulkan-icd-loader' 'wayland'
+  'libsecret' 'glib2' 'gcc-libs'
   'ffmpeg' 'taglib' 'sqlite' 'libopenmpt' 'libgme' 'libarchive'
   'curl' 'opusfile' 'wavpack' 'libsoxr' 'rubberband' 'libmpcdec'
   'libsidplayfp' 'hicolor-icon-theme'
@@ -44,10 +51,11 @@ depends=(
 # and never linked. Here for the determinism reason above rather than to save the
 # download: XPCogSystemDeps decides per library whether the system has one good
 # enough, so on a machine without them vcpkg quietly builds its own instead.
-# blueprint-compiler turns the GTK frontend's interface files into GtkBuilder
-# XML at build time; nothing reads it at run time.
+# rust is the interface's compiler: app-gpui/ is a Rust crate that CMake builds
+# through cargo, with --locked against the Cargo.lock in the tarball. Its crates
+# are fetched during build(), as vcpkg's sources are.
 makedepends=('cmake' 'ninja' 'git' 'pkgconf' 'zip' 'unzip' 'curl' 'tar'
-             'nlohmann-json' 'cpp-httplib' 'blueprint-compiler')
+             'nlohmann-json' 'cpp-httplib' 'rust')
 
 # The vcpkg commit is pinned to the manifest's builtin-baseline, and prepare()
 # checks that it still is. Left unpinned this would resolve ports from whatever

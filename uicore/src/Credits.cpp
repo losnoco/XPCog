@@ -28,25 +28,9 @@ constexpr std::array kPlayer = {
     Component{"SLEEF", "BSL-1.0", XPCOG_TRANSLATE("vector maths, under Rubber Band")},
 };
 
-// The WinUI player draws its icons with the system's own Segoe Fluent Icons
-// font, which ships with Windows and is not redistributed, so it has no row.
-constexpr std::array kWinUI = {
-    Component{"WinUI 3", "MIT", XPCOG_TRANSLATE("user interface")},
-    Component{"Windows App SDK", "MIT", XPCOG_TRANSLATE("windowing, startup and single instance")},
-    Component{"Win2D", "MIT", XPCOG_TRANSLATE("drawing the spectrum, the oscilloscope and the waveform")},
-    Component{"C++/WinRT", "MIT", XPCOG_TRANSLATE("the Windows Runtime from C++")},
-    Component{"dirent", "MIT", XPCOG_TRANSLATE("folder listing for the PSF cores")},
-};
-
-constexpr std::array kGtk = {
-    Component{"GTK", "LGPL-2.1-or-later", XPCOG_TRANSLATE("user interface")},
-    Component{"libadwaita", "LGPL-2.1-or-later", XPCOG_TRANSLATE("user interface")},
-    Component{"GLib", "LGPL-2.1-or-later", XPCOG_TRANSLATE("D-Bus, media keys and notifications")},
-    Component{"libsecret", "LGPL-2.1-or-later", XPCOG_TRANSLATE("the password store")},
-};
-
-// The player written on GPUI. GLib and libsecret are the Linux build's, for
-// the same things they did under GTK: nothing here draws with them.
+// The interface, which is Rust on GPUI Kit. GLib and libsecret are the Linux
+// build's, and nothing draws with them: they are how the session bus and the
+// password store are spoken to.
 constexpr std::array kGpui = {
     Component{"GPUI Kit", "Apache-2.0", XPCOG_TRANSLATE("user interface")},
     Component{"GPUI", "Apache-2.0", XPCOG_TRANSLATE("windowing and drawing")},
@@ -102,6 +86,8 @@ constexpr std::array kCodecs = {
     Component{"tiny-AES-c", "Unlicense", XPCOG_TRANSLATE("AES, under melonDS")},
     Component{"SHA-1 (Steve Reid)", "public domain", XPCOG_TRANSLATE("SHA-1, under melonDS")},
     Component{"SSEQPlayer", "not stated in its sources", XPCOG_TRANSLATE("NCSF (Nintendo DS)")},
+    // The Windows build's only: MSVC has no <dirent.h> of its own.
+    Component{"dirent", "MIT", XPCOG_TRANSLATE("folder listing for the PSF cores")},
 };
 
 // "not stated in its sources" above means exactly that: the vendored copy
@@ -126,8 +112,6 @@ constexpr std::array kData = {
 }  // namespace
 
 std::span<const Component> playerComponents() { return kPlayer; }
-std::span<const Component> winuiComponents() { return kWinUI; }
-std::span<const Component> gtkComponents() { return kGtk; }
 std::span<const Component> gpuiComponents() { return kGpui; }
 std::span<const Component> codecComponents() { return kCodecs; }
 std::span<const Component> dataComponents() { return kData; }

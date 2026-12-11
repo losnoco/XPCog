@@ -20,8 +20,11 @@ file or patches an install rule. That was the point of doing layer 1 first.
 
 The `xpcog` module asks for `--share=network`. `flatpak-builder` builds offline
 by design, and vcpkg fetches each port's sources itself rather than through
-`sources:`. Flathub does not accept that, and it is the only thing standing in
-the way — everything else about this manifest is submittable.
+`sources:`. Flathub does not accept that. Since 6.0.0 cargo does the same for
+the interface's crates, under the same permission; `cargo vendor` or
+`flatpak-cargo-generator` would answer that half, and vcpkg is still the larger
+one. The compiler comes from `org.freedesktop.Sdk.Extension.rust-stable`, which
+has to be installed beside the SDK.
 
 Removing it means removing vcpkg, and the GNOME 50 SDK gets most of the way
 there on its own. It already supplies SQLite, curl, libarchive, Ogg, Vorbis,

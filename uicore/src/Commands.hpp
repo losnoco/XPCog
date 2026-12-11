@@ -28,10 +28,11 @@
 // whole command surface of the application, and re-deriving it during a toolkit
 // port would only introduce differences nobody asked for.
 //
-// Since 3.0.0 neither player is wx: the WinUI one builds its menu bar from this
-// table (app-winui/src/CommandMenus.cpp) and the GTK one its GMenus
-// (app-gtk/src/Menus.cpp), each running a command through its own switch. What
-// is said above about wx is how the table got its shape. The ids keep wx's
+// Since 3.0.0 no player is wx. The WinUI and GTK ones each built their menus
+// from this table, and since 6.0.0 the one player does: the bridge hands the
+// table to the Rust crate (app-gpui/src/commands.rs), which builds the menu bar, the
+// context menus and the key bindings from it. What is said above about wx is
+// how the table got its shape. The ids keep wx's
 // numbers, which nothing depends on any more and which there is no reason to
 // change.
 

@@ -22,8 +22,8 @@
   <description>
     <p>
       XPCog is an audio player for Windows and Linux, ported from Cog, the
-      macOS player by Vincent Spader and Christopher Snowhill. On Linux it is
-      a GNOME application, written for GTK 4 and libadwaita.
+      macOS player by Vincent Spader and Christopher Snowhill. Its interface is
+      the same on both, and can take its colours from the album art.
     </p>
     <p>
       Alongside the formats every player handles, it decodes the ones that need

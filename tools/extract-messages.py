@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerates uicore/locale/xpcog.pot from the marked strings in uicore/ and both frontends.
+"""Regenerates uicore/locale/xpcog.pot from the marked strings in uicore/ and the player.
 
 What xgettext would do, and it is here for the reason cmake/CompileCatalog.cmake
 exists rather than a call to msgfmt: gettext is not a tool this project needs
@@ -13,9 +13,9 @@ much smaller imposition than asking for a gettext they do not.
 
 It reads `tr()`, `trn()`, `trf()` and `XPCOG_TRANSLATE()` from
 uicore/src/Translations.hpp -- also as `app::tr()` and the rest, the spelling
-the WinUI player uses -- and `_()` in the GTK player's Blueprint files, and
-nothing else. Adjacent string literals are joined, so a message wrapped across
-four lines comes out as one.
+the player's bridge uses -- and the Rust functions of the same names in
+app-gpui/src/tr.rs, with `trnf()` beside them, and nothing else. Adjacent string
+literals are joined, so a C++ message wrapped across four lines comes out as one.
 
 Escapes are decoded and the .pot carries raw UTF-8, which is what every other .po
 in the world does and what the catalogue compiler wants: it copies the msgid into
@@ -39,18 +39,26 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Every root, and all of them are needed. uicore/src holds the command tables,
-# the playback controller's messages and the undo labels; app-winui/src and
-# app-gtk/src hold the windows, app-gtk/ui the GTK interface files. A run that
-# forgot one would read as a mass deletion in the template and look like a
-# legitimate diff.
-SRC = [os.path.join(ROOT, 'uicore', 'src'), os.path.join(ROOT, 'app-winui', 'src'),
-       os.path.join(ROOT, 'app-gtk', 'src'), os.path.join(ROOT, 'app-gtk', 'ui')]
+# the playback controller's messages and the undo labels; app-gpui/src holds
+# the windows, in Rust, and app-gpui/bridge the few strings the bridge words
+# itself. A run that forgot one would read as a mass deletion in the template
+# and look like a legitimate diff. Each is walked to the bottom: the panes and
+# the theme are in directories of their own.
+SRC = [os.path.join(ROOT, 'uicore', 'src'), os.path.join(ROOT, 'app-gpui', 'bridge'),
+       os.path.join(ROOT, 'app-gpui', 'src')]
 
-# The GTK frontend's interface files. Blueprint spells a translatable string
-# `_("...")` exactly as C does, with the same escapes, so the same scanner reads
-# them -- and GtkBuilder looks them up through gettext under the same domain
-# the compiled-in catalogue is written out as, so they belong in one template.
-UI_EXTENSIONS = ('.blp',)
+# Rust spells a string literal as C does for everything these sources use --
+# `\"`, `\\`, `\n` -- so the same scanner reads both. What it would not read is
+# a `\u{...}` escape or a raw string, and it stops with an error on the first
+# rather than writing a wrong msgid; write the character itself instead.
+EXTENSIONS = ('.cpp', '.hpp', '.rs')
+
+# Two files that call the markers without a message being born there: the
+# self-test asks for strings the interface already has, to find them in the
+# accessibility tree, and tr.rs is the markers themselves, whose comments show
+# how they are called.
+SKIPPED = (os.path.join('app-gpui', 'src', 'selftest.rs'),
+           os.path.join('app-gpui', 'src', 'tr.rs'))
 OUT = os.path.join(ROOT, 'uicore', 'locale', 'xpcog.pot')
 
 STRING = re.compile(r'\s*"((?:[^"\\]|\\.)*)"')
@@ -58,10 +66,11 @@ STRING = re.compile(r'\s*"((?:[^"\\]|\\.)*)"')
 # this would also match `foo.tr(` and `ns::tr(`, and a marker that silently
 # harvests a method call is the kind of thing found much later, by a translator
 # asking what a string is. The one qualified spelling that *is* a marker is
-# `app::tr(` -- the WinUI player calls the lookup that way from namespace
-# xpcog::winui -- and it is allowed by name.
+# `app::tr(` -- the bridge calls the lookup that way from namespace
+# xpcog::bridge -- and `crate::tr::tr(`, its Rust counterpart; both are allowed
+# by name.
 KEYWORD = re.compile(
-    r'(?<![A-Za-z0-9_.:])(?:app::)?(_|tr|trn|trf|XPCOG_TRANSLATE)\(')
+    r'(?<![A-Za-z0-9_.:])(?:app::|crate::tr::)?(tr|trn|trnf|trf|XPCOG_TRANSLATE)\(')
 
 # There was once a list here of markers that could carry only ASCII: wx's `_()`
 # turned its literal into a wxString through the current 8-bit locale on
@@ -69,7 +78,7 @@ KEYWORD = re.compile(
 # marker left is UTF-8 in and UTF-8 out.
 
 # Markers whose second literal is a plural form rather than another argument.
-PLURAL_KEYWORDS = ('trn',)
+PLURAL_KEYWORDS = ('trn', 'trnf')
 
 SIMPLE = {'n': '\n', 't': '\t', 'r': '\r', '\\': '\\', '"': '"', "'": "'"}
 
@@ -166,9 +175,8 @@ def scan(path):
     for match in KEYWORD.finditer(text):
         keyword = match.group(1)
         value, i = read_literal(text, match.end())
-        # `_(` also matches a member being initialised -- `settings_(settings)`
-        # -- and `tr(` a call taking a variable; neither has a string literal
-        # after it.
+        # `tr(` also matches a call taking a variable, which has no string
+        # literal after it.
         if not value:
             continue
         line = text.count('\n', 0, match.start()) + 1
@@ -176,7 +184,7 @@ def scan(path):
         plural = None
         if keyword in PLURAL_KEYWORDS and i < len(text) and text[i] == ',':
             plural, i = read_literal(text, i + 1)
-        if keyword == 'trn' and plural is None:
+        if keyword in PLURAL_KEYWORDS and plural is None:
             raise SystemExit('%s:%d: %s needs two literals' % (path, line, keyword))
 
         found.append((line, value, plural))
@@ -250,21 +258,25 @@ def report_drift(wanted):
 def main():
     entries = {}
     order = []
+    paths = []
     for root in SRC:
-        for name in sorted(os.listdir(root)):
-            if not name.endswith(('.cpp', '.hpp') + UI_EXTENSIONS):
-                continue
-            path = os.path.join(root, name)
-            for line, msgid, plural in scan(path):
-                key = (msgid, plural)
-                if key not in entries:
-                    entries[key] = []
-                    order.append(key)
-                # The real relative path, not a hard-coded root. A reference
-                # claiming a uicore file lives under a frontend sends a
-                # translator to a file that is not there.
-                entries[key].append(
-                    '%s:%d' % (os.path.relpath(path, ROOT).replace(os.sep, '/'), line))
+        for directory, subdirectories, names in os.walk(root):
+            subdirectories.sort()
+            paths += [os.path.join(directory, name) for name in sorted(names)
+                      if name.endswith(EXTENSIONS)]
+    for path in paths:
+        if os.path.relpath(path, ROOT) in SKIPPED:
+            continue
+        for line, msgid, plural in scan(path):
+            key = (msgid, plural)
+            if key not in entries:
+                entries[key] = []
+                order.append(key)
+            # The real relative path, not a hard-coded root. A reference
+            # claiming a uicore file lives under a frontend sends a
+            # translator to a file that is not there.
+            entries[key].append(
+                '%s:%d' % (os.path.relpath(path, ROOT).replace(os.sep, '/'), line))
 
     with io.open(OUT, 'w', encoding='utf-8', newline='\n') as out:
         out.write(HEADER)

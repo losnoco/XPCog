@@ -8,13 +8,13 @@ cut.
 
 ## The build
 
-Requires **CMake 3.24+**, **Ninja**, a **C++20** compiler, and
-[**vcpkg**](https://github.com/microsoft/vcpkg) with `VCPKG_ROOT` set. XPCog
-builds on two platforms, and the player is written for each one's own
-toolkit: **WinUI 3 on Windows** (`app-winui/`), from the Windows App SDK's
-NuGet packages, and **GTK 4 and libadwaita on Linux** (`app-gtk/`), from the
-distribution. On Linux the `linux-repo-*` presets also take as much of the rest
-from the distribution as the machine can supply; both are below. macOS is not a
+Requires **CMake 3.24+**, **Ninja**, a **C++20** compiler,
+[**vcpkg**](https://github.com/microsoft/vcpkg) with `VCPKG_ROOT` set, and a
+**Rust** toolchain with `cargo` on `PATH`. XPCog builds on two platforms and
+the player is the same on both: a Rust crate on
+[GPUI Kit](https://crates.io/crates/gpui-kit) (`app-gpui/`), over the C++
+engine. On Linux the `linux-repo-*` presets also take as much of the engine's
+dependencies from the distribution as the machine can supply; both are below. macOS is not a
 target — Cog is the player there — though a headless build of the engine and
 `xpcog-cli` still configures on it.
 
@@ -37,27 +37,31 @@ FFmpeg's and TagLib's — so a freshly built binary starts from Explorer. What
 remains is packaging — an installer on Windows, an install tree and a tarball on Linux, both
 below.
 
-**On Windows the toolkit comes from NuGet**, not vcpkg, which has no port for
-it. `cmake/XPCogWinAppSdk.cmake` fetches the Windows App SDK's packages and
-Win2D at configure time, checks their hashes, and generates their C++/WinRT
-projection with the Windows SDK's own `cppwinrt.exe` — which is why Windows
-configures from a Developer Command Prompt. There is no MSBuild and no XAML
-compiler: the interface is built in code. Beside `XPCog.exe` the build stages
-the runtime's bootstrapper, Win2D's DLL and the window icon. The player is
-unpackaged, so it runs on the **Windows App Runtime** installed on the machine;
-the installer provides it (below), and a developer machine with Visual Studio's
-WinUI workload usually has it already. Without it the player says so and stops.
-A headless configuration (`-D XPCOG_BUILD_APP=OFF`) fetches none of this.
+**The interface is built by cargo, and CMake runs it.**
+[Corrosion](https://github.com/corrosion-rs/corrosion), fetched at a pinned tag
+when the player is configured, imports the crate as a static library and
+generates the [cxx](https://cxx.rs) bridge; a small C++ `main` links it, so
+the vcpkg link line stays CMake's. `app-gpui/Cargo.lock` is committed and the
+build passes `--locked`, so a build never picks crate versions for itself.
+Cargo downloads the crates the first time, which means **the first build needs
+the network** — and takes a while, since GPUI is a large dependency. Any recent
+stable toolchain from [rustup](https://rustup.rs/) will do; the newest floor
+among the crates it builds is Rust 1.92. A headless configuration
+(`-D XPCOG_BUILD_APP=OFF`) needs none of this.
 
-**On Linux the toolkit comes from the distribution**, never from vcpkg, whose
-gtk ports would build the whole GNOME stack from source on a machine that
-already has it. `cmake/XPCogGtk.cmake` finds it through pkg-config, and the
-floor is **GTK 4.22, libadwaita 1.9 and GLib 2.88** — Ubuntu 26.04, Fedora 44,
-Arch, or anything on GNOME 50 or later; Ubuntu 24.04 and Debian 13 are below
-it. The interface is written in [Blueprint](https://gnome.pages.gitlab.gnome.org/blueprint-compiler/),
-so **blueprint-compiler 0.16 or newer** is needed at build time, with the
-Gtk-4.0 and Adw-1 typelibs it checks the files against. See
-[Other prerequisites](#other-prerequisites) for the package names.
+**On Windows** that is all: GPUI draws with Direct3D 11 and there is no
+runtime to install. Configure from a Developer Command Prompt, as before, so
+that both CMake and cargo find MSVC. A Debug tree is built against the release
+C runtime — Rust links no other, and one program cannot hold two — which
+`app-gpui/CMakeLists.txt` arranges and explains.
+
+**On Linux** the crate links **libxcb, libxkbcommon** (with its X11 half) and
+**FreeType**, and `platform/` links **GLib and libsecret**, all from the
+distribution through pkg-config, never vcpkg. Wayland and **Vulkan** are opened
+at run time: a machine needs a Vulkan driver to run the player, and Mesa's
+software one (`lavapipe`) is enough where there is no GPU. There is no toolkit
+version floor any more; what is left is the C library of the machine that built
+it. See [Other prerequisites](#other-prerequisites) for the package names.
 
 ## Windows: the installer
 
@@ -112,14 +116,11 @@ with nobody there to answer it; without it, pushing XPCog to a fleet would
 rearrange every machine's file associations on a default chosen for someone
 clicking through a wizard.
 
-**The Windows App Runtime**, which the player runs on, comes from Microsoft's
-own installer, and that is 120 MB — more than the rest of the installer several
-times over, for the machines that already have it. So the installer checks for
-runtime 2.5.1 or later and, only where it is missing, downloads Microsoft's
-installer from the URL `cmake/XPCogWinAppSdk.cmake` pins, checks its hash and
-runs it. `/NORUNTIME` skips that for a deployment that installs the runtime by
-its own means. Uninstalling leaves the runtime: it is shared with every other
-app built on it.
+**It installs the player and nothing else.** While the interface was WinUI the
+installer also fetched Microsoft's Windows App Runtime where it was missing,
+and had a `/NORUNTIME` switch to skip that; both went with WinUI in 6.0.0. A
+deployment script that still passes `/NORUNTIME` is passing a switch nothing
+reads.
 
 **CI builds one on every run.** The `Windows installer` job installs the fork
 through [`negrutiu/nsis-install`](https://github.com/negrutiu/nsis-install) at a
@@ -197,8 +198,8 @@ cmake --build build/linux-repo-release --target package
 tar tzf build/linux-repo-release/XPCog-1.6.0-x86_64.tar.gz
 ```
 
-**It is not an AppImage and does not pretend to be.** GTK, libadwaita and
-libsecret are the distribution's, linked dynamically, so the tarball
+**It is not an AppImage and does not pretend to be.** GLib, libsecret, libxcb,
+libxkbcommon and FreeType are the distribution's, linked dynamically, so the tarball
 runs on the distribution release that built it or a compatible newer one. That
 is a convenience for that case, not a portable binary for any Linux; the
 portable answer is the Flatpak below.
@@ -225,11 +226,10 @@ bank, both of which fail silently and neither of which any other job touches.
 choice: the system-libs presets exist for a machine that already has the
 libraries, which is the opposite of a machine downloading a tarball. Building
 against vcpkg's copies links seventeen of them in — `libtag`, `libavcodec`,
-`libopenmpt` and the rest — so what the download needs from its host is GTK,
-libadwaita, libsecret and the C library. **GTK is the floor:** 4.22, with
-libadwaita 1.9 — Ubuntu 26.04, Fedora 44, Arch, anything on GNOME 50 or later.
-The C library is one too, since the runner is `ubuntu-26.04`, but in practice
-it is the lower of the two.
+`libopenmpt` and the rest — so what the download needs from its host is GLib,
+libsecret, the X and font libraries above, a Vulkan driver and the C library.
+**The C library is the floor:** the runner is `ubuntu-26.04`, so that release's
+glibc or newer — Ubuntu 26.04, Fedora 44, Arch and their contemporaries.
 
 No `DEB` or `RPM` generator, deliberately. CPack can emit both, but a package
 worth installing needs a dependency list, and `CPACK_DEBIAN_PACKAGE_SHLIBDEPS`
@@ -307,7 +307,7 @@ went out on a known failure is something to see and yank, rather than a packaged
 build nobody can have because an unrelated job broke.
 
 The notes name both files and what each needs: the installer is unsigned, and
-the tarball wants GTK 4.22 and libadwaita 1.9 from the distribution. Everything after the notes is GitHub's own
+the tarball wants Ubuntu 26.04's C library or newer, and a Vulkan driver. Everything after the notes is GitHub's own
 list of what changed, read from the previous `v` release.
 
 Once the release is up, the job POSTs to a Netlify build hook so that
@@ -328,7 +328,7 @@ one thing holding an installer named another.
 
 ## Linux: building against the distribution's libraries
 
-GTK is not the only dependency a Linux machine already has. The
+A Linux machine already has most of what the engine depends on. The
 `linux-repo-debug` and `linux-repo-release` presets are the ordinary Linux build
 with one difference — before anything is asked of vcpkg, `pkg-config` is asked
 what is installed, and every library the system has at a version this code can
@@ -391,8 +391,8 @@ These two are also the only ones CI cannot exercise the system half of — no
 Debian or Ubuntu release packages either library — so the job below asserts the
 fallback for them instead.
 
-CI builds this configuration too — without the player, whose GTK floor is
-newer than the runner — on Ubuntu 24.04, where TagLib and Catch2 fall
+CI builds this configuration too — without the player, which the matrix job
+builds — on Ubuntu 24.04, where TagLib and Catch2 fall
 below their floors, vgmstream and SpessaSynth are not packaged at all, and the
 other twelve do not — so one job exercises the system path and the fallback path
 at once, and asserts against vcpkg's installed tree which of the two each
@@ -422,20 +422,27 @@ whatever is in the slot.
 itself on Windows, and expects the package manager to supply it on Linux.
 
 ```sh
-# Debian/Ubuntu (26.04 or newer)
+# Debian/Ubuntu
 sudo apt install ninja-build pkg-config nasm autoconf autoconf-archive automake libtool \
-                libgtk-4-dev libadwaita-1-dev gir1.2-gtk-4.0 gir1.2-adw-1 \
-                blueprint-compiler libglib2.0-dev libsecret-1-dev
-# Fedora (44 or newer)
+                libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev \
+                libglib2.0-dev libsecret-1-dev
+# Fedora
 sudo dnf install ninja-build pkgconf nasm autoconf autoconf-archive automake libtool \
-                gtk4-devel libadwaita-devel blueprint-compiler glib2-devel libsecret-devel
+                libxcb-devel libxkbcommon-devel libxkbcommon-x11-devel freetype-devel \
+                glib2-devel libsecret-devel
 # Arch
 sudo pacman -S ninja pkgconf nasm autoconf autoconf-archive automake libtool \
-                gtk4 libadwaita blueprint-compiler glib2 libsecret
+                libxcb libxkbcommon libxkbcommon-x11 freetype2 glib2 libsecret
 ```
 
-`xvfb` as well, to run `xpcog-gtk-tests` — the GTK suite that opens real
-widgets — without a desktop; on a desktop session it uses the display it has.
+Rust comes from [rustup](https://rustup.rs/) or the distribution's `rust`
+package, whichever is 1.92 or newer.
+
+To run the player's own test without a desktop, `xvfb` as well, a Vulkan driver
+(`mesa-vulkan-drivers` is the software one), and for the accessibility half of
+it `dbus-daemon`, `at-spi2-core` and `gdbus` (`libglib2.0-bin`). Without the
+last three the test still passes and prints `selftest: SKIPPED` for that step.
+On a desktop session it uses the display it has.
 
 Forty-one tests build their fixtures by shelling out to command-line
 **encoders**, and *skip silently* when those are absent — a skip is not a failure,
@@ -476,7 +483,7 @@ Note that the encoders alone were not enough before the fixture commands stopped
 assuming a POSIX shell: `2>/dev/null` under `cmd.exe` fails the whole command,
 which every call site read as "encoder missing". See `tests/TestShell.hpp`.
 
-To build the engine with no toolkit at all:
+To build the engine with no interface at all, which needs no Rust:
 
 ```sh
 cmake --preset linux-headless && cmake --build --preset linux-headless

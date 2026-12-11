@@ -7,6 +7,11 @@ the wx one until it could do everything that one did, and then the only one.
 **3.0.0 builds no wxWidgets anywhere.** `app/` is gone; `app-winui/` is the
 Windows player and `app-gtk/` the Linux one.
 
+**6.0.0 removed both.** One interface written in Rust on GPUI Kit replaced
+them, and `docs/GPUIPORT.md` is the record of that. What follows is kept for
+what it explains — the tray icon, the single instance and the media keys it
+describes moved into `platform/` rather than away.
+
 ## Why
 
 wx on Windows wraps Win32's common controls, which was the argument for it over

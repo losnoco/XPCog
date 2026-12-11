@@ -3,9 +3,9 @@
 // Cog's -trackText, -lengthInfo, -gainInfo and -playCountInfo, which is where
 // the wording and the rounding come from. None of it names a toolkit and all of
 // it is wanted by anything that shows a track's details, so it lives here rather
-// than in the panel that happened to need it first: app-winui/src/Panes.cpp
-// renders these into an HTML page for wxHtmlWindow, and the GTK frontend puts
-// the same strings in rows.
+// than in the panel that happened to need it first. The Info pane
+// (app-gpui/src/panes/info.rs) puts these strings in rows, as every interface
+// before it did in its own way.
 //
 // tests/app/test_infopanel.cpp is what pins the wording down.
 

@@ -2,8 +2,9 @@
 
 [![CI](https://github.com/losnoco/XPCog/actions/workflows/ci.yml/badge.svg)](https://github.com/losnoco/XPCog/actions/workflows/ci.yml)
 
-XPCog is an audio player for **Windows and Linux**, one engine under two native
-interfaces: WinUI 3 on Windows, GTK 4 and libadwaita on Linux. It plays **842 extensions across 23 decoders**, and that list runs a
+XPCog is an audio player for **Windows and Linux**, one engine under one
+interface — the same on both, drawn on the GPU, and able to take its colours
+from the album art. It plays **842 extensions across 23 decoders**, and that list runs a
 long way past the usual lossless and lossy files.
 
 **The engine.** Gapless across formats *and* sample rates, ReplayGain, cue sheets and
@@ -31,9 +32,9 @@ stream survives its own track changes. ListenBrainz scrobbling, with a queue tha
 evening offline (Last.fm is [disabled for now](docs/FEATURES.md#lastfm)). A [remote control](docs/FEATURES.md#remote-control) over HTTP — off until you switch it
 on — with a generated OpenAPI document and a browser page for trying it.
 
-**Building it.** On Windows every dependency comes from vcpkg, so there is nothing to
-install separately and no deploy step; on Linux the toolkit is the distribution's and
-vcpkg fills in the rest.
+**Building it.** The engine is C++ and takes its dependencies from vcpkg; the
+interface is a Rust crate that cargo builds, and CMake drives both. On Windows
+there is nothing else to install and no deploy step.
 
 XPCog grew out of a port of [Cog](https://cog.losno.co/), the macOS player by Vincent
 Spader and Christopher Snowhill, and owes it a great deal: the plugin contract the
@@ -49,24 +50,24 @@ The [latest release](https://github.com/losnoco/XPCog/releases/latest) carries
 the first two; the rest build on your machine. There is no macOS build: on a Mac,
 use [Cog](https://cog.losno.co/).
 
-- **Windows** — `XPCog-<version>-x64-setup.exe`, for **Windows 10 version 1809
-  or newer, 64-bit**. It downloads Microsoft's Windows App Runtime, which the
-  player runs on, only if the machine does not have it yet. Unsigned, so
+- **Windows** — `XPCog-<version>-x64-setup.exe`, for **Windows 10 or 11,
+  64-bit**, with Direct3D 11. It installs nothing but the player. Unsigned, so
   SmartScreen will say so. Silent switches and what it registers:
   [Windows: the installer](docs/BUILDING.md#windows-the-installer).
-- **Linux** — `XPCog-<version>-x86_64.tar.gz`, for **GTK 4.22 and libadwaita 1.9
-  or newer** (Ubuntu 26.04, Fedora 44, Arch, anything on GNOME 50 or later):
+- **Linux** — `XPCog-<version>-x86_64.tar.gz`, for **Ubuntu 26.04, Fedora 44,
+  Arch and their contemporaries** — the floor is the C library — with a Vulkan
+  driver:
 
   ```sh
   sudo tar xzf XPCog-<version>-x86_64.tar.gz --strip-components=1 -C /usr/local
   ```
 
-  GTK, libadwaita and libsecret come from your distribution; the codecs are linked in. Unpack
+  GLib, libsecret, libxcb, libxkbcommon and FreeType come from your distribution; the codecs are linked in. Unpack
   at the prefix it was built for, or edit the desktop file's `Exec` line.
 - **Arch** — [`xpcog`](https://aur.archlinux.org/packages/xpcog) on the AUR:
   `yay -S xpcog`. It reaches the network during `build()`, because vcpkg fetches
-  what has no system path.
-- **Flatpak** — runs on any distribution, whatever GTK it ships. Not on Flathub, for
+  what has no system path and cargo fetches the interface's crates.
+- **Flatpak** — runs on any distribution, whatever C library it ships. Not on Flathub, for
   the same vcpkg reason (`packaging/flatpak/README.md`):
 
   ```sh
@@ -83,7 +84,7 @@ use [Cog](https://cog.losno.co/).
 | Arch | `yay -S xpcog` |
 | Ubuntu 26.04, Fedora 44, or newer | the tarball |
 | Something older, or you want the sandbox | the Flatpak |
-| Ubuntu 24.04, Debian 13 | the Flatpak — the tarball's GTK floor rules you out |
+| Ubuntu 24.04, Debian 13 | the Flatpak — the tarball's C library floor rules you out |
 
 Last.fm scrobbling is **disabled in every build for now**, prebuilt or not; the
 code is kept behind `XPCOG_WITH_LASTFM`. See
@@ -91,13 +92,14 @@ code is kept behind `XPCOG_WITH_LASTFM`. See
 
 ## Building
 
-**CMake 3.24+**, **Ninja**, a **C++20** compiler, and
-[**vcpkg**](https://github.com/microsoft/vcpkg) with `VCPKG_ROOT` set. On Windows
-every dependency comes from vcpkg and there is no deploy step. On Linux GTK 4.22,
-libadwaita 1.9 and blueprint-compiler are the distribution's — `libgtk-4-dev
-libadwaita-1-dev blueprint-compiler`, or `gtk4-devel libadwaita-devel`, or `gtk4
-libadwaita` — and the `linux-repo-*` presets take as much of the rest from it as
-the machine has.
+**CMake 3.24+**, **Ninja**, a **C++20** compiler,
+[**vcpkg**](https://github.com/microsoft/vcpkg) with `VCPKG_ROOT` set, and a
+**Rust** toolchain for the interface ([rustup](https://rustup.rs/) is enough;
+cargo fetches the crates). On Windows that is everything and there is no deploy
+step. On Linux the interface links a few of the distribution's libraries —
+`libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev
+libglib2.0-dev libsecret-1-dev` on Debian and Ubuntu — and the `linux-repo-*`
+presets take as much of the rest from it as the machine has.
 
 ```sh
 cmake --preset linux-repo-debug              # or linux-debug / windows-debug
@@ -106,7 +108,7 @@ ctest --preset linux-repo-debug
 ```
 
 Presets come in `-debug` and `-release`; `*-app-*` builds the application alone,
-`linux-headless` builds no toolkit at all. Packaging is a target of its own:
+`linux-headless` builds no interface at all and needs no Rust. Packaging is a target of its own:
 `installer` on Windows, `package` on Linux.
 
 Read the **skip count** of a test run, not just the pass rate: many tests build
@@ -183,19 +185,20 @@ source and a decoder when the bytes are not what the decoder wants. Adding a
 format is one of those plus one `xpcog_add_codec()` call, never a refactor.
 
 ```
-xpcog-winui (WinUI 3, Windows) ──┐
-                                 ├── xpcog-uicore ──┬── xpcog-platform (per-OS; NO toolkit)
-xpcog-gtk (GTK4, Linux) ─────────┘                  └── xpcog-codecs ──┬── xpcog-core (NO toolkit)
-xpcog-cli ── core + codecs ────────────────────────────────────────────┘
+xpcog-gpui (XPCog: C++ main + Rust crate on GPUI Kit)
+   └── xpcog-bridge (C++, cxx) ── xpcog-uicore ──┬── xpcog-platform (per-OS; NO toolkit)
+                                                 └── xpcog-codecs ──┬── xpcog-core (NO toolkit)
+xpcog-cli ── core + codecs ─────────────────────────────────────────┘
 ```
 
-Two rules do the structural work. **Only the two frontends link a UI toolkit**,
-each its own, which `xpcog-cli` proves by linking none and
+Two rules do the structural work. **Nothing below the interface names a UI
+toolkit**, which `xpcog-cli` proves by linking none and
 `cmake/CheckNoToolkit.cmake` reports earlier — the interface moved from Qt 6 to
-wxWidgets, gained a second written for GTK, and then moved on Windows from
-wxWidgets to WinUI 3, without `core/` or `codecs/` changing
-([`docs/WXPORT.md`](docs/WXPORT.md), [`docs/GTKPORT.md`](docs/GTKPORT.md),
-[`docs/WINUIPORT.md`](docs/WINUIPORT.md)). **Codecs register at compile time**,
+wxWidgets, gained a second written for GTK, moved on Windows from wxWidgets to
+WinUI 3, and then both became one written in Rust on
+[GPUI Kit](https://crates.io/crates/gpui-kit), without `core/` or `codecs/`
+changing ([`docs/WXPORT.md`](docs/WXPORT.md), [`docs/GTKPORT.md`](docs/GTKPORT.md),
+[`docs/WINUIPORT.md`](docs/WINUIPORT.md), [`docs/GPUIPORT.md`](docs/GPUIPORT.md)). **Codecs register at compile time**,
 through a generated `RegisterAll.cpp`, because a self-registering static inside
 a static library is silently dropped by the linker.
 

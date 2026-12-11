@@ -27,16 +27,6 @@ msgstr ""
 msgid "#"
 msgstr "#"
 
-#. A wxWidgets stock label. See STOCK in tools/extract-messages.py.
-#: wxWidgets/src/common/stockitem.cpp
-msgid "Close"
-msgstr "Cerrar"
-
-#. A wxWidgets stock label. See STOCK in tools/extract-messages.py.
-#: wxWidgets/src/common/stockitem.cpp
-msgid "OK"
-msgstr "Aceptar"
-
 #: app/src/AboutDialog.cpp:41
 msgid "user interface"
 msgstr "interfaz de usuario"
@@ -219,19 +209,9 @@ msgstr[1] ""
 msgid "chosen by scheme or MIME type"
 msgstr "se elige por esquema o por tipo MIME"
 
-#: app/src/AboutDialog.cpp:188
-msgid ""
-"An extension marked * is claimed by more than one decoder. The first row that claims it wins — which is what keeps FFmpeg, deliberately registered below the rest, from taking files a dedicated decoder handles better."
-msgstr ""
-"Una extensión marcada con * la reclama más de un decodificador. Gana la primera fila que la reclame, que es lo que impide que FFmpeg —registrado a propósito por debajo de los demás— se quede con archivos que un decodificador dedicado maneja mejor."
-
 #: app/src/AboutDialog.cpp:214
 msgid "About XPCog"
 msgstr "Acerca de XPCog"
-
-#: app/src/AboutDialog.cpp:228
-msgid "Version %s · %s"
-msgstr "Versión %s · %s"
 
 #: app/src/AboutDialog.cpp:237
 msgid "An audio player for Windows and Linux."
@@ -241,26 +221,6 @@ msgstr "Un reproductor de audio para Windows y Linux."
 msgid "Copyright © 2026 the XPCog authors."
 msgstr "Copyright © 2026 los autores de XPCog."
 
-#: app/src/AboutDialog.cpp:240
-msgid ""
-"Copyright © 2005–2026 Vincent Spader, Christopher Snowhill and the Cog authors."
-msgstr ""
-"Copyright © 2005–2026 Vincent Spader, Christopher Snowhill y los autores de Cog."
-
-#: app/src/AboutDialog.cpp:243
-msgid ""
-"XPCog is free software, licensed under the <b>GNU General Public License, version 3 or later</b>. It comes with absolutely no warranty."
-msgstr ""
-"XPCog es software libre, publicado bajo la <b>Licencia Pública General de GNU, versión 3 o posterior</b>. Se entrega sin garantía de ningún tipo."
-
-#: app/src/AboutDialog.cpp:246
-msgid "Cog:"
-msgstr "Cog:"
-
-#: app/src/AboutDialog.cpp:246
-msgid "Source:"
-msgstr "Código fuente:"
-
 #: app/src/AboutDialog.cpp:248
 msgid "About"
 msgstr "Acerca de"
@@ -269,23 +229,9 @@ msgstr "Acerca de"
 msgid "Formats"
 msgstr "Formatos"
 
-#: app/src/AboutDialog.cpp:254
-msgid ""
-"XPCog is built from the following third-party components. Which decoder libraries a given build actually contains depends on how it was configured — the Formats tab lists what <i>this</i> build can play. Each library's own licence text ships with its sources."
-msgstr ""
-"XPCog está construido a partir de los siguientes componentes de terceros. Qué bibliotecas de decodificación contiene realmente una compilación depende de cómo se configuró: la pestaña Formatos indica qué puede reproducir <i>esta</i> compilación. El texto de la licencia de cada biblioteca se distribuye con sus fuentes."
-
 #: app/src/AboutDialog.cpp:259
 msgid "The player"
 msgstr "El reproductor"
-
-#: app/src/AboutDialog.cpp:260
-msgid "Decoding and tags"
-msgstr "Decodificación y etiquetas"
-
-#: app/src/AboutDialog.cpp:261
-msgid "Licences"
-msgstr "Licencias"
 
 #: app/src/Commands.cpp:25
 msgid "Show in &Explorer"
@@ -565,25 +511,9 @@ msgid ""
 msgstr ""
 "Elige el ajuste cuyo nombre coincide con la etiqueta de género de cada pista al empezar. Una pista sin género, o cuyo género no coincida con nada, recibe Flat: es decir, esto reescribe el ecualizador en cada cambio de pista y no solo cuando tiene algo que decir."
 
-#: app/src/EqualizerPanel.cpp:181
-msgid "Preset"
-msgstr "Ajuste"
-
-#: app/src/FileTree.cpp:51 app/src/FileTree.cpp:53 app/src/MainFrame.cpp:1817 app/src/MainFrame.cpp:1986 app/src/PreferencesDialog.cpp:1309 app/src/PreferencesDialog.cpp:1311
-msgid "All Files"
-msgstr "Todos los archivos"
-
-#: app/src/FileTree.cpp:53 app/src/MainFrame.cpp:1817
-msgid "Audio Files"
-msgstr "Archivos de audio"
-
 #: app/src/FileTree.cpp:91 app/src/FileTree.cpp:164
 msgid "Choose the folder to browse"
 msgstr "Elegir la carpeta que se va a explorar"
-
-#: app/src/FileTree.cpp:127
-msgid "&Add to Playlist"
-msgstr "&Añadir a la lista de reproducción"
 
 #: app/src/InfoPanel.cpp:85
 msgid "Album Gain: %s"
@@ -808,10 +738,6 @@ msgstr "Volumen"
 msgid "Filter"
 msgstr "Filtrar"
 
-#: app/src/MainFrame.cpp:649
-msgid "Filter the playlist"
-msgstr "Filtrar la lista de reproducción"
-
 #: app/src/MainFrame.cpp:677
 msgid "Connecting to %s..."
 msgstr "Conectando con %s…"
@@ -845,34 +771,6 @@ msgstr "Reproducir"
 #: app/src/MainFrame.cpp:1531
 msgid "Randomize"
 msgstr "Ordenar al azar"
-
-#: app/src/MainFrame.cpp:1819
-msgid "Open Files"
-msgstr "Abrir archivos"
-
-#: app/src/MainFrame.cpp:1838
-msgid "Open Folder"
-msgstr "Abrir carpeta"
-
-#: app/src/MainFrame.cpp:1878
-msgid "Save Playlist"
-msgstr "Guardar la lista de reproducción"
-
-#: app/src/MainFrame.cpp:1880
-msgid "M3U Playlist (*.m3u8)"
-msgstr "Lista M3U (*.m3u8)"
-
-#: app/src/MainFrame.cpp:1881
-msgid "PLS Playlist (*.pls)"
-msgstr "Lista PLS (*.pls)"
-
-#: app/src/MainFrame.cpp:1882
-msgid "XSPF Playlist (*.xspf)"
-msgstr "Lista XSPF (*.xspf)"
-
-#: app/src/MainFrame.cpp:1939
-msgid "Could not write the playlist."
-msgstr "No se pudo escribir la lista de reproducción."
 
 #: app/src/MainFrame.cpp:1952
 msgid "Playlist saved: %zu selected track."
@@ -933,19 +831,6 @@ msgstr[1] "Valoración quitada de %zu pistas."
 #: app/src/MainFrame.cpp:2579
 msgid "Could not show the file."
 msgstr "No se pudo mostrar el archivo."
-
-#: app/src/MainFrame.cpp:2605
-msgid ""
-"Undo puts the rows back in the playlist. It does not bring the files back -- restore those from the trash itself."
-msgstr ""
-"Deshacer devuelve las filas a la lista. No devuelve los archivos: esos se "
-"restauran desde la propia papelera."
-
-#: app/src/MainFrame.cpp:2607
-msgid "Move %u file to the trash?"
-msgid_plural "Move %u files to the trash?"
-msgstr[0] "¿Mover %u archivo a la papelera?"
-msgstr[1] "¿Mover %u archivos a la papelera?"
 
 #: app/src/MainFrame.cpp:2613
 msgid "Do not ask again"
@@ -1061,10 +946,6 @@ msgid ""
 msgstr ""
 "«%s» no es una dirección que XPCog pueda abrir. Necesita un esquema, como https:// o file://."
 
-#: app/src/OpenUrlDialog.cpp:136
-msgid "Invalid URL"
-msgstr "URL no válida"
-
 #: app/src/PlaybackController.cpp:287
 msgid "No decoder could open this file"
 msgstr "Ningún decodificador pudo abrir este archivo"
@@ -1080,10 +961,6 @@ msgstr "No se pudo reproducir %s"
 #: app/src/PlaybackController.cpp:579
 msgid "No playable track found"
 msgstr "No se encontró ninguna pista que se pueda reproducir"
-
-#: app/src/MainFrame.cpp:1548
-msgid "The playing track is hidden by the filter"
-msgstr "El filtro oculta la pista en reproducción"
 
 #: app/src/PreferencesDialog.cpp:59
 msgid "None"
@@ -1527,12 +1404,6 @@ msgstr "Tempo"
 msgid "Lock pitch and tempo together"
 msgstr "Vincular el tono y el tempo"
 
-#: app/src/PreferencesDialog.cpp:1226
-msgid ""
-"Moving either slider moves both, which is what a record player's speed control does."
-msgstr ""
-"Mover cualquiera de los dos deslizadores mueve ambos, que es lo que hace el control de velocidad de un tocadiscos."
-
 #: app/src/PreferencesDialog.cpp:1229 app/src/SpeedPanel.cpp:55
 msgid "Reset to 1.00×"
 msgstr "Volver a 1,00×"
@@ -1743,24 +1614,6 @@ msgid ""
 msgstr ""
 "Las barras se sitúan en los semitonos a partir de do0, de modo que la representación coincide con las notas que suenan."
 
-#: app/src/PreferencesDialog.cpp:1555
-msgid "Maintained automatically, and not meant to be edited."
-msgstr "Se mantiene automáticamente y no está pensado para editarse."
-
-#: app/src/PreferencesDialog.cpp:1563
-msgid ""
-"The greyed rows are what XPCog remembers about the last session, not settings."
-msgstr ""
-"Las filas atenuadas son lo que XPCog recuerda de la última sesión, no ajustes."
-
-#: app/src/PreferencesDialog.cpp:1578
-msgid "Scrobble to Last.fm"
-msgstr "Enviar los scrobbles a Last.fm"
-
-#: app/src/PreferencesDialog.cpp:1588
-msgid "Connect..."
-msgstr "Conectar…"
-
 #: app/src/PreferencesDialog.cpp:1589
 msgid "Cancel"
 msgstr "Cancelar"
@@ -1769,25 +1622,9 @@ msgstr "Cancelar"
 msgid "Disconnect"
 msgstr "Desconectar"
 
-#: app/src/PreferencesDialog.cpp:1648
-msgid ""
-"The system password store is not available, so a Last.fm session cannot be kept."
-msgstr ""
-"El almacén de contraseñas del sistema no está disponible, así que no se puede guardar una sesión de Last.fm."
-
-#: app/src/PreferencesDialog.cpp:1652
-msgid "Waiting for you to allow access in your browser..."
-msgstr "Esperando a que concedas el acceso en el navegador…"
-
 #: app/src/PreferencesDialog.cpp:1654
 msgid "Connected as %s."
 msgstr "Conectado como %s."
-
-#: app/src/PreferencesDialog.cpp:1657
-msgid ""
-"Not connected. Connecting opens Last.fm in your browser; XPCog never sees your password."
-msgstr ""
-"Sin conexión. Al conectar se abre Last.fm en el navegador; XPCog nunca ve tu contraseña."
 
 #: app/src/PreferencesDialog.cpp:1666
 msgid "%zu play waiting to be sent."
@@ -1801,75 +1638,9 @@ msgid ""
 msgstr ""
 "Las reproducciones se envían cuando has escuchado la mitad de una pista, o cuatro minutos de ella, lo que ocurra antes. Las pistas de menos de 30 segundos nunca se envían."
 
-#: app/src/PreferencesDialog.cpp:1728
-msgid "Your Last.fm applications"
-msgstr "Tus aplicaciones de Last.fm"
-
-#: app/src/PreferencesDialog.cpp:1730
-msgid ""
-"Revoking access there stops scrobbling immediately, whatever this pane says."
-msgstr ""
-"Revocar el acceso allí detiene los scrobbles de inmediato, diga lo que diga este panel."
-
-#: app/src/PreferencesDialog.cpp:1904
-msgid "API account"
-msgstr "Cuenta de API"
-
-#: app/src/PreferencesDialog.cpp:1911
-msgid "Create a Last.fm API account"
-msgstr "Crear una cuenta de API de Last.fm"
-
-#: app/src/PreferencesDialog.cpp:1924
-msgid "API key"
-msgstr "Clave de API"
-
-#: app/src/PreferencesDialog.cpp:1925
-msgid "Shared secret"
-msgstr "Secreto compartido"
-
-#: app/src/PreferencesDialog.cpp:1927
-msgid "Use this key"
-msgstr "Usar esta clave"
-
 #: app/src/PreferencesDialog.cpp:1928
 msgid "Remove"
 msgstr "Quitar"
-
-#: app/src/PreferencesDialog.cpp:1934
-msgid ""
-"A connection belongs to the key that opened it, so changing the key disconnects you and you connect again under the new one."
-msgstr ""
-"Una conexión pertenece a la clave con la que se abrió, así que cambiar la clave te desconecta y vuelves a conectarte con la nueva."
-
-#: app/src/PreferencesDialog.cpp:1980
-msgid "Using your own API key."
-msgstr "Usando tu propia clave de API."
-
-#: app/src/PreferencesDialog.cpp:1982
-msgid ""
-"Using the key built into XPCog. Enter your own to scrobble as an application of your own."
-msgstr ""
-"Usando la clave incorporada en XPCog. Ingresa la tuya para enviar los scrobbles como una aplicación propia."
-
-#: app/src/PreferencesDialog.cpp:1985
-msgid ""
-"This build carries no API key, so scrobbling needs one of yours."
-msgstr ""
-"Esta compilación no lleva ninguna clave de API, así que enviar scrobbles necesita una tuya."
-
-#: app/src/PreferencesDialog.cpp:2091
-msgid ""
-"The key changed, so you have been disconnected. Connect again to scrobble under it."
-msgstr ""
-"La clave cambió, así que se cerró la conexión. Vuelve a conectarte para enviar scrobbles con ella."
-
-#: app/src/PreferencesDialog.cpp:2095
-msgid "Both the API key and the shared secret are needed."
-msgstr "Se necesitan tanto la clave de API como el secreto compartido."
-
-#: app/src/PreferencesDialog.cpp:2098
-msgid "The system password store would not keep the key."
-msgstr "El almacén de contraseñas del sistema no quiso guardar la clave."
 
 #: app/src/Sc55Panel.cpp:141
 msgid "Waiting for the panel…"
@@ -2099,45 +1870,9 @@ msgstr "Sin conexión. Pega el token de usuario de tu página de ajustes de List
 msgid "&Keyboard Shortcuts"
 msgstr "Atajos de &teclado"
 
-#: app-gtk/src/Menus.cpp
-msgid "&Panels"
-msgstr "&Paneles"
-
-#: app-gtk/src/Menus.cpp
-msgid "&Repeat"
-msgstr "&Repetir"
-
-#: app-gtk/src/Menus.cpp
-msgid "&Shuffle"
-msgstr "&Aleatorio"
-
-#: app-gtk/ui/window.blp
-msgid "Add music"
-msgstr "Añadir música"
-
-#: app-gtk/ui/mini.blp
-msgid "Full window"
-msgstr "Ventana completa"
-
-#: app-gtk/ui/window.blp
-msgid "Main Menu"
-msgstr "Menú principal"
-
-#: app-gtk/ui/window.blp
-msgid "Play/Pause"
-msgstr "Reproducir/Pausa"
-
 #: app-gtk/src/Dialogs.cpp
 msgid "Recent"
 msgstr "Recientes"
-
-#: app-gtk/src/PreferencesDialog.cpp
-msgid "No Results Found"
-msgstr "No se encontraron resultados"
-
-#: app-gtk/src/PreferencesDialog.cpp
-msgid "Search"
-msgstr "Buscar"
 
 #: app-gtk/src/PreferencesDialog.cpp
 msgid "Services"
@@ -2219,30 +1954,6 @@ msgstr "bajo HighlyExperimental"
 msgid "Ported from Cog"
 msgstr "Adaptado de Cog"
 
-#: app-gtk/src/Dialogs.cpp
-msgid "Library: %s"
-msgstr "Biblioteca: %s"
-
-#: app-gtk/src/Dialogs.cpp
-msgid "Feature: %s"
-msgstr "Función: %s"
-
-#: app-gtk/src/Dialogs.cpp
-msgid "Licence: %s"
-msgstr "Licencia: %s"
-
-#: app-gtk/src/Dialogs.cpp
-msgid "Data: %s"
-msgstr "Datos: %s"
-
-#: app-gtk/src/Dialogs.cpp
-msgid "Used for: %s"
-msgstr "Se usa para: %s"
-
-#: app-gtk/src/Dialogs.cpp
-msgid "Credit: %s"
-msgstr "Crédito: %s"
-
 #: uicore/src/Credits.cpp
 msgid "AES, under melonDS"
 msgstr "AES, bajo melonDS"
@@ -2319,18 +2030,6 @@ msgstr "Posición"
 msgid "Move to Trash"
 msgstr "Mover a la papelera"
 
-#: uicore/src/Credits.cpp
-msgid "windowing, startup and single instance"
-msgstr "ventanas, arranque e instancia única"
-
-#: uicore/src/Credits.cpp
-msgid "drawing the spectrum, the oscilloscope and the waveform"
-msgstr "dibujo del espectro, el osciloscopio y la forma de onda"
-
-#: uicore/src/Credits.cpp
-msgid "the Windows Runtime from C++"
-msgstr "Windows Runtime desde C++"
-
 #: uicore/src/Commands.cpp
 msgid "&New Playlist"
 msgstr "&Nueva lista de reproducción"
@@ -2360,10 +2059,6 @@ msgid "Playlist %zu"
 msgstr "Lista %zu"
 
 #: app-gtk/src/MainWindow.cpp app-winui/src/MainWindow.cpp
-msgid "Add to Playlist"
-msgstr "Añadir a la lista"
-
-#: app-gtk/src/MainWindow.cpp app-winui/src/MainWindow.cpp
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -2372,26 +2067,12 @@ msgid "Delete “%s”?"
 msgstr "¿Eliminar «%s»?"
 
 #: app-gtk/src/MainWindow.cpp app-winui/src/MainWindow.cpp
-msgid "Its %zu track is removed from the playlist. This cannot be undone."
-msgid_plural "Its %zu tracks are removed from the playlist. This cannot be undone."
-msgstr[0] "Se quita su %zu pista de la lista. Esto no se puede deshacer."
-msgstr[1] "Se quitan sus %zu pistas de la lista. Esto no se puede deshacer."
-
-#: app-gtk/src/MainWindow.cpp app-winui/src/MainWindow.cpp
 msgid "Rename"
 msgstr "Cambiar nombre"
 
 #: app-gtk/src/MainWindow.cpp app-winui/src/MainWindow.cpp
 msgid "Rename Playlist"
 msgstr "Cambiar nombre de la lista"
-
-#: app-winui/src/PlaylistTabs.cpp
-msgid "Rename Playlist..."
-msgstr "Cambiar nombre de la lista…"
-
-#: app-winui/src/PlaylistTabs.cpp
-msgid "Delete Playlist..."
-msgstr "Eliminar lista…"
 
 #: uicore/src/SignalChain.cpp
 msgid "%s dB"
@@ -2514,14 +2195,6 @@ msgstr "Sin cambios"
 #: uicore/src/SignalChain.cpp
 msgid "Underruns: %zu"
 msgstr "Subejecuciones: %zu"
-
-#: app-winui/src/CommandMenus.cpp
-msgid "Panel &Options"
-msgstr "&Opciones de los paneles"
-
-#: app-winui/src/CommandMenus.cpp
-msgid "Visuali&zations"
-msgstr "&Visualizaciones"
 
 # The label sits in the Edit menu and in the playlist's context menu, so the
 # accelerator has to be unique in both. E is free in each: the Edit menu's rows
@@ -2646,10 +2319,6 @@ msgstr "Sustituir…"
 msgid "Choose a cover image"
 msgstr "Elegir una imagen de portada"
 
-#: app-winui/src/MainWindow.cpp app-gtk/src/TagEditorDialog.cpp
-msgid "Images"
-msgstr "Imágenes"
-
 #: uicore/src/Session.cpp
 msgid "Saved tags for %zu file."
 msgid_plural "Saved tags for %zu files."
@@ -2773,3 +2442,185 @@ msgstr "XG SoundFont"
 msgid ""
 "Files that announce XG play on the XG SoundFont when it is filled out, and on the SoundFont above when it is not; with neither set, on the XG bank XPCog ships."
 msgstr ""
+
+#: uicore/src/Credits.cpp:52
+msgid "windowing and drawing"
+msgstr "ventanas y dibujo"
+
+#: uicore/src/Credits.cpp:53
+msgid "layout"
+msgstr "disposición"
+
+#: uicore/src/Credits.cpp:54
+msgid "screen readers and other assistive technology"
+msgstr "lectores de pantalla y otras tecnologías de asistencia"
+
+#: uicore/src/Credits.cpp:55
+msgid "the seam between the interface and the engine"
+msgstr "la unión entre la interfaz y el motor"
+
+#: uicore/src/Credits.cpp:56
+msgid "icons"
+msgstr "iconos"
+
+#: app-gpui/bridge/Bridge.cpp:1075
+msgid "Type an address first."
+msgstr "Escribe primero una dirección."
+
+#: app-gpui/src/dialogs.rs:119
+msgid "Address"
+msgstr "Dirección"
+
+#: app-gpui/src/dialogs.rs:199
+msgid "Website"
+msgstr "Sitio web"
+
+#: app-gpui/src/dialogs.rs:200
+msgid "Report an Issue"
+msgstr "Informar de un problema"
+
+#: app-gpui/src/dialogs.rs:283
+msgid "Credits"
+msgstr "Créditos"
+
+#: app-gpui/src/dialogs.rs:327 app-gpui/src/main_window.rs:1034
+msgid "Keyboard Shortcuts"
+msgstr "Atajos de teclado"
+
+#: app-gpui/src/main_window.rs:755
+msgid "The playlist and its %zu track will be removed. The files stay where they are."
+msgid_plural "The playlist and its %zu tracks will be removed. The files stay where they are."
+msgstr[0] "Se quitará la lista y su %zu pista. Los archivos se quedan donde están."
+msgstr[1] "Se quitará la lista y sus %zu pistas. Los archivos se quedan donde están."
+
+#: app-gpui/src/main_window.rs:788
+msgid "Move %zu file to the trash?"
+msgid_plural "Move %zu files to the trash?"
+msgstr[0] "¿Mover %zu archivo a la papelera?"
+msgstr[1] "¿Mover %zu archivos a la papelera?"
+
+#: app-gpui/src/main_window.rs:797
+msgid "The files are removed from the playlist and moved to the trash, where they can be restored."
+msgstr "Los archivos se quitan de la lista y se mueven a la papelera, desde donde se pueden restaurar."
+
+#: app-gpui/src/main_window.rs:1094 app-gpui/src/mini_player.rs:227
+msgid "Playback"
+msgstr "Reproducción"
+
+#: app-gpui/src/main_window.rs:1226
+msgid "Reading files"
+msgstr "Leyendo archivos"
+
+#: app-gpui/src/main_window.rs:1286
+msgid "Close the side pane"
+msgstr "Cerrar el panel lateral"
+
+#: app-gpui/src/playlist_table.rs:388
+msgid "Status"
+msgstr "Estado"
+
+#: app-gpui/src/playlist_table.rs:483
+msgid "%zu track"
+msgid_plural "%zu tracks"
+msgstr[0] "%zu pista"
+msgstr[1] "%zu pistas"
+
+#: app-gpui/src/playlist_table.rs:573
+msgid "Could not be opened"
+msgstr "No se pudo abrir"
+
+#: app-gpui/src/playlist_table.rs:575
+msgid "Playing"
+msgstr "Reproduciendo"
+
+#: app-gpui/src/playlist_table.rs:577
+msgid "Stop after this track"
+msgstr "Detener después de esta pista"
+
+#: app-gpui/src/playlist_table.rs:579
+msgid "Queued"
+msgstr "En cola"
+
+#: app-gpui/src/playlist_table.rs:636
+msgid "Drop music here, or open some from the File menu"
+msgstr "Suelta música aquí, o ábrela desde el menú Archivo"
+
+#: app-gpui/src/preferences.rs:521
+msgid "Take the colours from the album art"
+msgstr "Tomar los colores de la carátula"
+
+#: app-gpui/src/preferences.rs:522
+msgid "The accent and a tint for the window, from the playing track's cover. A track without one gets the ordinary colours."
+msgstr "El color de acento y un tinte para la ventana, a partir de la carátula de la pista en reproducción. Una pista sin carátula usa los colores habituales."
+
+#: app-gpui/src/sc55.rs:130
+msgid "SC-55 front panel"
+msgstr "Panel frontal del SC-55"
+
+#: app-gpui/src/signal_inspector.rs:88
+msgid "Passing the samples through"
+msgstr "Deja pasar las muestras sin tocarlas"
+
+#: app-gpui/src/signal_inspector.rs:89
+msgid "Changing the samples"
+msgstr "Modifica las muestras"
+
+#: app-gpui/src/signal_inspector.rs:90
+msgid "Not in use"
+msgstr "Sin uso"
+
+#: app-gpui/src/signal_inspector.rs:146
+msgid "Signal path"
+msgstr "Ruta de la señal"
+
+#: app-gpui/src/tag_editor.rs:313
+msgid "Start of chapter %s"
+msgstr "Inicio del capítulo %s"
+
+#: app-gpui/src/tag_editor.rs:318
+msgid "Title of chapter %s"
+msgstr "Título del capítulo %s"
+
+#: app-gpui/src/visualizers.rs:566
+msgid "Left level"
+msgstr "Nivel izquierdo"
+
+#: app-gpui/src/visualizers.rs:567
+msgid "Right level"
+msgstr "Nivel derecho"
+
+#: app-gpui/src/visualizers.rs:569
+msgid "Level meter"
+msgstr "Medidor de nivel"
+
+#: app-gpui/src/visualizers.rs:575
+msgid "Envelope"
+msgstr "Envolvente"
+
+#: app-gpui/src/visualizers.rs:598
+msgid "%s. Options are in the context menu."
+msgstr "%s. Las opciones están en el menú contextual."
+
+#: app-gpui/src/panes/equalizer.rs:152
+msgid "Preset: %s"
+msgstr "Ajuste predefinido: %s"
+
+#: app-gpui/src/panes/equalizer.rs:208
+msgid "Preamp, decibels"
+msgstr "Preamplificador, decibelios"
+
+#: app-gpui/src/panes/equalizer.rs:210
+msgid "%s Hz, decibels"
+msgstr "%s Hz, decibelios"
+
+#: app-gpui/src/panes/file_tree.rs:372
+msgid "Files"
+msgstr "Archivos"
+
+#: app-gpui/src/panes/speed.rs:131
+msgid "Speed"
+msgstr "Velocidad"
+
+#: app-gpui/src/panes/tools.rs:60
+msgid "Close %s"
+msgstr "Cerrar %s"

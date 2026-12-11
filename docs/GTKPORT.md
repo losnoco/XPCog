@@ -6,6 +6,11 @@ against GTK4 and libadwaita, of what the two have to share for that to be one
 player rather than two -- and, at the end of it, of that interface becoming
 the only one Linux has.
 
+**6.0.0 removed it.** `app-gtk/` is gone, with `app-winui/`: both were replaced
+by one interface written in Rust on GPUI Kit, and `docs/GPUIPORT.md` is the
+record of that. What follows is kept for what it explains about `uicore/` and
+`platform/`, which that interface still stands on.
+
 ## Why
 
 wxWidgets on Linux is wxGTK, and wxGTK is GTK **3**. That is the toolkit GNOME

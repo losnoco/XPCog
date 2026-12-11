@@ -96,7 +96,7 @@
       "name": "linux-repo",
       "hidden": true,
       "inherits": "linux",
-      "description": "The Linux build, taking every dependency the distribution already has at a version this code can use, and asking vcpkg only for the rest. Same source, same options and the same feature list as `linux` -- the one cache variable below is what makes cmake/XPCogSystemDeps.cmake probe with pkg-config before project() and subtract what it finds from VCPKG_MANIFEST_FEATURES. On a developer machine with the -dev packages installed that is most of the manifest, FFmpeg and OpenSSL included, which is nearly all of a cold build. The plain linux-debug and linux-release presets take everything from vcpkg but the toolkit: that is what CI builds, and what a build has to be to be reproducible on a machine other than the one it was configured on.",
+      "description": "The Linux build, taking every dependency the distribution already has at a version this code can use, and asking vcpkg only for the rest. Same source, same options and the same feature list as `linux` -- the one cache variable below is what makes cmake/XPCogSystemDeps.cmake probe with pkg-config before project() and subtract what it finds from VCPKG_MANIFEST_FEATURES. On a developer machine with the -dev packages installed that is most of the manifest, FFmpeg and OpenSSL included, which is nearly all of a cold build. The plain linux-debug and linux-release presets take everything from vcpkg but what the interface and platform/ link: that is what CI builds, and what a build has to be to be reproducible on a machine other than the one it was configured on.",
       "cacheVariables": {
         "XPCOG_USE_SYSTEM_LIBS": "ON"
       }
@@ -176,7 +176,7 @@
         "linux",
         "debug"
       ],
-      "description": "What CI's headless Linux job builds: the player off, so no toolkit and no platform layer. A preset rather than `--preset linux-debug -D XPCOG_BUILD_APP=OFF` on the CI step, so that what the job builds is named in one file.",
+      "description": "What CI's headless Linux job builds: the player off, so no interface, no Rust and no platform layer. A preset rather than `--preset linux-debug -D XPCOG_BUILD_APP=OFF` on the CI step, so that what the job builds is named in one file.",
       "cacheVariables": {
         "XPCOG_BUILD_APP": "OFF",
         "VCPKG_MANIFEST_FEATURES": "ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm"

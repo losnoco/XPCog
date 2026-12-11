@@ -3,11 +3,12 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 XPCog is an audio player for Windows and Linux, ported from
-[Cog](https://github.com/losnoco/Cog) (macOS, Objective-C). One engine under two
-native interfaces: WinUI 3 on Windows (`app-winui/`), GTK4 and libadwaita on
-Linux (`app-gtk/`). C++20, CMake, vcpkg. There is no macOS build since 2.0.0 —
-Cog is the player there — and no wxWidgets since 3.0.0, when WinUI replaced it
-(`docs/WINUIPORT.md`).
+[Cog](https://github.com/losnoco/Cog) (macOS, Objective-C). One engine under one
+interface: C++20, CMake and vcpkg below, and above them a Rust crate on GPUI Kit
+(`app-gpui/`) that is the player on both platforms. There is no macOS build
+since 2.0.0 — Cog is the player there. The interface has been Qt, wxWidgets,
+then GTK4 on Linux beside WinUI 3 on Windows; 6.0.0 replaced those two with
+this one (`docs/GPUIPORT.md`).
 
 ## Versioning
 
@@ -15,8 +16,9 @@ Cog is the player there — and no wxWidgets since 3.0.0, when WinUI replaced it
 too small to bump, and they should not. A bump means the built player is not the
 one the last version number described.
 
-Bumps: anything under `core/`, `codecs/`, `platform/`, `app/`, `tools/`,
-`vendor/`, `ports/`, or a build file that changes what comes out of the build.
+Bumps: anything under `core/`, `codecs/`, `platform/`, `uicore/`, `app-gpui/`,
+`tools/`, `vendor/`, `ports/`, or a build file that changes what comes out of
+the build.
 
 Does not bump: documentation (`README.md`, `docs/`, this file), comments,
 CI configuration, and test-only changes — the suite is not what ships.
@@ -30,9 +32,10 @@ The version lives in exactly two places, and they are kept identical:
 
 Everything else derives from the first of those and must not be edited by hand:
 `core/include/xpcog/core/Version.hpp.in` is configured into `Version.hpp`
-(`kVersionMajor`/`Minor`/`Patch`, `kVersionString`), `app-winui/XPCog.rc.in` takes the
+(`kVersionMajor`/`Minor`/`Patch`, `kVersionString`), `app-gpui/XPCog.rc.in` takes the
 Windows `FileVersion` and `ProductVersion`, and the Linux AppStream metainfo's
-`<release>` comes from it too. The version
+`<release>` comes from it too. `app-gpui/Cargo.toml` carries `0.0.0` on purpose:
+the crate reads the player's version at run time, through the bridge. The version
 string is user-visible in the About dialog, in `xpcog-cli`'s banner and in
 every `User-Agent` the program sends (`userAgent()`, beside it in `Version.hpp`).
 
@@ -72,7 +75,8 @@ whatever does not fit goes in the body.
 
 ## Build and test
 
-Requires CMake 3.24+, Ninja, a C++20 compiler, and vcpkg with `VCPKG_ROOT` set.
+Requires CMake 3.24+, Ninja, a C++20 compiler, vcpkg with `VCPKG_ROOT` set, and
+— for the player — a Rust toolchain (edition 2024) with `cargo` on `PATH`.
 Everything is preset-driven; each preset builds into `build/<preset-name>/`, and
 binaries land in `build/<preset-name>/bin/`.
 
@@ -83,20 +87,20 @@ ctest --preset linux-debug            # test
 ```
 
 Preset families: `linux-*` and `windows-*`, each with `-debug` and `-release`.
-`XPCOG_BUILD_APP` builds the player, and the toolkit follows the platform rather
-than an option: WinUI on Windows, GTK on Linux (`cmake/XPCogOptions.cmake`
-derives `XPCOG_BUILD_WINUI_APP` / `XPCOG_BUILD_GTK_APP` from it, and refuses
-elsewhere). On Windows the Windows App SDK and Win2D are fetched from NuGet at
-configure time by `cmake/XPCogWinAppSdk.cmake`, and their C++/WinRT projection
-is generated with the Windows SDK's `cppwinrt.exe` — so configure from a Visual
-Studio developer shell. On Linux GTK 4.22, libadwaita 1.9 and blueprint-compiler
-come from the distribution through pkg-config, never vcpkg. Variants on top of
-those:
+`XPCOG_BUILD_APP` builds the player, on Windows and Linux and refused
+elsewhere. CMake drives cargo through Corrosion (fetched at a pinned tag by
+`app-gpui/CMakeLists.txt`): the crate is a static library that a small C++
+`main` links, `Cargo.lock` is committed, and the build passes `--locked`. The
+crates themselves are fetched by cargo the first time. On Linux the crate links
+libxcb, libxkbcommon and FreeType, and `platform/` links GLib and libsecret, all
+from the distribution through pkg-config, never vcpkg; Vulkan is needed at run
+time. On Windows configure from a Visual Studio developer shell. Variants on
+top of those:
 
 - `*-app-debug` / `*-app-release` — application only, no CLI and no tests.
-- `linux-headless` — `XPCOG_BUILD_APP=OFF`, no toolkit built at all. The fastest
-  way to exercise `core` and `codecs`, and the shape a headless build takes on
-  any other platform.
+- `linux-headless` — `XPCOG_BUILD_APP=OFF`, no interface built and no Rust
+  needed. The fastest way to exercise `core` and `codecs`, and the shape a
+  headless build takes on any other platform.
 - `linux-repo-debug` / `linux-repo-release` — Linux, taking every dependency the
   distribution already has via pkg-config and asking vcpkg only for the rest
   (`XPCOG_USE_SYSTEM_LIBS=ON`, probed in `cmake/XPCogSystemDeps.cmake` **before**
@@ -117,22 +121,29 @@ toolkit-free application layer) wherever the player is built.
 `xpcog-uicore-tests` links `xpcog-uicore` and nothing else, so a widget
 dependency creeping into `uicore/` fails to link rather than passing.
 
-On Linux there is `xpcog-gtk-tests`, and it is the one that needs a screen: it
-walks the preferences dialog page by page, measures the equaliser's scales,
-runs the painted panes, and fails on any GTK warning or critical. It is
-registered as a single `add_test()` rather than discovered, so it can be run
-under `xvfb-run` where CMake found one; without a display it skips. With
-`XPCOG_GUI_CAPTURE=<dir>` it renders widgets through GSK to PNGs there, which is
-how a rendering question gets answered without driving the player; under Xvfb
-on a Wayland desktop that needs `GDK_BACKEND=x11` and `WAYLAND_DISPLAY` unset,
-or GTK opens the test windows on the real screen.
+The player tests itself: `XPCog --selftest`, registered as the single test
+"the GPUI player walks its interface". It is the real player over a rehearsal
+session — settings in memory, a temporary data directory, an output that plays
+to nowhere, no tray and no bus name — and it opens files, plays, visits every
+pane and every Preferences page, the tag editor, About and the mini player, and
+fails on a wrong answer or on any error GPUI logs. It opens a real window, so on
+Linux it runs under `xvfb-run` where CMake found one (and refuses to configure
+without one under `CI`). `XPCOG_SELFTEST_HOLD=<step>` pauses it at a step, which
+is how a rendering question gets answered with a screenshot instead of by
+driving the player; under Xvfb on a Wayland desktop unset `WAYLAND_DISPLAY`, or
+GPUI opens the window on the real screen.
 
-On Windows `xpcog-winui-tests` is its counterpart: it opens the main window, every
-pane the View menu shows, Preferences page by page, the mini player and the
-About box, and fails on any XAML error. Also a single `add_test()`; it needs
-the Windows App Runtime, skips without it, and fails instead under `CI`, where
-the workflow installs the runtime first. It opens real windows on the desktop
-for a few seconds.
+The same walk reads the accessibility tree — names, roles, values — and GPUI
+builds that tree only while an assistive technology is listening. On Linux
+ctest therefore runs it through `tests/gpui/with-accessibility.sh`, on a
+private session bus with accessibility switched on. Where that cannot be
+arranged the walk prints `selftest: SKIPPED` for the step and still passes;
+that line is a skip like any other and wants reading.
+
+`xpcog-gpui-tests` is `cargo test` over the crate's pure functions (the palette,
+contrast, parsing), Linux only; `tests/CMakeLists.txt` says why. For a quick
+type-check while editing, `cargo check --features selftest,sc55` in `app-gpui/`
+needs no CMake at all.
 
 ```sh
 ctest --preset linux-debug -R Gapless          # by ctest test name
@@ -197,24 +208,32 @@ rest.
 ## Architecture
 
 ```
-xpcog-winui (WinUI 3, Windows) ──┐
-                                 ├── xpcog-uicore ──┬── xpcog-platform (per-OS; NO toolkit)
-xpcog-gtk (GTK4, Linux) ─────────┘                  └── xpcog-codecs ──┬── xpcog-core (NO toolkit)
-xpcog-cli ── core + codecs ────────────────────────────────────────────┘
+xpcog-gpui (XPCog: C++ main + Rust crate on GPUI Kit)
+   └── xpcog-bridge (C++, cxx) ── xpcog-uicore ──┬── xpcog-platform (per-OS; NO toolkit)
+                                                 └── xpcog-codecs ──┬── xpcog-core (NO toolkit)
+xpcog-cli ── core + codecs ─────────────────────────────────────────┘
 ```
 
-**Only the two frontends link a UI toolkit, and each links its own.** `core`,
-`codecs`, `uicore` and `platform`'s *public headers* name no toolkit at all —
+**Only the Rust crate knows a UI toolkit, and no C++ does.** `core`, `codecs`,
+`uicore`, `platform`'s *public headers* and the bridge name none —
 `platform`'s implementations talk to Win32, C++/WinRT (`Windows.*`, the OS, not
 `Microsoft.UI.*`), GDBus and libsecret, but nothing they do may leak into a
-header the app includes. `app-winui/` (WinUI 3, Windows) includes no GTK or
-GLib and `app-gtk/` (GTK4/libadwaita, Linux) includes no WinUI; what both need
-lives in `uicore/` or `platform/`. This is enforced by
-`cmake/CheckNoToolkit.cmake` (which also fails on any Qt or wx include
-anywhere), and again by `xpcog-cli` linking no toolkit and by every Linux build
-having no WinUI at all, so a leak breaks a target. Keep it that way; it is the
-rule the Qt→wxWidgets move was a test of, the GTK frontend the second
-(`docs/GTKPORT.md`) and the WinUI one the third (`docs/WINUIPORT.md`).
+header the layers above include. The crate reaches C++ only through what
+`app-gpui/src/ffi.rs` declares, and `app-gpui/bridge/` is a flat facade over
+`app::Session` that both platforms compile. This is enforced by
+`cmake/CheckNoToolkit.cmake` (which fails on any Qt, wx, GTK or WinUI include
+anywhere, and on GLib outside `platform/src/linux`), and again by `xpcog-cli`
+linking no toolkit, so a leak breaks a target. Keep it that way; it is the rule
+the Qt→wxWidgets move was a test of, the GTK frontend the second
+(`docs/GTKPORT.md`), the WinUI one the third (`docs/WINUIPORT.md`) and this one
+the fourth (`docs/GPUIPORT.md`).
+
+**Everything reaches the interface on one thread, through one channel.**
+`Session`'s dispatcher posts a boxed task and its signals become `Event` values;
+both go down a single channel that one foreground GPUI task drains, and the
+`Player` entity (`app-gpui/src/player.rs`) re-emits the events to the views. A
+posted task is queued, never run in place. The playlist table pulls rows and
+cells from C++ as it draws rather than mirroring the playlist.
 
 **Codecs register at compile time.** Each codec exposes one registrar function and
 is declared with `xpcog_add_codec(NAME … REGISTER … SOURCES … DEPS …)`
@@ -241,7 +260,7 @@ different levels) to catch swapped, duplicated or silent channels.
 server, a route table that also generates the OpenAPI document, and `CallGate`,
 which is how a socket thread gets an answer out of the interface thread. It calls
 `IPlayerControl` (`core/include/xpcog/core/remote/PlayerControl.hpp`), which
-`app/` implements over `PlaybackController` and `AppCommands` and `xpcog-cli`
+`uicore/` implements over `PlaybackController` and `AppCommands` and `xpcog-cli`
 implements over an `AudioEngine`. Behind `XPCOG_WITH_REST`, off at run time as
 well, and `docs/REST.md` explains why both.
 
@@ -254,13 +273,14 @@ setting there, not in `Settings.hpp`.
 
 **The interface is translated; nothing below it is.** User-visible strings are
 marked with `tr()`, `trn()`, `trf()` and `XPCOG_TRANSLATE()` from
-`uicore/src/Translations.hpp` — in `uicore/src`, in `app-gtk/src`, and in
-`app-winui/src`, which spells them `app::tr()` — and with `_()` in the GTK
-player's Blueprint files. They are compiled from `uicore/locale/*.po` into the
-binary by `cmake/CompileCatalog.cmake`, and each player installs the catalogue
-with `app::installNeutralTranslations()` before its first window. Regenerate
-the template with `python tools/extract-messages.py` (on this machine, through
-WSL: there is no Windows Python); it also reports what each `.po` is missing.
+`uicore/src/Translations.hpp` — in `uicore/src`, and in `app-gpui/bridge`, which
+spells them `app::tr()` — and with the Rust functions of the same names in
+`app-gpui/src/tr.rs`, which call through to the same lookup. They are compiled
+from `uicore/locale/*.po` into the binary by `cmake/CompileCatalog.cmake`, and
+the bridge installs the catalogue with `app::installNeutralTranslations()`
+before the first window. Regenerate the template with
+`python tools/extract-messages.py` (on a Windows machine, through WSL: there is
+no Windows Python); it also reports what each `.po` is missing.
 `core`, `codecs` and `platform` have no catalogue and never will; the few
 strings of theirs a listener reads are mapped in the app layer, which is what
 `PlaylistView::heading()`'s comment is about. `uicore/locale/README.md` covers
@@ -283,9 +303,10 @@ model, settings, HTTP, scrobbling), `codecs/` (one directory per decoder),
 `platform/` (per-OS integration behind toolkit-free headers), `uicore/` (the
 application layer that links no toolkit -- playback controller, command tables,
 playlist edits, the remote control's player, the translation lookup, the
-catalogues), `app-winui/` (the Windows player, WinUI 3, built in code — no
-XAML compiler), `app-gtk/` (the Linux player, GTK4/libadwaita, its interface in
-Blueprint under `app-gtk/ui/`), `tools/cli/`, `tests/`, `assets/` (including
+catalogues), `app-gpui/` (the player: `src/` is the Rust crate, one file per
+window or pane, with `theme/` for the colours taken from album art; `bridge/` is
+the C++ facade it calls; `main.cpp` is the executable), `tools/cli/`, `tests/`,
+`assets/` (including
 the icons, `assets/icons/`), `packaging/windows/`, `packaging/linux/`,
 `packaging/arch/`, `packaging/flatpak/`.
 
@@ -316,8 +337,9 @@ behaviour that mirrors Cog — differences are meant to be documented, not
 accidental. `docs/MIDI.md` covers the three MIDI backends, `docs/HIGHLYCOMPLETE.md`
 the eight PSF emulator cores,
 `docs/WXPORT.md` the Qt→wxWidgets move, `docs/GTKPORT.md` the GTK frontend,
-`docs/WINUIPORT.md` the wxWidgets→WinUI move, and `docs/REST.md` the remote
-control.
+`docs/WINUIPORT.md` the wxWidgets→WinUI move, `docs/GPUIPORT.md` the move of
+both to one interface in Rust — including its deliberate differences from the
+two it replaced — and `docs/REST.md` the remote control.
 
 Not ported, and macOS-only: the Mac App Store sandbox, AudioUnit MIDI instrument
 hosting, AppleScript, Spotlight. That list records what did not travel; it is not

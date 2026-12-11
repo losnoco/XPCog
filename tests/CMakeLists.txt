@@ -447,7 +447,7 @@ catch_discover_tests(xpcog-tests)
 # a comment -- the same trade cmake/CheckNoToolkit.cmake makes, arrived at from
 # the other side.
 #
-# Gated on the player, like uicore/ itself, and built under either frontend.
+# Gated on the player, like uicore/ itself.
 # ---------------------------------------------------------------------------
 if(XPCOG_BUILD_APP)
     add_executable(xpcog-uicore-tests
@@ -480,115 +480,13 @@ if(XPCOG_BUILD_APP)
 endif()
 
 # ---------------------------------------------------------------------------
-# The WinUI player, opened.
-#
-# Its windows built and laid out with the real runtime: every pane the View
-# menu shows, Preferences page by page, the mini player and the About box. See
-# winui/test_winui.cpp for how it runs beside the XAML loop. Registered by hand
-# as one test, like the GTK suite below and for the same reason: the cases share
-# one application, which discovery would start once per case.
-#
-# Exit code 4 is a skip: no Windows App Runtime on the machine, so no window can
-# be made. CI installs the runtime first, so there it runs.
-# ---------------------------------------------------------------------------
-if(XPCOG_BUILD_WINUI_APP)
-    add_executable(xpcog-winui-tests winui/test_winui.cpp)
-    # The panel photograph only exists in a MIDI build, and so does the case
-    # that checks it is still compiled in.
-    if(XPCOG_WITH_MIDI)
-        target_sources(xpcog-winui-tests PRIVATE winui/test_sc55panel.cpp)
-    endif()
-    target_link_libraries(xpcog-winui-tests PRIVATE
-        xpcog-winuicore
-        Catch2::Catch2
-        XPCog::warnings)
-    set(XPCOG_WINUI_MANIFEST "${CMAKE_SOURCE_DIR}/app-winui/XPCog.manifest")
-    configure_file(winui/manifest.rc.in "${CMAKE_CURRENT_BINARY_DIR}/winui-manifest.rc" @ONLY)
-    target_sources(xpcog-winui-tests PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/winui-manifest.rc")
-    set_property(SOURCE "${CMAKE_CURRENT_BINARY_DIR}/winui-manifest.rc"
-        APPEND PROPERTY OBJECT_DEPENDS "${XPCOG_WINUI_MANIFEST}")
-    target_link_options(xpcog-winui-tests PRIVATE "/MANIFEST:NO")
-    set_target_properties(xpcog-winui-tests PROPERTIES FOLDER tests)
-    # The player stages what the windows load beside it -- the bootstrapper,
-    # Win2D, the icon -- in the bin/ this lands in too.
-    add_dependencies(xpcog-winui-tests xpcog-winui xpcog-assets)
-
-    add_test(NAME "the WinUI windows" COMMAND "$<TARGET_FILE:xpcog-winui-tests>")
-    set_tests_properties("the WinUI windows" PROPERTIES SKIP_RETURN_CODE 4)
-endif()
-
-# ---------------------------------------------------------------------------
-# The one suite that wants a screen: the GTK frontend's.
-#
-# Everything above is deliberately free of an application object, and this is
-# what could not be: a layout that recurses, a control squeezed below its own
-# minimum, a painted pane that draws nothing -- none of them exists until a
-# toolkit is handing real widgets real sizes. So the preferences dialog is
-# walked page by page, the equaliser's scales measured, the painted panes run
-# for a few frames, and GTK's own warnings are part of the verdict.
-#
-# Registered by hand rather than with catch_discover_tests(): discovery
-# generates its own add_test() calls and has nowhere to put a launcher, so a
-# discovered test would run bare -- passing on a developer's desktop and
-# skipping in every headless CI job. One entry, run under Xvfb where there is
-# one. Linux only because that is where the GTK frontend is, and where a
-# display can be conjured.
-# ---------------------------------------------------------------------------
-if(XPCOG_BUILD_GTK_APP)
-    add_executable(xpcog-gtk-tests gtk/test_gtkwidgets.cpp)
-
-    target_link_libraries(xpcog-gtk-tests PRIVATE
-        xpcog-gtkcore
-        Catch2::Catch2WithMain
-        XPCog::warnings)
-    if(XPCOG_WITH_LASTFM)
-        target_compile_definitions(xpcog-gtk-tests PRIVATE XPCOG_WITH_LASTFM=1)
-    else()
-        target_compile_definitions(xpcog-gtk-tests PRIVATE XPCOG_WITH_LASTFM=0)
-    endif()
-
-    set_target_properties(xpcog-gtk-tests PROPERTIES FOLDER tests)
-
-    find_program(XPCOG_XVFB_RUN NAMES xvfb-run)
-    if(XPCOG_XVFB_RUN)
-        # -a picks a free server number, so parallel ctest jobs do not collide
-        # over :99.
-        add_test(NAME "the GTK widgets that need a screen"
-                 COMMAND "${XPCOG_XVFB_RUN}" -a "$<TARGET_FILE:xpcog-gtk-tests>")
-    elseif(DEFINED ENV{CI})
-        # A developer without Xvfb has a desktop; a runner without it has
-        # nothing, and the case would skip in a job that stayed green -- the
-        # shape of coverage quietly going away. So this is the one
-        # configuration where a missing tool is an error.
-        message(FATAL_ERROR
-            "xvfb-run not found, and CI is set: the GTK tests would skip rather "
-            "than run. Install xvfb.")
-    else()
-        add_test(NAME "the GTK widgets that need a screen"
-                 COMMAND "$<TARGET_FILE:xpcog-gtk-tests>")
-    endif()
-    set_tests_properties("the GTK widgets that need a screen"
-                         PROPERTIES SKIP_RETURN_CODE 4)
-    if(XPCOG_XVFB_RUN)
-        # Under Xvfb the display is X, and GTK has to be told so: with
-        # GDK_BACKEND unset it tries Wayland first, and on a Wayland desktop
-        # the test windows open on the real screen. The suite pins this itself
-        # when it is unset; said here too. The lock is for running beside
-        # anything else that starts an Xvfb.
-        set_tests_properties("the GTK widgets that need a screen"
-                             PROPERTIES ENVIRONMENT_MODIFICATION "GDK_BACKEND=set:x11"
-                                        RESOURCE_LOCK xvfb)
-    endif()
-endif()
-
-# ---------------------------------------------------------------------------
 # xpcog-gpui --selftest: the GPUI player walking its own interface.
 #
 # Not a separate executable. The crate is a static library that only the
 # player's link line completes, so the thing that can be run is the player,
 # and the walk is compiled into it wherever tests are built
-# (app-gpui/CMakeLists.txt). It opens a real window, so like the GTK suite it
-# is one entry, under Xvfb where there is one. The player it drives plays to
+# (app-gpui/CMakeLists.txt). It opens a real window, so it is one entry and
+# not discovered case by case, under Xvfb where there is one. The player it drives plays to
 # nowhere and keeps its settings in memory.
 # ---------------------------------------------------------------------------
 if(TARGET xpcog-gpui)
@@ -604,7 +502,7 @@ if(TARGET xpcog-gpui)
                  COMMAND "${XPCOG_XVFB_RUN}" -a -s "-screen 0 1280x800x24"
                          "${CMAKE_CURRENT_SOURCE_DIR}/gpui/with-accessibility.sh"
                          "$<TARGET_FILE:xpcog-gpui>" --selftest)
-        # GPUI tries Wayland first, as GTK does, and on a Wayland desktop the
+        # GPUI tries Wayland first, and on a Wayland desktop the
         # window would open on the real screen.
         set_tests_properties("the GPUI player walks its interface"
                              PROPERTIES ENVIRONMENT_MODIFICATION "WAYLAND_DISPLAY=unset:"
@@ -645,8 +543,8 @@ endif()
 # Every test binary learns whether FFmpeg is built: the chapter cases accept
 # fragments only in the build the decoder does, and the cases whose fixtures
 # only FFmpeg can decode (WAV above all) compile out of the minimal build
-# rather than failing there. One define, all four targets.
-foreach(test_target xpcog-tests xpcog-uicore-tests xpcog-winui-tests xpcog-gtk-tests)
+# rather than failing there. One define, both targets.
+foreach(test_target xpcog-tests xpcog-uicore-tests)
     if(TARGET ${test_target})
         target_compile_definitions(${test_target} PRIVATE
             XPCOG_WITH_FFMPEG=$<BOOL:${XPCOG_WITH_FFMPEG}>)

@@ -111,6 +111,27 @@ than the window, so `xpcog-cli info` reports it too, and the folder is listed
 and the file read once per scan rather than once per track. Where both exist
 the embedded picture wins: it was put in that file on purpose.
 
+### Colours from the cover
+
+Preferences → Appearance → **Take the colours from the album art** tints the
+interface with the playing track's cover. It is off by default, and Cog has no
+counterpart; the setting is `themeFromAlbumArt`.
+
+One colour is taken from the picture: it is shrunk, its pixels are sorted into
+a handful of groups by a median cut in OKLab, and the group that is both
+colourful and common wins — colourfulness times the square root of its share,
+so a small vivid logo does not beat the colour the cover actually is. Greys are
+never chosen, and a cover that is all grey tints nothing.
+
+From that one colour come the accent — buttons, the selection, sliders, the
+played part of the waveform — and a few percent of it mixed into the window's
+surfaces. Lightness is not taken from the cover: each colour is fitted to the
+light or dark theme in use, and text on the accent is held to a contrast of
+4.5:1, so a pale cover cannot produce white text on yellow. A change of track
+fades to the new colours over a quarter of a second; a track with no cover, or
+the switch turned off, fades back to the system's. An explicit waveform colour
+set in Preferences still wins over the cover's.
+
 ## Gapless playback
 
 When a decoder reaches end of stream the engine opens the next track immediately,
@@ -440,11 +461,11 @@ The interface speaks **English** and **Spanish**, and follows the system by
 default. Preferences → General has the picker; it applies the next time XPCog
 starts, because a catalogue is chosen once, before the first window is built.
 
-The translations live in [`app/locale`](app/locale) as ordinary gettext `.po`
+The translations live in [`uicore/locale`](../uicore/locale) as ordinary gettext `.po`
 files and are compiled into the binary — there is nothing to install beside the
 executable and nothing that can go missing on one machine and not another. Adding
 a language is one `.po`, one line of CMake and one row of a table;
-[`app/locale/README.md`](app/locale/README.md) is the whole procedure, including
+[`uicore/locale/README.md`](../uicore/locale/README.md) is the whole procedure, including
 what is deliberately *not* translated and why.
 
 Two conventional tools are replaced by two small ones, for the same reason:
@@ -453,8 +474,8 @@ platform least likely to have it. `tools/extract-messages.py` stands in for
 `xgettext`, and `cmake/CompileCatalog.cmake` for `msgfmt`. Neither is on the
 build's critical path except the second, which is a CMake script.
 
-`core`, `codecs` and `platform` are not translated and cannot be: they link no
-toolkit, and so have no catalogue to consult. The handful of strings they produce
+`core`, `codecs` and `platform` are not translated and cannot be: the catalogue
+belongs to the layer above them, and they have none to consult. The handful of strings they produce
 that a listener reads — the playlist's column headings — are mapped in the app
 layer, which is what `PluginRegistry` and `PlaylistView` were already written to
 allow.

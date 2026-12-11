@@ -14,14 +14,14 @@
 # for the reason Harvest.cmake sets out: the deployed folder is assembled by
 # vcpkg's applocal post-build step, not by CMake, so there is nothing for CPack
 # to read. Everything past that -- the install-mode page, the file associations,
-# the Windows App Runtime, refusing to overwrite a running copy -- would be
+# refusing to overwrite a running copy -- would be
 # CPACK_NSIS_EXTRA_INSTALL_COMMANDS strings pasted into a template this file
 # cannot see, which is a worse place to keep NSIS than an NSIS script.
 
 # The extension list for the file associations, from the codec registry. A
 # program of its own rather than a switch on the player: it links the codecs
 # and nothing else, so it runs at packaging time on a build machine with no
-# window and no runtime, and the WinUI player has no --register to ask. Not in
+# window, and the player has no --register to ask. Not in
 # ALL; the installer builds it. Defined before the NSIS check, so the list it
 # produces can be looked at on a machine without NSIS.
 add_executable(xpcog-list-extensions EXCLUDE_FROM_ALL ListExtensions.cpp)
@@ -130,12 +130,6 @@ else()
         "negrutiu's NSIS fork builds a 64-bit one; see packaging/windows/CMakeLists.txt.")
 endif()
 
-# The runtime check and download; see WindowsAppRuntime.ps1. The values come
-# from cmake/XPCogWinAppSdk.cmake.
-file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/WindowsAppRuntime.ps1" XPCOG_RUNTIME_SCRIPT)
-set(XPCOG_RUNTIME_MINIMUM
-    "${XPCOG_WINAPPSDK_RUNTIME_MAJOR}.${XPCOG_WINAPPSDK_RUNTIME_MINOR}.${XPCOG_WINAPPSDK_RUNTIME_PATCH}.0")
-
 # NSIS wants four integers; the project has three.
 set(XPCOG_VERSION "${PROJECT_VERSION}")
 set(XPCOG_VERSION_4
@@ -169,7 +163,7 @@ add_custom_target(installer
     # Harvest first: the file lists the script !includes describe what this build
     # produced, so they have to be regenerated every time rather than cached.
     COMMAND "${CMAKE_COMMAND}"
-            -D "XPCOG_STAGE_DIR=$<TARGET_FILE_DIR:xpcog-winui>"
+            -D "XPCOG_STAGE_DIR=$<TARGET_FILE_DIR:xpcog-gpui>"
             -D "XPCOG_OUT_DIR=${XPCOG_GENERATED_DIR}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/Harvest.cmake"
     # And the file associations, from this build's codecs.
@@ -190,5 +184,5 @@ add_custom_target(installer
 # The app, and the assets it is packaged with -- xpcog-assets is an ALL target so
 # a plain build already staged them, but `--target installer` on a fresh tree
 # builds only what it names.
-add_dependencies(installer xpcog-winui xpcog-assets xpcog-list-extensions)
+add_dependencies(installer xpcog-gpui xpcog-assets xpcog-list-extensions)
 set_target_properties(installer PROPERTIES FOLDER packaging)

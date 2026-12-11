@@ -41,6 +41,12 @@ id: co.losno.XPCog
 runtime: org.gnome.Platform
 runtime-version: '50'
 sdk: org.gnome.Sdk
+# The interface's compiler. Not in the SDK itself: install
+# org.freedesktop.Sdk.Extension.rust-stable at the branch flatpak-builder
+# names when it is missing, which is the freedesktop release this GNOME SDK is
+# built on.
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
 command: XPCog
 
 # Every one of these is here because something in platform/src/linux or core/
@@ -85,13 +91,16 @@ cleanup:
   - '*.la'
 
 modules:
-  # No toolkit module: GTK 4.22, libadwaita 1.9, GLib 2.88, libsecret and
-  # blueprint-compiler are all in the GNOME 50 SDK, which is the floor
-  # cmake/XPCogGtk.cmake checks.
+  # No toolkit module. The interface is a Rust crate (app-gpui/) that cargo
+  # builds, with the compiler from the SDK extension named at the top; its
+  # crates are fetched during the build, like vcpkg's sources, under the same
+  # --share=network. GLib and libsecret, which platform/ speaks D-Bus and the
+  # password store with, are in the runtime.
   - name: xpcog
     buildsystem: simple
     # The line that keeps this off Flathub. See the note at the top.
     build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
       build-args:
         - --share=network
     sources:

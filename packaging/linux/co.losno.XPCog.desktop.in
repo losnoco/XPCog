@@ -39,8 +39,8 @@ StartupNotify=true
 # and show the right icon in the task list.
 #
 # Both halves of that pair are the application ID, which is not what they would
-# be by default: XPCogApp::Initialize sets the program name and the class name
-# before gtk_init, precisely so this key has one unambiguous thing to equal.
+# be by default: the player gives every window it opens the ID as its app_id,
+# which GPUI writes as the class too, so this key has one thing to equal.
 # Wayland needs no key here and offers none -- it matches the surface's app_id
 # against this file's basename, which is the same string again.
 StartupWMClass=@XPCOG_DESKTOP_ID@
