@@ -58,5 +58,10 @@ function(xpcog_embed_resources)
         VERBATIM)
 
     target_sources(${ARG_TARGET} PRIVATE "${_cpp}" "${_hpp}")
+    # Made now rather than by the command that fills it: the directory is PUBLIC,
+    # so it reaches the imported Rust library through the bridge, and CMake
+    # refuses to generate for an imported target whose include path does not
+    # exist yet -- which is every fresh build tree.
+    file(MAKE_DIRECTORY "${_dir}")
     target_include_directories(${ARG_TARGET} PUBLIC "${_dir}")
 endfunction()
