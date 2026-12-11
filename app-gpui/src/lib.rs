@@ -8,6 +8,7 @@
 mod app;
 mod assets;
 mod commands;
+mod dialogs;
 mod events;
 mod ffi;
 mod logging;

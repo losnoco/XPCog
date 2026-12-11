@@ -3,6 +3,7 @@
 #include "xpcog-bridge/ffi.h"
 
 #include "Commands.hpp"
+#include "Credits.hpp"
 #include "LastFmAccount.hpp"
 #include "ListenBrainzAccount.hpp"
 #include "LyricsText.hpp"
@@ -14,6 +15,7 @@
 #include "SignalChain.hpp"
 #include "SpeedCurve.hpp"
 #include "TrackText.hpp"
+#include "UrlHistory.hpp"
 #include "VisualizerChannels.hpp"
 #include "Translations.hpp"
 
@@ -810,6 +812,87 @@ void Player::speed_set(rust::Str key, double ratio) {
 std::int32_t speed_slider_max() { return app::kSpeedSliderMax; }
 double       speed_from_slider(std::int32_t position) { return app::speedFromSlider(position); }
 std::int32_t slider_from_speed(double ratio) { return app::sliderFromSpeed(ratio); }
+
+// --- dialogs ---------------------------------------------------------------------
+
+About Player::about() const {
+    About about;
+    about.version   = out(kVersionString);
+    about.comments  = out(app::tr("An audio player for Windows and Linux."));
+    about.website   = out(kProjectUrl);
+    about.issues    = out(std::string(kProjectUrl) + "/issues");
+    about.copyright = out(app::tr("Copyright \xC2\xA9 2026 the XPCog authors."));
+    for (const char* name : {"Vincent Spader", "Christopher Snowhill",
+                             "The Cog authors https://cog.losno.co"}) {
+        about.ported_from.push_back(out(std::string_view(name)));
+    }
+
+    const PluginRegistry& registry = *impl_->registry;
+    std::string formats = app::fmt(
+        app::trn("%zu decoder is compiled in. A file goes to the first row below that claims "
+                 "its extension:",
+                 "%zu decoders are compiled in. A file goes to the first row below that claims "
+                 "its extension:",
+                 registry.decoderCount()),
+        registry.decoderCount());
+    formats += "\n\n";
+    for (const DecoderDescriptor& decoder : registry.decoders()) {
+        formats += decoder.name;
+        formats += ": ";
+        std::string extensions;
+        for (const std::string_view extension : decoder.extensions) {
+            if (!extensions.empty()) {
+                extensions += ' ';
+            }
+            extensions += extension;
+        }
+        formats += extensions.empty() ? app::tr("chosen by scheme or MIME type") : extensions;
+        formats += '\n';
+    }
+    about.formats = out(formats);
+
+    const auto add = [&about](const std::string& group, std::span<const app::Component> rows) {
+        for (const app::Component& row : rows) {
+            about.credits.push_back(Credit{out(group), out(std::string_view(row.name)),
+                                           out(std::string_view(row.licence)),
+                                           out(app::tr(row.purpose))});
+        }
+    };
+    add(app::tr("The player"), app::playerComponents());
+    add(app::tr("The interface"), app::gpuiComponents());
+    add(app::tr("Formats"), app::codecComponents());
+    add(app::tr("Data"), app::dataComponents());
+    return about;
+}
+
+rust::Vec<rust::String> Player::url_history() const {
+    rust::Vec<rust::String> history;
+    for (const std::string& url : app::urlHistoryFrom(impl_->settings->UrlHistory())) {
+        history.push_back(out(url));
+    }
+    return history;
+}
+
+rust::String Player::open_typed_url(rust::Str typed) {
+    const std::string address = app::trimUrl(std::string_view(typed.data(), typed.size()));
+    if (address.empty()) {
+        return out(app::tr("Type an address first."));
+    }
+    // Validated against the same parser that will be asked to open it. A more
+    // permissive check would accept a bare path as a relative URL, so a
+    // mistyped address would be taken here and fail silently later.
+    const std::optional<Url> url = Url::parse(address);
+    if (!url) {
+        return out(app::trf("\xE2\x80\x9C%s\xE2\x80\x9D is not an address XPCog can open. It "
+                            "needs a scheme, such as https:// or file://.",
+                            address));
+    }
+    Settings& settings = *impl_->settings;
+    settings.setUrlHistory(app::joinUrlHistory(
+        app::urlHistoryWith(app::urlHistoryFrom(settings.UrlHistory()), address)));
+    impl_->session->addUrls({*url});
+    return out(std::string_view{});
+}
 
 // --- tags ------------------------------------------------------------------------
 

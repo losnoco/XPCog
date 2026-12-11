@@ -139,6 +139,31 @@ pub mod ffi {
         key: String,
     }
 
+    /// One row of the About box's credits.
+    #[derive(Clone, Debug)]
+    struct Credit {
+        /// The heading its table goes under, already translated.
+        group: String,
+        name: String,
+        licence: String,
+        purpose: String,
+    }
+
+    /// What the About box says.
+    #[derive(Clone, Debug, Default)]
+    struct About {
+        version: String,
+        comments: String,
+        website: String,
+        issues: String,
+        copyright: String,
+        /// Who Cog is by, a line each.
+        ported_from: Vec<String>,
+        /// Every decoder and the extensions it claims, as text to read or copy.
+        formats: String,
+        credits: Vec<Credit>,
+    }
+
     /// One entry of a picker: what is stored, and what is shown for it.
     #[derive(Clone, Debug)]
     struct Choice {
@@ -463,6 +488,13 @@ pub mod ffi {
         fn setting(self: &Player, key: &str) -> String;
         fn set_setting(self: Pin<&mut Player>, key: &str, value: &str);
         fn set_state(self: Pin<&mut Player>, key: &str, value: &str);
+
+        fn about(self: &Player) -> About;
+        /// The addresses Open URL has been given, oldest first.
+        fn url_history(self: &Player) -> Vec<String>;
+        /// Adds `text` to the playlist as an address and remembers it. Empty
+        /// when it was taken; otherwise what is wrong with it, to show.
+        fn open_typed_url(self: Pin<&mut Player>, text: &str) -> String;
 
         /// A tag editor over `tracks`; null when none of them can be edited.
         fn tag_editor(self: Pin<&mut Player>, tracks: &[u64]) -> UniquePtr<TagEditor>;

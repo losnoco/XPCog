@@ -49,6 +49,7 @@ struct Waveform;
 struct InfoField;
 struct Lyrics;
 struct EqBand;
+struct About;
 struct Choice;
 struct SettingDesc;
 struct AccountState;
@@ -178,6 +179,11 @@ public:
     void eq_select_preset(std::int32_t index);
     void eq_flatten();
     void speed_set(rust::Str key, double ratio);
+
+    // --- dialogs -----------------------------------------------------------
+    [[nodiscard]] About                   about() const;
+    [[nodiscard]] rust::Vec<rust::String> url_history() const;
+    [[nodiscard]] rust::String            open_typed_url(rust::Str text);
 
     // --- tags --------------------------------------------------------------
     [[nodiscard]] std::unique_ptr<TagEditor> tag_editor(rust::Slice<const std::uint64_t> tracks);

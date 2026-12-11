@@ -18,6 +18,10 @@ use crate::ffi::ffi::{self, CommandIds, MenuEntry};
 #[action(namespace = xpcog, no_json)]
 pub struct Command(pub i32);
 
+/// The one menu item that is not a command of the table: the list of the
+/// table's own shortcuts. Its number is one no command has.
+pub const SHORTCUTS: i32 = -2;
+
 /// The key context of a player window. Shortcuts with a modifier are bound here.
 pub const WINDOW_CONTEXT: &str = "XPCog";
 /// The key context of the playlist table. Bare keys — `Q`, `Del` — are bound
@@ -49,7 +53,22 @@ pub fn menus() -> Vec<Menu> {
             )),
         }
     }
-    menus.into_iter().map(|(_, menu)| menu).collect()
+    let mut menus: Vec<Menu> = menus.into_iter().map(|(_, menu)| menu).collect();
+    // Beside About, wherever the table put that.
+    let about = ids().help_about;
+    for menu in &mut menus {
+        if let Some(at) = menu.items.iter().position(|item| item.id == about) {
+            let mut entry = menu.items[at].clone();
+            entry.id = SHORTCUTS;
+            entry.label = crate::tr::tr("&Keyboard Shortcuts").replace('&', "");
+            entry.accelerator = String::new();
+            entry.kind = 0;
+            entry.separator_before = false;
+            menu.items.insert(at, entry);
+            break;
+        }
+    }
+    menus
 }
 
 /// `Ctrl+Shift+O` as the table spells it, as GPUI spells it: `ctrl-shift-o`.

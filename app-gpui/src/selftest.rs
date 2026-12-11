@@ -229,16 +229,41 @@ impl Walk {
                     typed.is_ok() && editor.read_with(&walk.cx, |editor, _| editor.changed())
                 });
                 self.hold("tags").await;
-                self.handle
-                    .update(&mut self.cx, |_, window, cx| {
-                        use gpui_kit::component::WindowExt as _;
-                        window.close_dialog(cx);
-                    })
-                    .ok();
-                self.settle().await;
+                self.close_dialog().await;
             }
             None => eprintln!("selftest: SKIPPED: the tag editor (these files' tags cannot be written)"),
         }
+
+        // About: its three pages, and a credits table that names the
+        // interface's own libraries.
+        self.command(commands::ids().help_about);
+        self.settle().await;
+        match self.view.read_with(&self.cx, |view, _| view.about_box()) {
+            Some(about) => {
+                self.check("About lists who the player is built on", |walk| {
+                    about.read_with(&walk.cx, |about, _| about.credit_count()) > 20
+                });
+                let before = crate::logging::errors();
+                for _ in 0..3 {
+                    about.update(&mut self.cx, |about, cx| about.turn(cx));
+                    self.settle().await;
+                }
+                self.hold("about").await;
+                self.check("every About page draws without an error", |_| crate::logging::errors() == before);
+            }
+            None => self.failures.push("About did not open".into()),
+        }
+        self.close_dialog().await;
+
+        self.command(commands::SHORTCUTS);
+        self.settle().await;
+        self.hold("shortcuts").await;
+        self.close_dialog().await;
+
+        self.command(commands::ids().file_open_url);
+        self.settle().await;
+        self.hold("url").await;
+        self.close_dialog().await;
 
         // The inspector is a window of its own, and says what the path is
         // while something is going down it.
@@ -305,6 +330,16 @@ impl Walk {
     }
 
     /// Sends a command the way a menu item does.
+    async fn close_dialog(&mut self) {
+        self.handle
+            .update(&mut self.cx, |_, window, cx| {
+                use gpui_kit::component::WindowExt as _;
+                window.close_dialog(cx);
+            })
+            .ok();
+        self.settle().await;
+    }
+
     fn command(&mut self, id: i32) {
         let sent = self.handle.update(&mut self.cx, |_, window, cx| {
             window.dispatch_action(Box::new(Command(id)), cx);

@@ -45,6 +45,19 @@ constexpr std::array kGtk = {
     Component{"libsecret", "LGPL-2.1-or-later", XPCOG_TRANSLATE("the password store")},
 };
 
+// The player written on GPUI. GLib and libsecret are the Linux build's, for
+// the same things they did under GTK: nothing here draws with them.
+constexpr std::array kGpui = {
+    Component{"GPUI Kit", "Apache-2.0", XPCOG_TRANSLATE("user interface")},
+    Component{"GPUI", "Apache-2.0", XPCOG_TRANSLATE("windowing and drawing")},
+    Component{"Taffy", "MIT", XPCOG_TRANSLATE("layout")},
+    Component{"AccessKit", "MIT OR Apache-2.0", XPCOG_TRANSLATE("screen readers and other assistive technology")},
+    Component{"cxx", "MIT OR Apache-2.0", XPCOG_TRANSLATE("the seam between the interface and the engine")},
+    Component{"Lucide", "ISC", XPCOG_TRANSLATE("icons")},
+    Component{"GLib", "LGPL-2.1-or-later", XPCOG_TRANSLATE("D-Bus, media keys and notifications")},
+    Component{"libsecret", "LGPL-2.1-or-later", XPCOG_TRANSLATE("the password store")},
+};
+
 constexpr std::array kCodecs = {
     Component{"FLAC", "BSD-3-Clause", XPCOG_TRANSLATE("FLAC")},
     Component{"libogg / libvorbis", "BSD-3-Clause", XPCOG_TRANSLATE("Ogg Vorbis")},
@@ -115,6 +128,7 @@ constexpr std::array kData = {
 std::span<const Component> playerComponents() { return kPlayer; }
 std::span<const Component> winuiComponents() { return kWinUI; }
 std::span<const Component> gtkComponents() { return kGtk; }
+std::span<const Component> gpuiComponents() { return kGpui; }
 std::span<const Component> codecComponents() { return kCodecs; }
 std::span<const Component> dataComponents() { return kData; }
 

@@ -29,7 +29,8 @@ use gpui_kit::{
 };
 
 use crate::assets::Glyph;
-use crate::commands::{self, Command, Menu, WINDOW_CONTEXT};
+use crate::commands::{self, Command, Menu, SHORTCUTS, WINDOW_CONTEXT};
+use crate::dialogs::{self, AboutBox, OpenUrl};
 use crate::events::{Effect, Event};
 use crate::ffi::ffi::{self, CommandState, MenuEntry, PlaylistTab};
 use crate::panes::equalizer::EqualizerPane;
@@ -104,6 +105,7 @@ pub struct MainWindow {
     /// Preferences' window and view, while it is open.
     preferences: Option<(AnyWindowHandle, Entity<Preferences>)>,
     tag_editor: Option<gpui_kit::WeakEntity<TagEditorView>>,
+    about_box: Option<gpui_kit::WeakEntity<AboutBox>>,
     /// What the side pane shows, when it is open.
     side: Option<SidePage>,
     /// The tools shown in the strip, by name.
@@ -282,6 +284,7 @@ impl MainWindow {
             inspector: None,
             preferences: None,
             tag_editor: None,
+            about_box: None,
             side,
             tools,
             menus: commands::menus(),
@@ -622,6 +625,8 @@ impl MainWindow {
             self.show_preferences(Page::Playlist, cx);
         } else if id == ids.help_about {
             self.about(window, cx);
+        } else if id == SHORTCUTS {
+            self.shortcuts(window, cx);
         } else if id == ids.view_signal_inspector {
             self.toggle_inspector(cx);
         } else if id == ids.view_file_tree {
@@ -687,27 +692,11 @@ impl MainWindow {
     }
 
     fn open_url(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("https://example.com/stream"));
         let player = self.player.clone();
-        let field = input.clone();
-        window.open_alert_dialog(cx, move |dialog, _, _| {
-            let player = player.clone();
-            let value = field.clone();
-            dialog
-                .title(tr("Open URL"))
-                .description(Input::new(&field).aria_label(tr("Address")))
-                .confirm()
-                .ok_text(tr("Open"))
-                .cancel_text(tr("Cancel"))
-                .on_ok(move |_, _, cx| {
-                    let url = value.read(cx).value().trim().to_owned();
-                    if url.is_empty() {
-                        return false;
-                    }
-                    player.update(cx, |player, _| player.ffi_mut().add_urls(&[url], -1));
-                    true
-                })
+        let view = cx.new(|cx| OpenUrl::new(player, window, cx));
+        let input = view.read(cx).input().clone();
+        window.open_dialog(cx, move |dialog, _, _| {
+            dialog.title(tr("Open URL")).width(px(480.)).child(view.clone())
         });
         window.focus(&input.focus_handle(cx), cx);
     }
@@ -1007,11 +996,24 @@ impl MainWindow {
     }
 
     fn about(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        window.open_alert_dialog(cx, |alert, _, _| {
-            alert
-                .title(ffi::version_banner())
-                .description(tr("An audio player for Windows and Linux, ported from Cog."))
-                .ok_text(tr("Close"))
+        let about = dialogs::about(self.player.read(cx));
+        let view = cx.new(|_| AboutBox::new(about));
+        self.about_box = Some(view.downgrade());
+        window.open_dialog(cx, move |dialog, _, _| {
+            dialog.title(tr("About XPCog")).width(px(520.)).child(view.clone())
+        });
+    }
+
+    /// The About box, while its dialog is open.
+    #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
+    pub fn about_box(&self) -> Option<Entity<AboutBox>> {
+        self.about_box.as_ref().and_then(|view| view.upgrade())
+    }
+
+    fn shortcuts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let menus = self.menus.clone();
+        window.open_dialog(cx, move |dialog, _, _| {
+            dialog.title(tr("Keyboard Shortcuts")).width(px(440.)).child(dialogs::shortcuts(&menus))
         });
     }
 
