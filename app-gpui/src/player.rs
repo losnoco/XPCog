@@ -127,6 +127,32 @@ impl Player {
         self.inner.as_mut().expect("the player outlives every view of it")
     }
 
+    /// A setting, as text; see `Bridge.hpp`'s `setting` for the spellings.
+    pub fn setting(&self, key: &str) -> String {
+        self.ffi().setting(key)
+    }
+
+    pub fn setting_bool(&self, key: &str) -> bool {
+        self.ffi().setting(key) == "true"
+    }
+
+    pub fn setting_i32(&self, key: &str) -> i32 {
+        self.ffi().setting(key).trim().parse().unwrap_or(0)
+    }
+
+    pub fn setting_f64(&self, key: &str) -> f64 {
+        self.ffi().setting(key).trim().parse().unwrap_or(0.0)
+    }
+
+    /// Writes a setting and has the session apply it.
+    pub fn set_setting(&mut self, key: &str, value: &str) {
+        self.ffi_mut().set_setting(key, value);
+    }
+
+    pub fn set_setting_bool(&mut self, key: &str, value: bool) {
+        self.ffi_mut().set_setting(key, if value { "true" } else { "false" });
+    }
+
     /// Carries out a command that needs nothing drawn. False means it is the
     /// interface's to deal with.
     pub fn invoke(&mut self, id: i32, selection: &[u64]) -> bool {

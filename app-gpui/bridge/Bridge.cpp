@@ -111,6 +111,10 @@ struct Player::Impl {
     /// the answer is kept until something that could change it happens.
     std::unordered_map<std::string, MetadataCapabilities> tagCaps;
 
+    /// What Session::waveformUpdated last carried. Kept because the event that
+    /// announces it is read later, from the queue, and has to find it.
+    std::shared_ptr<const WaveformSummary> waveform;
+
     std::vector<Subscription> subscriptions;
 
     [[nodiscard]] bool canEditTags(const std::vector<TrackId>& ids);
@@ -187,7 +191,10 @@ void Player::Impl::wire() {
                 to->announce_track(title, body, bytes);
             });
     observe(session->waveformUpdated,
-            [to](const std::shared_ptr<const WaveformSummary>&) { to->waveform_updated(); });
+            [this, to](const std::shared_ptr<const WaveformSummary>& summary) {
+                waveform = summary;
+                to->waveform_updated();
+            });
     observe(session->tracksUpdated, [to] { to->tracks_updated(); });
     observe(session->chaptersChanged, [to](const std::vector<Url>& files) {
         rust::Vec<rust::String> urls;
@@ -459,6 +466,24 @@ NowPlaying Player::now_playing() const {
     return describe(id, impl_->session->playlists().find(id));
 }
 
+Waveform Player::waveform() const {
+    Waveform shape;
+    if (const auto& summary = impl_->waveform) {
+        shape.bucket_count = summary->bucketCount;
+        shape.analysed     = summary->analysed;
+        shape.duration     = summary->duration;
+        shape.peak.reserve(summary->peak.size());
+        for (const std::uint8_t value : summary->peak) {
+            shape.peak.push_back(value);
+        }
+        shape.rms.reserve(summary->rms.size());
+        for (const std::uint8_t value : summary->rms) {
+            shape.rms.push_back(value);
+        }
+    }
+    return shape;
+}
+
 // --- the playlist on screen ------------------------------------------------------
 
 std::size_t Player::row_count() const { return impl_->session->view().rowCount(); }
@@ -644,6 +669,7 @@ rust::Vec<rust::String> Player::audio_extensions() const {
 
 // --- what needs no player ----------------------------------------------------------
 
+rust::String desktop_id() { return out(std::string_view(XPCOG_DESKTOP_ID)); }
 rust::String version_string() { return out(kVersionString); }
 
 rust::String version_banner() { return out(versionBanner()); }

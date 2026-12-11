@@ -45,6 +45,7 @@ struct CommandIds;
 struct CommandState;
 struct PlaylistTab;
 struct NowPlaying;
+struct Waveform;
 
 /// A callable on its way to the interface's thread. The session's Dispatcher
 /// hands these to Sink::post, and the Rust side runs each exactly once.
@@ -98,6 +99,8 @@ public:
     [[nodiscard]] double duration() const;
     [[nodiscard]] std::uint64_t current_track() const;
     [[nodiscard]] NowPlaying    now_playing() const;
+    /// The audible track's waveform as last published, or an empty one.
+    [[nodiscard]] Waveform      waveform() const;
 
     // --- the playlist on screen ----------------------------------------------
 
@@ -169,6 +172,8 @@ private:
 
 // --- what needs no player ------------------------------------------------
 
+/// The reverse-DNS application ID the window is published under on Linux.
+[[nodiscard]] rust::String desktop_id();
 [[nodiscard]] rust::String version_string();
 [[nodiscard]] rust::String version_banner();
 

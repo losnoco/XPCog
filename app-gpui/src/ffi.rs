@@ -101,6 +101,17 @@ pub mod ffi {
         display: String,
     }
 
+    /// `WaveformSummary`: a track's shape, as far as it has been analysed.
+    #[derive(Clone, Debug, Default)]
+    struct Waveform {
+        bucket_count: u32,
+        /// How many buckets, from the start, hold real values yet.
+        analysed: u32,
+        duration: f64,
+        peak: Vec<u8>,
+        rms: Vec<u8>,
+    }
+
     extern "Rust" {
         type Sink;
 
@@ -158,6 +169,7 @@ pub mod ffi {
         fn duration(self: &Player) -> f64;
         fn current_track(self: &Player) -> u64;
         fn now_playing(self: &Player) -> NowPlaying;
+        fn waveform(self: &Player) -> Waveform;
 
         fn row_count(self: &Player) -> usize;
         fn cell_text(self: &Player, row: usize, column: i32) -> String;
@@ -196,6 +208,8 @@ pub mod ffi {
 
         fn audio_extensions(self: &Player) -> Vec<String>;
 
+        /// `co.losno.XPCog`: what the desktop file is named for.
+        fn desktop_id() -> String;
         fn version_string() -> String;
         fn version_banner() -> String;
         fn tr(msgid: &str) -> String;

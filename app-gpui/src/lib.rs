@@ -6,10 +6,15 @@
 //! [`ffi`], and `bridge/Bridge.hpp` is where that seam is described.
 
 mod app;
+mod assets;
+mod commands;
 mod events;
 mod ffi;
 mod main_window;
+mod paint;
 mod player;
+mod playlist_table;
+mod seek_bar;
 mod tr;
 
 use std::ffi::{CStr, c_char, c_int};

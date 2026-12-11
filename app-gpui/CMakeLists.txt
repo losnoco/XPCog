@@ -49,6 +49,10 @@ target_link_libraries(xpcog-bridge
     PUBLIC  xpcog-uicore xpcog-codecs
     PRIVATE XPCog::warnings)
 
+# The window's app_id on Wayland, which is how a compositor finds the icon and
+# the desktop file. One spelling, the root CMakeLists.txt's.
+target_compile_definitions(xpcog-bridge PRIVATE XPCOG_DESKTOP_ID="${XPCOG_DESKTOP_ID}")
+
 set_target_properties(xpcog-bridge PROPERTIES FOLDER app-gpui)
 
 add_executable(xpcog-gpui main.cpp)
