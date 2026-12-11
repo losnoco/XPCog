@@ -28,3 +28,8 @@ packaging/arch/pkg/
 packaging/arch/*.pkg.tar*
 packaging/arch/*.tar.gz
 packaging/arch/vcpkg
+packaging/arch-gpui-git/src/
+packaging/arch-gpui-git/pkg/
+packaging/arch-gpui-git/*.pkg.tar*
+packaging/arch-gpui-git/vcpkg
+packaging/arch-gpui-git/XPCog
