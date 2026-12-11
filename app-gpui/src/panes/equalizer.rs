@@ -203,7 +203,12 @@ impl Render for EqualizerPane {
                                 div().h(px(SCALE_HEIGHT)).child(
                                     Slider::new(&self.sliders[ix])
                                         .vertical()
-                                        .accessibility_label(trf("%s Hz, decibels", &[&band.caption])),
+                                        .accessibility_label(if ix == 0 {
+                                            // The first is the preamp, which has no frequency.
+                                            tr("Preamp, decibels")
+                                        } else {
+                                            trf("%s Hz, decibels", &[&band.caption])
+                                        }),
                                 ),
                             )
                             .child(div().text_xs().child(band.caption.clone()))

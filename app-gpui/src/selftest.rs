@@ -24,6 +24,7 @@ use crate::main_window::MainWindow;
 use crate::panes::SidePage;
 use crate::player::Player;
 use crate::theme::{self, ThemeDriver, palette};
+use crate::tr::tr;
 
 static EXIT: AtomicI32 = AtomicI32::new(1);
 
@@ -209,6 +210,9 @@ impl Walk {
         for page in 0..pages {
             preferences.update(&mut self.cx, |view, cx| view.select(page, cx));
             self.settle().await;
+            if let Some(window) = self.view.read_with(&self.cx, |view, _| view.preferences_window()) {
+                self.all_named(&format!("Preferences page {page}"), window).await;
+            }
             if page == 2 {
                 self.hold("preferences").await;
             }
@@ -241,6 +245,8 @@ impl Walk {
                 self.check("typing a title makes the tags worth saving", |walk| {
                     typed.is_ok() && editor.read_with(&walk.cx, |editor, _| editor.changed())
                 });
+                let handle = self.handle;
+                self.all_named("the tag editor", handle).await;
                 self.hold("tags").await;
                 self.close_dialog().await;
             }
@@ -306,6 +312,8 @@ impl Walk {
             walk.player.read_with(&walk.cx, |player, _| player.paused)
         })
         .await;
+
+        self.accessibility().await;
 
         // The colours from the cover: the fixtures' folder has one, mostly
         // grey with a block of teal, and teal is what has to come out of it.
@@ -378,6 +386,9 @@ impl Walk {
         self.check("the main window is closed while it is up", |walk| {
             walk.cx.update(|cx| Shell::get(cx).read(cx).main().is_none())
         });
+        if let Some(mini) = self.cx.update(|cx| Shell::get(cx).read(cx).mini()) {
+            self.all_named("the mini player", mini).await;
+        }
         self.hold("mini").await;
         if let Some(mini) = self.cx.update(|cx| Shell::get(cx).read(cx).mini()) {
             let id = commands::ids().view_mini_player;
@@ -402,6 +413,177 @@ impl Walk {
 
     fn rows(&self) -> usize {
         self.player.read_with(&self.cx, |player, _| player.ffi().row_count())
+    }
+
+    /// What a screen reader is told about the main window, while a track is
+    /// paused in it.
+    ///
+    /// GPUI builds the accessibility tree only while an assistive technology
+    /// is listening, so this needs one: on Linux, a session bus whose
+    /// `org.a11y.Status.IsEnabled` is set (tests/gpui/with-accessibility.sh
+    /// arranges that). Without one there is nothing to look at, and the step
+    /// says so instead of passing.
+    async fn accessibility(&mut self) {
+        let handle = self.handle;
+        let Some((nodes, tree)) = self.spoken(handle, true).await else {
+            let message = "the accessibility tree was not built: no assistive technology is listening";
+            if std::env::var_os("XPCOG_SELFTEST_ACCESSIBILITY").is_some() {
+                self.failures.push(message.to_owned());
+            } else {
+                eprintln!("selftest: SKIPPED: {message}");
+            }
+            return;
+        };
+        if let Some(path) = std::env::var_os("XPCOG_SELFTEST_ACCESSIBILITY_DUMP") {
+            std::fs::write(path, serde_json::to_string_pretty(&tree).unwrap_or_default()).ok();
+        }
+
+        let gone = !nodes.iter().any(|node| node.role == "Dialog");
+        let headed: Vec<&str> = nodes
+            .iter()
+            .filter(|node| node.role == "ColumnHeader")
+            .map(|node| node.label.as_str())
+            .collect();
+        let named = |role: &str, label: &str| {
+            nodes.iter().find(|node| node.role == role && node.label == label)
+        };
+        let mut said = |what: &str, holds: bool| {
+            if holds {
+                eprintln!("selftest: ok: a screen reader is told {what}");
+            } else {
+                self.failures.push(format!("a screen reader is not told {what}"));
+            }
+        };
+
+        for label in ["Previous", "Play", "Stop", "Next"] {
+            let found = nodes.iter().any(|node| node.role == "Button" && node.label.contains(label))
+                || (label == "Play" && nodes.iter().any(|n| n.role == "Button" && n.label.contains("Pause")));
+            said(&format!("there is a {label} button"), found);
+        }
+        let position = named("Slider", &tr("Position"));
+        said("the seek bar is a slider called Position", position.is_some());
+        said(
+            "where in the track it is, as a time and as a number",
+            position.is_some_and(|node| node.value.contains(':') && node.number.is_some()),
+        );
+        said("the volume is a slider with a name", nodes.iter().any(|node| {
+            node.role == "Slider" && node.label == tr("Volume") && node.number.is_some()
+        }));
+        said("the playlist is a table called Playlist", named("Table", &tr("Playlist")).is_some());
+        said("nothing of a dialog that was closed", gone);
+        said(&format!("a heading for all six columns ({headed:?})"), {
+            headed.len() == 6 && headed.iter().all(|heading| !heading.is_empty())
+        });
+        said(
+            "the equaliser's preamp as a preamp",
+            nodes.iter().any(|node| node.role == "Slider" && node.label == tr("Preamp, decibels")),
+        );
+        said(
+            "a cell's text",
+            nodes.iter().any(|node| node.role == "Cell" && node.label.starts_with("tone-1")),
+        );
+        said(
+            "its columns by their headings",
+            ["Title", "Artist", "Album"].iter().all(|heading| {
+                nodes.iter().any(|node| node.role == "ColumnHeader" && node.label == tr(heading))
+            }),
+        );
+        let rows: Vec<&Spoken> =
+            nodes.iter().filter(|node| node.role == "Row" && node.label.contains("tone-")).collect();
+        // The table draws the rows that are on screen and no others, so how
+        // many it has is the table's to say, not a count of the rows found.
+        said("how many tracks the playlist has", {
+            named("Table", &tr("Playlist")).is_some_and(|table| table.rows == Some(5))
+        });
+        said("each track on screen as a row named for it", {
+            !rows.is_empty()
+                && rows.len() == nodes.iter().filter(|n| n.role == "Row" && n.selected.is_some()).count()
+        });
+        said("which rows are selected", rows.iter().all(|row| row.selected == Some(true)));
+        said(
+            "the menu bar's menus by name",
+            ["File", "View", "Playback"].iter().all(|menu| {
+                nodes.iter().any(|node| node.label == tr(menu))
+            }),
+        );
+        let meters: Vec<&Spoken> = nodes.iter().filter(|node| node.role == "Meter").collect();
+        said(
+            "each meter's channel and its level",
+            !meters.is_empty() && meters.iter().all(|m| !m.label.is_empty() && m.number.is_some()),
+        );
+        // A control nobody named is a control a screen reader reads as
+        // "button" and nothing else.
+        let unnamed: Vec<&str> = nodes
+            .iter()
+            .filter(|node| {
+                CONTROLS.contains(&node.role.as_str()) && node.label.is_empty() && !node.part_of_named
+            })
+            .map(|node| node.origin.as_str())
+            .collect();
+        said(
+            &format!("a name for every control (unnamed: {unnamed:?})"),
+            unnamed.is_empty(),
+        );
+    }
+
+    /// What a window's accessibility tree holds, once it has drawn a frame
+    /// with something in it -- and, with `settled`, one with no dialog in it:
+    /// a dialog closed a moment ago is still leaving. `None` where no tree is
+    /// being built.
+    async fn spoken(
+        &mut self,
+        handle: AnyWindowHandle,
+        settled: bool,
+    ) -> Option<(Vec<Spoken>, serde_json::Value)> {
+        let mut last = None;
+        for _ in 0..40 {
+            let tree = handle
+                .update(&mut self.cx, |_, window, _| {
+                    window.refresh();
+                    window.is_a11y_active().then(|| window.debug_a11y_tree_json()).flatten()
+                })
+                .ok()
+                .flatten()
+                .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok());
+            if let Some(tree) = tree {
+                let nodes = Spoken::all(&tree);
+                let ready = nodes.len() > 3
+                    && !(settled && nodes.iter().any(|node| node.role == "Dialog"));
+                last = (nodes.len() > 3).then_some((nodes, tree));
+                if ready {
+                    break;
+                }
+            }
+            self.sleep(Duration::from_millis(50)).await;
+        }
+        last
+    }
+
+    /// Fails for every control in a window that a screen reader would read as
+    /// its kind and nothing else. Says nothing where no tree is being built;
+    /// [`Walk::accessibility`] is the step that reports that.
+    async fn all_named(&mut self, what: &str, handle: AnyWindowHandle) {
+        let Some((nodes, tree)) = self.spoken(handle, false).await else { return };
+        let unnamed: Vec<&str> = nodes
+            .iter()
+            .filter(|node| {
+                CONTROLS.contains(&node.role.as_str()) && node.label.is_empty() && !node.part_of_named
+            })
+            .map(|node| node.origin.as_str())
+            .collect();
+        if unnamed.is_empty() {
+            eprintln!("selftest: ok: every control in {what} has a name");
+        } else {
+            // The whole tree, for whoever has to find out which control it is.
+            let dump = std::env::temp_dir()
+                .join("xpcog-gpui-selftest")
+                .join(format!("unnamed-{}.json", what.replace(' ', "-")));
+            std::fs::write(&dump, serde_json::to_string_pretty(&tree).unwrap_or_default()).ok();
+            self.failures.push(format!(
+                "{what} has controls with no name: {unnamed:?} (the tree is in {})",
+                dump.display()
+            ));
+        }
     }
 
     fn tabs(&self) -> usize {
@@ -466,6 +648,65 @@ impl Walk {
         if std::env::var("XPCOG_SELFTEST_HOLD").is_ok_and(|held| held == step) {
             eprintln!("selftest: holding at {step}");
             self.sleep(Duration::from_secs(4)).await;
+        }
+    }
+}
+
+/// The roles a listener operates, and so the ones that have to have a name.
+const CONTROLS: [&str; 9] = [
+    "Button", "Slider", "CheckBox", "Switch", "TextInput", "ComboBox", "Tab", "MenuItem", "Link",
+];
+
+/// One node of the accessibility tree, as GPUI's dump has it.
+struct Spoken {
+    role: String,
+    label: String,
+    value: String,
+    number: Option<f64>,
+    selected: Option<bool>,
+    /// For a table, how many rows it says it has.
+    rows: Option<u64>,
+    /// Where in the source the element is, for saying which one is wrong.
+    origin: String,
+    /// The typing part of a spin button that has a name: the component
+    /// library builds a number field as a named spin button around a text
+    /// field, and the name is read for the pair.
+    part_of_named: bool,
+}
+
+impl Spoken {
+    fn all(tree: &serde_json::Value) -> Vec<Self> {
+        let Some(nodes) = tree["nodes"].as_object() else { return Vec::new() };
+        let mut inside = std::collections::HashSet::new();
+        for node in nodes.values() {
+            if node["aria"]["role"] == "SpinButton"
+                && node["aria"]["label"].as_str().is_some_and(|label| !label.is_empty())
+            {
+                for child in node["children"].as_array().into_iter().flatten() {
+                    inside.insert(child.as_str().unwrap_or_default().to_owned());
+                }
+            }
+        }
+        nodes
+            .iter()
+            .map(|(id, node)| Self { part_of_named: inside.contains(id), ..Self::from(node) })
+            .collect()
+    }
+}
+
+impl From<&serde_json::Value> for Spoken {
+    fn from(node: &serde_json::Value) -> Self {
+        let aria = &node["aria"];
+        let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_owned();
+        Self {
+            role: text(&aria["role"]),
+            label: text(&aria["label"]),
+            value: text(&aria["value"]),
+            number: aria["numeric_value"].as_f64(),
+            selected: aria["selected"].as_bool(),
+            rows: aria["row_count"].as_u64(),
+            origin: format!("{} {}", text(&node["element_id"]), text(&node["source_location"])),
+            part_of_named: false,
         }
     }
 }

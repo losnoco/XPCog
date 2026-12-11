@@ -23,6 +23,8 @@ crate-type = ["staticlib", "rlib"]
 gpui-kit = "=0.13.0"
 cxx = "1.0"
 futures = "0.3"
+# Only the self-test reads JSON: the accessibility tree GPUI dumps.
+serde_json = { version = "1", optional = true }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
 log = "0.4"
 smallvec = "1"
@@ -35,7 +37,7 @@ raw-window-handle = "0.6"
 # The self-test: `xpcog-gpui --selftest` walks the real interface on a player
 # that plays to nowhere. Turned on by CMake wherever tests are built, and left
 # out of a build that has none.
-selftest = []
+selftest = ["dep:serde_json"]
 # The SC-55 front panel; on with XPCOG_WITH_MIDI.
 sc55 = []
 

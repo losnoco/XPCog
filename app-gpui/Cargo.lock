@@ -8851,6 +8851,7 @@ dependencies = [
  "image",
  "log",
  "raw-window-handle",
+ "serde_json",
  "smallvec",
 ]
 

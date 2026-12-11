@@ -949,6 +949,12 @@ impl MainWindow {
         self.preferences.as_ref().map(|(_, view)| view.clone())
     }
 
+    /// The window Preferences is in, if it is open.
+    #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
+    pub fn preferences_window(&self) -> Option<gpui_kit::AnyWindowHandle> {
+        self.preferences.as_ref().map(|(window, _)| (*window).into())
+    }
+
     /// Closes Preferences, if it is open.
     #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
     pub fn close_preferences(&mut self, cx: &mut Context<Self>) {

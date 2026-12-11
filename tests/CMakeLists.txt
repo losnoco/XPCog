@@ -594,8 +594,16 @@ endif()
 if(TARGET xpcog-gpui)
     find_program(XPCOG_XVFB_RUN NAMES xvfb-run)
     if(XPCOG_XVFB_RUN)
+        # On a session bus of its own with accessibility switched on, which is
+        # what makes GPUI build the tree a screen reader is given; the walk
+        # checks it. Where the wrapper cannot arrange that it says so, and the
+        # walk reports the step as skipped.
         add_test(NAME "the GPUI player walks its interface"
-                 COMMAND "${XPCOG_XVFB_RUN}" -a "$<TARGET_FILE:xpcog-gpui>" --selftest)
+                 # A screen the window fits on. xvfb-run's own is 640 by 480,
+                 # and the walk would be of a window squeezed into it.
+                 COMMAND "${XPCOG_XVFB_RUN}" -a -s "-screen 0 1280x800x24"
+                         "${CMAKE_CURRENT_SOURCE_DIR}/gpui/with-accessibility.sh"
+                         "$<TARGET_FILE:xpcog-gpui>" --selftest)
         # GPUI tries Wayland first, as GTK does, and on a Wayland desktop the
         # window would open on the real screen.
         set_tests_properties("the GPUI player walks its interface"
@@ -610,6 +618,28 @@ if(TARGET xpcog-gpui)
                  COMMAND "$<TARGET_FILE:xpcog-gpui>" --selftest)
     endif()
     set_tests_properties("the GPUI player walks its interface" PROPERTIES TIMEOUT 180)
+
+    # The crate's own unit tests: the palette, contrast, the theme's fades,
+    # key and colour parsing -- what is a pure function of its arguments.
+    #
+    # `cargo test` has to link a test binary, and the crate alone does not
+    # link: half of it is calls into the bridge, which only the player's link
+    # line supplies. None of the unit tests makes such a call, so the test
+    # binary is linked with those symbols left unresolved. That is a GNU
+    # linker option, so this is registered on Linux only; the tests are of
+    # arithmetic, which does not differ on Windows. It builds in a tree of its
+    # own because the flag changes every dependency's fingerprint.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        find_program(XPCOG_CARGO NAMES cargo REQUIRED)
+        add_test(NAME "xpcog-gpui-tests"
+                 COMMAND "${CMAKE_COMMAND}" -E env
+                         "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/cargo-test"
+                         "XPCOG_VERSION=${PROJECT_VERSION}"
+                         "RUSTFLAGS=-C link-arg=-Wl,--unresolved-symbols=ignore-all"
+                         "${XPCOG_CARGO}" test --locked --lib
+                 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/app-gpui")
+        set_tests_properties("xpcog-gpui-tests" PROPERTIES TIMEOUT 1800)
+    endif()
 endif()
 
 # Every test binary learns whether FFmpeg is built: the chapter cases accept

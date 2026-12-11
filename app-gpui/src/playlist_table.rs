@@ -382,6 +382,14 @@ impl PlaylistTable {
                 h_flex()
                     .id(("playlist-th", ix))
                     .role(Role::ColumnHeader)
+                    // The first column's heading is blank to the eye; it
+                    // still has to be called something.
+                    .aria_label(if column == Column::Status {
+                        tr("Status").into()
+                    } else {
+                        self.headings[ix].clone()
+                    })
+                    .aria_column_index(ix + 1)
                     .relative()
                     .w(px(self.widths[ix]))
                     .h_full()
@@ -463,8 +471,14 @@ impl PlaylistTable {
                 let selected = self.selected.contains(&data.track);
                 let current = data.flags & FLAG_CURRENT != 0;
                 let failed = data.flags & FLAG_ERROR != 0;
-                let label: SharedString =
-                    format!("{}, {}, {}", data.cells[2], data.cells[3], data.cells[4]).into();
+                // Title, artist, album -- those of them the track has.
+                let label: SharedString = [&data.cells[2], &data.cells[3], &data.cells[4]]
+                    .into_iter()
+                    .filter(|text| !text.is_empty())
+                    .map(|text| text.as_ref())
+                    .collect::<Vec<&str>>()
+                    .join(", ")
+                    .into();
                 let drag_label: SharedString = if dragged_ids.len() > 1 && selected {
                     crate::tr::trnf("%zu track", "%zu tracks", dragged_ids.len(), &[&dragged_ids.len()])
                         .into()
@@ -531,6 +545,10 @@ impl PlaylistTable {
                         let cell = div()
                             .id(("cell", ix))
                             .role(Role::Cell)
+                            .aria_column_index(ix + 1)
+                            .when(column != Column::Status, |this| {
+                                this.aria_label(data.cells[ix].clone())
+                            })
                             .w(px(widths[ix]))
                             .flex_shrink_0()
                             .px_2()

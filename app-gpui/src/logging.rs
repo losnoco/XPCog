@@ -22,13 +22,26 @@ impl Log for Stderr {
         if !self.enabled(record.metadata()) {
             return;
         }
-        if record.level() == Level::Error {
+        let text = record.args().to_string();
+        if record.level() == Level::Error && !expected(&text) {
             ERRORS.fetch_add(1, Ordering::Relaxed);
         }
-        eprintln!("xpcog: {}: {}: {}", record.level(), record.target(), record.args());
+        eprintln!("xpcog: {}: {}: {}", record.level(), record.target(), text);
     }
 
     fn flush(&self) {}
+}
+
+/// Errors that are printed but not counted, because they report nothing wrong.
+///
+/// There is one. With a screen reader running, GPUI answers "accessibility was
+/// switched on for this window" by redrawing the window, on a task that can
+/// run after the window has been closed -- the inspector, or the main window
+/// making way for the mini player. It then logs that the window was not found,
+/// as an error, though a closed window not being redrawn is what should happen
+/// (gpui `Window::new`, "handling accessibility activation").
+fn expected(text: &str) -> bool {
+    text.contains("handling accessibility activation") && text.contains("window not found")
 }
 
 pub fn install() {
