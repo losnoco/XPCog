@@ -15,6 +15,7 @@
 #include "SignalChain.hpp"
 #include "SpeedCurve.hpp"
 #include "TrackText.hpp"
+#include "TrayMenu.hpp"
 #include "UrlHistory.hpp"
 #include "VisualizerChannels.hpp"
 #include "Translations.hpp"
@@ -39,6 +40,7 @@
 #include "xpcog/core/scrobble/Scrobbler.hpp"
 #include "xpcog/platform/DesktopIdentity.hpp"
 #include "xpcog/platform/EventPump.hpp"
+#include "xpcog/platform/Notifier.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
 
 #include <algorithm>
@@ -49,6 +51,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -143,6 +146,19 @@ struct Player::Impl {
     std::unique_ptr<Settings>       settings;
     std::unique_ptr<PluginRegistry> registry;
     std::unique_ptr<app::Session>   session;
+
+    // The player's presence outside its window: a tray icon where the
+    // desktop has a tray, and notifications. Neither is made in a rehearsal,
+    // which must leave the real desktop alone.
+    std::unique_ptr<platform::TrayIcon> tray;
+    std::unique_ptr<platform::Notifier> notifier;
+    app::TrayState                      trayState;
+    bool                                hasTray = false;
+
+    void makePresence();
+    void refreshTray();
+    void notify(const std::string& title, const std::string& body,
+                const std::shared_ptr<const std::vector<std::byte>>& cover);
 
     /// Whether a file's tags can be written, by URL. Asking opens the file, so
     /// the answer is kept until something that could change it happens.
@@ -306,11 +322,19 @@ void Player::Impl::wire() {
         tagCaps.clear();
         to->scan_finished();
     });
-    observe(session->trackChanged, [to](TrackId id, const PlaylistEntry* entry, bool looping) {
-        to->track_changed(describe(id, entry), looping);
+    observe(session->trackChanged,
+            [this, to](TrackId id, const PlaylistEntry* entry, bool looping) {
+                trayState.title  = entry != nullptr ? entry->title() : std::string{};
+                trayState.artist = entry != nullptr ? entry->artist.str() : std::string{};
+                refreshTray();
+                to->track_changed(describe(id, entry), looping);
+            });
+    observe(session->playbackStateChanged, [this, to](bool playing, bool paused) {
+        trayState.playing = playing;
+        trayState.paused  = paused;
+        refreshTray();
+        to->playback_state_changed(playing, paused);
     });
-    observe(session->playbackStateChanged,
-            [to](bool playing, bool paused) { to->playback_state_changed(playing, paused); });
     observe(session->positionChanged,
             [to](double seconds, double duration) { to->position_changed(seconds, duration); });
     observe(session->effectApplied, [to](app::Effect effect, const std::string& key) {
@@ -321,14 +345,9 @@ void Player::Impl::wire() {
     observe(session->quitRequested, [to] { to->quit_requested(); });
     observe(session->volumeChanged, [to](double gain) { to->volume_changed(gain); });
     observe(session->announceTrack,
-            [to](const std::string& title, const std::string& body,
-                 const std::shared_ptr<const std::vector<std::byte>>& cover) {
-                rust::Slice<const std::uint8_t> bytes;
-                if (cover && !cover->empty()) {
-                    bytes = rust::Slice<const std::uint8_t>(
-                        reinterpret_cast<const std::uint8_t*>(cover->data()), cover->size());
-                }
-                to->announce_track(title, body, bytes);
+            [this](const std::string& title, const std::string& body,
+                   const std::shared_ptr<const std::vector<std::byte>>& cover) {
+                notify(title, body, cover);
             });
     observe(session->waveformUpdated,
             [this, to](const std::shared_ptr<const WaveformSummary>& summary) {
@@ -344,6 +363,60 @@ void Player::Impl::wire() {
         }
         to->chapters_changed(std::move(urls));
     });
+}
+
+void Player::Impl::makePresence() {
+    Sink*                  to   = &*sink;
+    const platform::Dispatcher post = [to](std::function<void()> work) {
+        to->post(std::make_unique<Task>(std::move(work)));
+    };
+    tray = platform::TrayIcon::create(post);
+    if (tray->isAvailable()) {
+        subscriptions.push_back(tray->activated.connect([to] { to->show_requested(); }));
+        subscriptions.push_back(tray->menuItemActivated.connect([to](int id) {
+            if (id == app::kTrayShowWindowId) {
+                to->show_requested();
+            } else {
+                to->tray_command(id);
+            }
+        }));
+        hasTray = true;
+    }
+    notifier = platform::Notifier::create(post);
+    refreshTray();
+}
+
+void Player::Impl::refreshTray() {
+    if (!hasTray) {
+        return;
+    }
+    tray->setToolTip("XPCog", app::trayTooltipBody(trayState));
+    tray->setMenu(app::trayMenuModel(trayState, /*withWindowItems=*/true));
+}
+
+void Player::Impl::notify(const std::string& title, const std::string& body,
+                          const std::shared_ptr<const std::vector<std::byte>>& cover) {
+    if (!notifier || !notifier->isAvailable()) {
+        return;
+    }
+    platform::Notification notification;
+    notification.title = title;
+    notification.body  = body;
+    if (cover && !cover->empty()) {
+        // By path: the cover is whatever the file carried, and the desktop
+        // decodes more kinds of picture than this player has reason to.
+        const std::filesystem::path file =
+            pathFromUtf8(platform::cacheDirectory()) / "notification-cover";
+        std::error_code error;
+        std::filesystem::create_directories(file.parent_path(), error);
+        std::ofstream out(file, std::ios::binary | std::ios::trunc);
+        out.write(reinterpret_cast<const char*>(cover->data()),
+                  static_cast<std::streamsize>(cover->size()));
+        if (out.flush()) {
+            notification.imagePath = pathToUtf8(file);
+        }
+    }
+    notifier->show(notification);
 }
 
 Player::Player(rust::Box<Sink> sink, bool rehearsal)
@@ -400,6 +473,7 @@ std::unique_ptr<Player> make_player(rust::Box<Sink> sink, bool rehearsal) {
 void Player::start(std::size_t nativeWindow) {
     if (!impl_->rehearsal) {
         impl_->session->attachDesktop(reinterpret_cast<void*>(nativeWindow));
+        impl_->makePresence();
     }
     impl_->session->start();
 }
@@ -812,6 +886,52 @@ void Player::speed_set(rust::Str key, double ratio) {
 std::int32_t speed_slider_max() { return app::kSpeedSliderMax; }
 double       speed_from_slider(std::int32_t position) { return app::speedFromSlider(position); }
 std::int32_t slider_from_speed(double ratio) { return app::sliderFromSpeed(ratio); }
+
+// --- presence --------------------------------------------------------------------
+
+bool Player::has_tray() const { return impl_->hasTray; }
+
+void Player::set_tray_icon(rust::Vec<TrayPicture> pictures) {
+    if (!impl_->hasTray) {
+        return;
+    }
+    std::vector<platform::TrayImage> images;
+    for (const TrayPicture& picture : pictures) {
+        const std::size_t bytes = static_cast<std::size_t>(picture.width) *
+                                  static_cast<std::size_t>(picture.height) * 4;
+        if (picture.width <= 0 || picture.height <= 0 || picture.argb.size() != bytes) {
+            continue;
+        }
+        platform::TrayImage image;
+        image.width  = picture.width;
+        image.height = picture.height;
+        image.argb.resize(bytes);
+        std::memcpy(image.argb.data(), picture.argb.data(), bytes);
+        images.push_back(std::move(image));
+    }
+    impl_->tray->setIcon(images);
+}
+
+bool Player::closes_to_tray() const { return impl_->hasTray && impl_->settings->CloseToTray(); }
+
+void Player::announce_hidden() {
+    Settings& settings = *impl_->settings;
+    if (settings.TrayHideAnnounced()) {
+        return;
+    }
+    settings.setTrayHideAnnounced(true);
+    impl_->notify(app::tr("XPCog is still running"),
+                  app::tr("Playback continues. Use the tray icon to bring the window back or to "
+                          "quit."),
+                  nullptr);
+}
+
+void Player::remove_tray() {
+    if (impl_->tray) {
+        impl_->tray->remove();
+    }
+    impl_->hasTray = false;
+}
 
 // --- dialogs ---------------------------------------------------------------------
 

@@ -50,6 +50,7 @@ struct InfoField;
 struct Lyrics;
 struct EqBand;
 struct About;
+struct TrayPicture;
 struct Choice;
 struct SettingDesc;
 struct AccountState;
@@ -179,6 +180,13 @@ public:
     void eq_select_preset(std::int32_t index);
     void eq_flatten();
     void speed_set(rust::Str key, double ratio);
+
+    // --- presence ----------------------------------------------------------
+    [[nodiscard]] bool has_tray() const;
+    void               set_tray_icon(rust::Vec<TrayPicture> pictures);
+    [[nodiscard]] bool closes_to_tray() const;
+    void               announce_hidden();
+    void               remove_tray();
 
     // --- dialogs -----------------------------------------------------------
     [[nodiscard]] About                   about() const;

@@ -2,13 +2,10 @@
 
 use std::ffi::c_int;
 
-use gpui_kit::component::TitleBar;
-use gpui_kit::{
-    App, AppContext as _, Bounds, WindowBounds, WindowOptions, application, px, size,
-};
+use gpui_kit::{App, QuitMode, application};
 
 use crate::ffi::ffi;
-use crate::main_window::{GEOMETRY_KEY, MainWindow};
+use crate::desktop::Shell;
 use crate::player::Player;
 
 pub fn run(arguments: Vec<String>) -> c_int {
@@ -29,22 +26,12 @@ pub fn run(arguments: Vec<String>) -> c_int {
         gpui_kit::init(cx);
         crate::commands::bind_keys(cx);
 
+        // Closing the last window is not quitting: the player may be in the
+        // tray, or between its main window and its mini one.
+        cx.set_quit_mode(QuitMode::Explicit);
+
         let player = Player::new(rehearsal, cx);
-        let window_player = player.clone();
-        let (width, height) = saved_size(&player.read(cx).setting(GEOMETRY_KEY));
-        let options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                None,
-                size(px(width), px(height)),
-                cx,
-            ))),
-            window_min_size: Some(size(px(640.), px(360.))),
-            app_id: Some(ffi::desktop_id()),
-            ..TitleBar::window_options()
-        };
-        let window = gpui_kit::open_window(options, cx, move |window, cx| {
-            cx.new(|cx| MainWindow::new(window_player, window, cx))
-        });
+        let shell = Shell::install(player.clone(), cx);
 
         player.update(cx, |player, _| {
             player.start(0);
@@ -52,13 +39,12 @@ pub fn run(arguments: Vec<String>) -> c_int {
                 open(player, &opened);
             }
         });
+        shell.update(cx, |shell, cx| shell.show_tray(cx));
 
         #[cfg(feature = "selftest")]
         if rehearsal {
-            crate::selftest::start(player, window, cx);
-            return;
+            crate::selftest::start(player, cx);
         }
-        window.detach();
     });
 
     #[cfg(feature = "selftest")]
@@ -66,16 +52,6 @@ pub fn run(arguments: Vec<String>) -> c_int {
         return crate::selftest::exit_code();
     }
     0
-}
-
-/// `width,height` as the last run left it, or the size the window starts at.
-fn saved_size(text: &str) -> (f32, f32) {
-    const DEFAULT: (f32, f32) = (1100., 680.);
-    let mut parts = text.split(',').map(|part| part.trim().parse::<f32>());
-    match (parts.next(), parts.next()) {
-        (Some(Ok(width)), Some(Ok(height))) if width >= 320. && height >= 200. => (width, height),
-        _ => DEFAULT,
-    }
 }
 
 /// Hands the session whatever a launch named: URLs as URLs, everything else as
@@ -96,19 +72,5 @@ pub fn open(player: &mut Player, arguments: &[String]) {
     }
     if !urls.is_empty() {
         player.ffi_mut().add_urls(&urls, -1);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::saved_size;
-
-    #[test]
-    fn a_saved_size_is_two_numbers_or_the_default() {
-        assert_eq!(saved_size("900,600"), (900., 600.));
-        assert_eq!(saved_size(""), (1100., 680.));
-        assert_eq!(saved_size("900"), (1100., 680.));
-        assert_eq!(saved_size("10,10"), (1100., 680.));
-        assert_eq!(saved_size("a,b"), (1100., 680.));
     }
 }

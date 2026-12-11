@@ -30,6 +30,7 @@ use gpui_kit::{
 
 use crate::assets::Glyph;
 use crate::commands::{self, Command, Menu, SHORTCUTS, WINDOW_CONTEXT};
+use crate::desktop::Shell;
 use crate::dialogs::{self, AboutBox, OpenUrl};
 use crate::events::{Effect, Event};
 use crate::ffi::ffi::{self, CommandState, MenuEntry, PlaylistTab};
@@ -260,7 +261,8 @@ impl MainWindow {
                 if let Some(this) = this.upgrade() {
                     this.update(cx, |this, cx| this.persist(window, cx));
                 }
-                cx.quit();
+                let shell = Shell::get(cx);
+                shell.update(cx, |shell, cx| shell.main_closed(cx));
                 true
             }
         });
@@ -430,7 +432,7 @@ impl MainWindow {
 
     /// Writes what the next run restores: the window's size, the columns, the
     /// open panes, and the session's own state.
-    fn persist(&mut self, window: &Window, cx: &mut Context<Self>) {
+    pub fn persist(&mut self, window: &Window, cx: &mut Context<Self>) {
         let size = window.bounds().size;
         let geometry = format!("{:.0},{:.0}", f32::from(size.width), f32::from(size.height));
         let columns = self.table.read(cx).widths_text();
@@ -530,11 +532,6 @@ impl MainWindow {
             Event::EffectApplied { effect: Effect::RefreshSpeed, .. } => {
                 self.speed.update(cx, |pane, cx| pane.refresh(window, cx));
             }
-            Event::RaiseRequested => {
-                window.activate_window();
-                cx.activate(true);
-            }
-            Event::QuitRequested => self.quit(window, cx),
             _ => {}
         }
         self.refresh_states(cx);
@@ -606,7 +603,12 @@ impl MainWindow {
         } else if id == ids.playlist_save_selection {
             self.save_playlist(selection, cx);
         } else if id == ids.file_quit {
-            self.quit(window, cx);
+            self.quit(cx);
+        } else if id == ids.view_mini_player {
+            cx.defer(|cx| {
+                let shell = Shell::get(cx);
+                shell.update(cx, |shell, cx| shell.set_mini(true, cx));
+            });
         } else if id == ids.file_rename_playlist {
             self.rename_playlist(window, cx);
         } else if id == ids.file_delete_playlist {
@@ -648,9 +650,13 @@ impl MainWindow {
         }
     }
 
-    fn quit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.persist(window, cx);
-        cx.quit();
+    /// Deferred, because the shell saves this window's state on the way out
+    /// and cannot reach it while it is the one being updated.
+    fn quit(&mut self, cx: &mut Context<Self>) {
+        cx.defer(|cx| {
+            let shell = Shell::get(cx);
+            shell.update(cx, |shell, cx| shell.quit(cx));
+        });
     }
 
     fn open_paths(&mut self, folders: bool, cx: &mut Context<Self>) {
@@ -908,7 +914,7 @@ impl MainWindow {
             app_id: Some(ffi::desktop_id()),
             ..TitleBar::window_options()
         };
-        let has_tray = false;
+        let has_tray = self.player.read(cx).ffi().has_tray();
         let opening = gpui_kit::open_window(options, cx, move |window, cx| {
             cx.new(|cx| Preferences::new(player, page, has_tray, window, cx))
         });

@@ -8,11 +8,13 @@
 mod app;
 mod assets;
 mod commands;
+mod desktop;
 mod dialogs;
 mod events;
 mod ffi;
 mod logging;
 mod main_window;
+mod mini_player;
 mod paint;
 mod panes;
 mod player;

@@ -139,6 +139,14 @@ pub mod ffi {
         key: String,
     }
 
+    /// The tray icon at one size: straight alpha, in the order the tray
+    /// protocol wants it -- A, R, G, B a byte each.
+    struct TrayPicture {
+        width: i32,
+        height: i32,
+        argb: Vec<u8>,
+    }
+
     /// One row of the About box's credits.
     #[derive(Clone, Debug)]
     struct Credit {
@@ -304,7 +312,10 @@ pub mod ffi {
         fn raise_requested(self: &Sink);
         fn quit_requested(self: &Sink);
         fn volume_changed(self: &Sink, gain: f64);
-        fn announce_track(self: &Sink, title: &str, body: &str, cover: &[u8]);
+        /// The tray was clicked, or its Show row chosen.
+        fn show_requested(self: &Sink);
+        /// A row of the tray's menu, by command.
+        fn tray_command(self: &Sink, id: i32);
         fn waveform_updated(self: &Sink);
         fn tracks_updated(self: &Sink);
         fn chapters_changed(self: &Sink, files: Vec<String>);
@@ -488,6 +499,16 @@ pub mod ffi {
         fn setting(self: &Player, key: &str) -> String;
         fn set_setting(self: Pin<&mut Player>, key: &str, value: &str);
         fn set_state(self: Pin<&mut Player>, key: &str, value: &str);
+
+        /// Whether the desktop has a tray and the player is in it. False until
+        /// `start`, and always in a rehearsal.
+        fn has_tray(self: &Player) -> bool;
+        fn set_tray_icon(self: Pin<&mut Player>, pictures: Vec<TrayPicture>);
+        /// Whether closing the window should leave the player running.
+        fn closes_to_tray(self: &Player) -> bool;
+        /// Says, once ever, that the player is still running in the tray.
+        fn announce_hidden(self: Pin<&mut Player>);
+        fn remove_tray(self: Pin<&mut Player>);
 
         fn about(self: &Player) -> About;
         /// The addresses Open URL has been given, oldest first.

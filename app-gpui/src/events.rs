@@ -38,7 +38,10 @@ pub enum Event {
     RaiseRequested,
     QuitRequested,
     VolumeChanged(f64),
-    AnnounceTrack { title: String, body: String, cover: Option<Vec<u8>> },
+    /// The tray asks for the window.
+    ShowRequested,
+    /// The tray's menu asks for a command.
+    TrayCommand(i32),
     WaveformUpdated,
     TracksUpdated,
     ChaptersChanged(Vec<String>),
@@ -176,13 +179,14 @@ impl Sink {
     pub(crate) fn volume_changed(&self, gain: f64) {
         self.send(Event::VolumeChanged(gain));
     }
-    pub(crate) fn announce_track(&self, title: &str, body: &str, cover: &[u8]) {
-        self.send(Event::AnnounceTrack {
-            title: title.to_owned(),
-            body: body.to_owned(),
-            cover: (!cover.is_empty()).then(|| cover.to_vec()),
-        });
+    pub(crate) fn show_requested(&self) {
+        self.send(Event::ShowRequested);
     }
+
+    pub(crate) fn tray_command(&self, id: i32) {
+        self.send(Event::TrayCommand(id));
+    }
+
     pub(crate) fn waveform_updated(&self) {
         self.send(Event::WaveformUpdated);
     }

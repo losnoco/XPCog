@@ -14,9 +14,10 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 
-use gpui_kit::{AnyWindowHandle, App, AsyncApp, Entity, Result, Task};
+use gpui_kit::{AnyWindowHandle, App, AsyncApp, Entity};
 
 use crate::commands::{self, Command};
+use crate::desktop::Shell;
 use crate::ffi::ffi;
 use crate::main_window::MainWindow;
 use crate::panes::SidePage;
@@ -28,16 +29,14 @@ pub fn exit_code() -> c_int {
     EXIT.load(Ordering::Relaxed)
 }
 
-pub fn start(
-    player: Entity<Player>,
-    window: Task<Result<(AnyWindowHandle, Entity<MainWindow>)>>,
-    cx: &mut App,
-) {
+pub fn start(player: Entity<Player>, cx: &mut App) {
     cx.spawn(async move |cx| {
-        let mut walk = match window.await {
-            Ok((handle, view)) => Walk { cx: cx.clone(), handle, view, player, failures: Vec::new() },
-            Err(error) => {
-                eprintln!("selftest: the window did not open: {error}");
+        let mut walk = match main_window(cx).await {
+            Some((handle, view)) => {
+                Walk { cx: cx.clone(), handle, view, player, failures: Vec::new() }
+            }
+            None => {
+                eprintln!("selftest: the window did not open");
                 cx.update(|cx| cx.quit());
                 return;
             }
@@ -62,6 +61,18 @@ pub fn start(
         cx.update(|cx| cx.quit());
     })
     .detach();
+}
+
+/// The main window, once the shell has it up. It is opened and closed more
+/// than once in a run, so this is asked each time and not kept.
+async fn main_window(cx: &mut AsyncApp) -> Option<(AnyWindowHandle, Entity<MainWindow>)> {
+    for _ in 0..200 {
+        if let Some(found) = cx.update(|cx| Shell::get(cx).read(cx).main()) {
+            return Some(found);
+        }
+        cx.background_executor().timer(Duration::from_millis(50)).await;
+    }
+    None
 }
 
 struct Walk {
@@ -315,6 +326,37 @@ impl Walk {
         self.until("Remove empties the playlist", |walk| walk.rows() == 0).await;
         self.command(commands::ids().edit_undo);
         self.until("Undo puts the tracks back", |walk| walk.rows() == count).await;
+
+        // The mini player takes the main window's place, and gives it back.
+        // Last, because the main window that comes back is a new one.
+        self.command(commands::ids().view_mini_player);
+        self.until("Mini Player opens its window", |walk| {
+            walk.cx.update(|cx| Shell::get(cx).read(cx).mini().is_some())
+        })
+        .await;
+        self.check("the main window is closed while it is up", |walk| {
+            walk.cx.update(|cx| Shell::get(cx).read(cx).main().is_none())
+        });
+        self.hold("mini").await;
+        if let Some(mini) = self.cx.update(|cx| Shell::get(cx).read(cx).mini()) {
+            let id = commands::ids().view_mini_player;
+            mini.update(&mut self.cx, |_, window, cx| {
+                window.dispatch_action(Box::new(Command(id)), cx);
+            })
+            .ok();
+        }
+        match main_window(&mut self.cx).await {
+            Some((handle, view)) => {
+                self.handle = handle;
+                self.view = view;
+                eprintln!("selftest: ok: leaving the mini player brings the main window back");
+            }
+            None => self.failures.push("the main window did not come back".into()),
+        }
+        self.check("the mini player is gone", |walk| {
+            walk.cx.update(|cx| Shell::get(cx).read(cx).mini().is_none())
+        });
+        self.check("the playlist is as it was left", |walk| walk.rows() == count);
     }
 
     fn rows(&self) -> usize {
