@@ -96,7 +96,7 @@ msgstr ""
 msgid "&New Playlist"
 msgstr ""
 
-#: uicore/src/Commands.cpp:60 uicore/src/Commands.cpp:222
+#: uicore/src/Commands.cpp:60 uicore/src/Commands.cpp:213
 msgid "New Playlist from Se&lection"
 msgstr ""
 
@@ -128,7 +128,7 @@ msgstr ""
 msgid "Choose &Root Folder..."
 msgstr ""
 
-#: uicore/src/Commands.cpp:72 uicore/src/Commands.cpp:223
+#: uicore/src/Commands.cpp:72 uicore/src/Commands.cpp:214
 msgid "&Info"
 msgstr ""
 
@@ -184,143 +184,139 @@ msgstr ""
 msgid "SC-55 &Panel"
 msgstr ""
 
-#: uicore/src/Commands.cpp:134
-msgid "&Dock Floating Panes"
-msgstr ""
-
-#: uicore/src/Commands.cpp:135
+#: uicore/src/Commands.cpp:126
 msgid "&Mini Player"
 msgstr ""
 
-#: uicore/src/Commands.cpp:136
+#: uicore/src/Commands.cpp:127
 msgid "Ne&xt Playlist"
 msgstr ""
 
-#: uicore/src/Commands.cpp:137
+#: uicore/src/Commands.cpp:128
 msgid "Pre&vious Playlist"
 msgstr ""
 
-#: uicore/src/Commands.cpp:139
+#: uicore/src/Commands.cpp:130
 msgid "&Edit"
 msgstr ""
 
-#: uicore/src/Commands.cpp:139
+#: uicore/src/Commands.cpp:130
 msgid "&Undo"
 msgstr ""
 
-#: uicore/src/Commands.cpp:140
+#: uicore/src/Commands.cpp:131
 msgid "&Redo"
 msgstr ""
 
-#: uicore/src/Commands.cpp:141
+#: uicore/src/Commands.cpp:132
 msgid "Select &All"
 msgstr ""
 
-#: uicore/src/Commands.cpp:152
+#: uicore/src/Commands.cpp:143
 msgid "Select Currently &Playing"
 msgstr ""
 
-#: uicore/src/Commands.cpp:153 uicore/src/Commands.cpp:218
+#: uicore/src/Commands.cpp:144 uicore/src/Commands.cpp:209
 msgid "&Remove from Playlist"
 msgstr ""
 
-#: uicore/src/Commands.cpp:154 uicore/src/Commands.cpp:217
+#: uicore/src/Commands.cpp:145 uicore/src/Commands.cpp:208
 msgid "&Edit Tags..."
 msgstr ""
 
-#: uicore/src/Commands.cpp:155
+#: uicore/src/Commands.cpp:146
 msgid "Randomi&ze Playlist"
 msgstr ""
 
-#: uicore/src/Commands.cpp:157
+#: uicore/src/Commands.cpp:148
 msgid "&Playback"
 msgstr ""
 
-#: uicore/src/Commands.cpp:157
+#: uicore/src/Commands.cpp:148
 msgid "&Play/Pause"
 msgstr ""
 
-#: uicore/src/Commands.cpp:158
+#: uicore/src/Commands.cpp:149
 msgid "&Stop"
 msgstr ""
 
-#: uicore/src/Commands.cpp:159
+#: uicore/src/Commands.cpp:150
 msgid "Pre&vious"
 msgstr ""
 
-#: uicore/src/Commands.cpp:160
+#: uicore/src/Commands.cpp:151
 msgid "&Next"
 msgstr ""
 
-#: uicore/src/Commands.cpp:161 uicore/src/Commands.cpp:205
+#: uicore/src/Commands.cpp:152 uicore/src/Commands.cpp:196
 msgid "Add to &Queue"
 msgstr ""
 
-#: uicore/src/Commands.cpp:170
+#: uicore/src/Commands.cpp:161
 msgid "&Order"
 msgstr ""
 
-#: uicore/src/Commands.cpp:170
+#: uicore/src/Commands.cpp:161
 msgid "Repeat: &Off"
 msgstr ""
 
-#: uicore/src/Commands.cpp:171
+#: uicore/src/Commands.cpp:162
 msgid "Repeat: &One"
 msgstr ""
 
-#: uicore/src/Commands.cpp:172
+#: uicore/src/Commands.cpp:163
 msgid "Repeat: &Album"
 msgstr ""
 
-#: uicore/src/Commands.cpp:173
+#: uicore/src/Commands.cpp:164
 msgid "Repeat: A&ll"
 msgstr ""
 
-#: uicore/src/Commands.cpp:174
+#: uicore/src/Commands.cpp:165
 msgid "Shuffle: O&ff"
 msgstr ""
 
-#: uicore/src/Commands.cpp:175
+#: uicore/src/Commands.cpp:166
 msgid "Shuffle: Al&bums"
 msgstr ""
 
-#: uicore/src/Commands.cpp:176
+#: uicore/src/Commands.cpp:167
 msgid "Shuffle: A&ll Tracks"
 msgstr ""
 
-#: uicore/src/Commands.cpp:180
+#: uicore/src/Commands.cpp:171
 msgid "&Help"
 msgstr ""
 
-#: uicore/src/Commands.cpp:180
+#: uicore/src/Commands.cpp:171
 msgid "&About XPCog"
 msgstr ""
 
-#: uicore/src/Commands.cpp:206
+#: uicore/src/Commands.cpp:197
 msgid "Stop after &Selection"
 msgstr ""
 
-#: uicore/src/Commands.cpp:207
+#: uicore/src/Commands.cpp:198
 msgid "Save Selection as &Playlist..."
 msgstr ""
 
-#: uicore/src/Commands.cpp:209
+#: uicore/src/Commands.cpp:200
 msgid "Search for &Artist"
 msgstr ""
 
-#: uicore/src/Commands.cpp:211
+#: uicore/src/Commands.cpp:202
 msgid "Search for Al&bum"
 msgstr ""
 
-#: uicore/src/Commands.cpp:212
+#: uicore/src/Commands.cpp:203
 msgid "Re&load Info"
 msgstr ""
 
-#: uicore/src/Commands.cpp:214
+#: uicore/src/Commands.cpp:205
 msgid "Reset Play &Count"
 msgstr ""
 
-#: uicore/src/Commands.cpp:215
+#: uicore/src/Commands.cpp:206
 msgid "Remove Ra&ting"
 msgstr ""
 
@@ -1153,7 +1149,7 @@ msgstr ""
 msgid "Off or flat"
 msgstr ""
 
-#: uicore/src/SignalChain.cpp:119 uicore/src/SignalChain.cpp:121 app-gpui/src/main_window.rs:1151 app-gpui/src/mini_player.rs:247
+#: uicore/src/SignalChain.cpp:119 uicore/src/SignalChain.cpp:121 app-gpui/src/main_window.rs:1151 app-gpui/src/mini_player.rs:257
 msgid "Volume"
 msgstr ""
 
@@ -1670,7 +1666,7 @@ msgstr ""
 msgid "About XPCog"
 msgstr ""
 
-#: app-gpui/src/main_window.rs:1114 app-gpui/src/mini_player.rs:227
+#: app-gpui/src/main_window.rs:1114 app-gpui/src/mini_player.rs:237
 msgid "Playback"
 msgstr ""
 

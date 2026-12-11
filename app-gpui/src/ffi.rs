@@ -62,7 +62,6 @@ pub mod ffi {
         view_lyrics: i32,
         view_timed_lyrics: i32,
         view_sc55_panel: i32,
-        view_dock_panes: i32,
         view_mini_player: i32,
         view_vu_meter: i32,
         view_envelope: i32,

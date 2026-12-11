@@ -2100,7 +2100,6 @@ CommandIds command_ids() {
     ids.view_lyrics = CommandId::ViewLyrics;
     ids.view_timed_lyrics = CommandId::ViewTimedLyrics;
     ids.view_sc55_panel = CommandId::ViewSc55Panel;
-    ids.view_dock_panes = CommandId::ViewDockPanes;
     ids.view_mini_player = CommandId::ViewMiniPlayer;
     ids.view_vu_meter = CommandId::ViewVuMeter;
     ids.view_envelope = CommandId::ViewEnvelope;

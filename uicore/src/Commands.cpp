@@ -123,15 +123,6 @@ const std::vector<MenuItem>& layout() {
         // a command that appears and disappears with a compile flag is worse
         // than one that is occasionally inert.
         {nullptr, ViewSc55Panel, XPCOG_TRANSLATE("SC-55 &Panel"), "", ItemKind::Check},
-        // Putting a torn-off pane back, which on Wayland is otherwise
-        // impossible: docking one is a drag, and a Wayland client cannot place
-        // its own surfaces, so wxAUI never sees the gesture that would re-dock
-        // it. A menu item is the only way back, and it costs nothing on the two
-        // platforms where the drag works.
-        //
-        // Disabled when nothing is floating, so it also answers "is anything
-        // torn off" rather than sitting there permanently clickable.
-        {nullptr, ViewDockPanes, XPCOG_TRANSLATE("&Dock Floating Panes"), "", ItemKind::Normal, true},
         {nullptr, ViewMiniPlayer, XPCOG_TRANSLATE("&Mini Player"), "Ctrl+M", ItemKind::Check, true},
         {nullptr, ViewNextPlaylist, XPCOG_TRANSLATE("Ne&xt Playlist"), "Ctrl+PageDown", ItemKind::Normal, true},
         {nullptr, ViewPreviousPlaylist, XPCOG_TRANSLATE("Pre&vious Playlist"), "Ctrl+PageUp"},
@@ -361,7 +352,7 @@ const std::vector<CommandId>& allCommands() {
         ViewSpectrum,      ViewOscilloscope,     ViewWaveform,         ViewEqualizer,
         ViewSpeed,         ViewInfo,             ViewLyrics,           ViewTimedLyrics,
         ViewFollowSelection,
-        ViewFollowPlayback, ViewSc55Panel,       ViewDockPanes,        ViewMiniPlayer,
+        ViewFollowPlayback, ViewSc55Panel,       ViewMiniPlayer,
         PlaylistToggleQueued, PlaylistStopAfter, PlaylistSaveSelection, PlaylistSearchArtist,
         PlaylistSearchAlbum, PlaylistReloadInfo, PlaylistResetPlayCount, PlaylistRemoveRating,
         PlaylistReveal,    PlaylistTrash,        PlaylistEditTags,
@@ -418,7 +409,6 @@ CommandAction commandAction(CommandId id) {
         case ViewFollowSelection:   return {"panels-follow", "selection"};
         case ViewFollowPlayback:    return {"panels-follow", "playback"};
         case ViewSc55Panel:         return {"sc55", nullptr};
-        case ViewDockPanes:         return {"reset-layout", nullptr};
         case ViewMiniPlayer:        return {"mini-player", nullptr};
 
         case PlaylistToggleQueued:  return {"toggle-queued", nullptr};

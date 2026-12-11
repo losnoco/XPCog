@@ -333,10 +333,6 @@ msgstr "&Tono y tempo"
 msgid "SC-55 &Panel"
 msgstr "&Panel del SC-55"
 
-#: app/src/Commands.cpp:113
-msgid "&Dock Floating Panes"
-msgstr "&Acoplar los paneles flotantes"
-
 #: app/src/Commands.cpp:114
 msgid "&Mini Player"
 msgstr "Reproductor &mini"
