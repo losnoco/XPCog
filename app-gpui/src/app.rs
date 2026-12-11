@@ -1,0 +1,57 @@
+//! Start-up: the arguments, the application object, the first window.
+
+use std::ffi::c_int;
+
+use gpui_kit::{App, AppContext as _, WindowOptions, application};
+
+use crate::ffi::ffi;
+use crate::main_window::MainWindow;
+use crate::player::Player;
+
+pub fn run(arguments: Vec<String>) -> c_int {
+    if arguments.iter().any(|a| a == "--version" || a == "-v") {
+        println!("{}", ffi::version_banner());
+        return 0;
+    }
+    let opened: Vec<String> = arguments.into_iter().filter(|a| !a.starts_with('-')).collect();
+
+    application().with_assets(gpui_kit::assets::Assets).run(move |cx: &mut App| {
+        gpui_kit::init(cx);
+
+        let player = Player::new(cx);
+        let window_player = player.clone();
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+            cx.new(|cx| MainWindow::new(window_player, window, cx))
+        })
+        .detach();
+
+        player.update(cx, |player, _| {
+            player.start(0);
+            if !opened.is_empty() {
+                open(player, &opened);
+            }
+        });
+    });
+    0
+}
+
+/// Hands the session whatever a launch named: URLs as URLs, everything else as
+/// a path, which is what a shell or a file manager passes.
+pub fn open(player: &mut Player, arguments: &[String]) {
+    let (urls, paths): (Vec<String>, Vec<String>) =
+        arguments.iter().cloned().partition(|a| a.contains("://"));
+    if !paths.is_empty() {
+        let absolute: Vec<String> = paths
+            .iter()
+            .map(|p| {
+                std::path::absolute(p)
+                    .map(|a| a.to_string_lossy().into_owned())
+                    .unwrap_or_else(|_| p.clone())
+            })
+            .collect();
+        player.ffi_mut().add_paths(&absolute, -1);
+    }
+    if !urls.is_empty() {
+        player.ffi_mut().add_urls(&urls, -1);
+    }
+}

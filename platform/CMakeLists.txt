@@ -47,6 +47,7 @@ if(WIN32)
         src/windows/WindowsMediaIntegration.cpp
         src/windows/WindowsSecretStore.cpp
         src/windows/WindowsOpenUrl.cpp
+        src/common/NullEventPump.cpp
         src/common/NullSecretStore.cpp
         src/common/NullNotifier.cpp)
 
@@ -77,6 +78,7 @@ elseif(UNIX)
         src/linux/SniTrayIcon.cpp
         src/linux/DesktopIdentity.cpp
         src/linux/GDbusNotifier.cpp
+        src/linux/GlibEventPump.cpp
         src/common/NullSecretStore.cpp
         src/common/NullNotifier.cpp)
 
@@ -148,6 +150,7 @@ else()
         src/common/NullDesktopIdentity.cpp
         src/common/NullFileManager.cpp
         src/common/NullAccentColour.cpp
+        src/common/NullEventPump.cpp
         src/common/CommonSettings.cpp)
 endif()
 

@@ -1,0 +1,35 @@
+# The player: one interface for Windows and Linux, on GPUI Kit.
+#
+# Built by CMake through Corrosion (app-gpui/CMakeLists.txt), never by a bare
+# `cargo build` in a release: the crate is a static library that the C++
+# executable links, because the engine, the codecs and their vcpkg dependencies
+# are CMake's to put on a link line. `cargo check` and `cargo test` work on their
+# own for everything that does not cross the bridge.
+[package]
+name = "xpcog_gpui"
+# Not the player's version. That is CMakeLists.txt's, and reaches this crate at
+# run time through the bridge (xpcog/core/Version.hpp), so there is nothing here
+# to keep in step.
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "xpcog_gpui"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+# Exact: Kit pins a pre-release GPUI snapshot, and an upgrade is a decision.
+gpui-kit = "=0.13.0"
+cxx = "1.0"
+futures = "0.3"
+
+[dev-dependencies]
+gpui-kit = { version = "=0.13.0", features = ["test-support"] }
+
+# A debug build of GPUI's renderer and text shaper is slow enough to misjudge
+# the player by, and their debug information is most of a gigabyte. Ours stays
+# as it was; theirs is optimised and carries none.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

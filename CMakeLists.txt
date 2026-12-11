@@ -115,6 +115,11 @@ if(XPCOG_BUILD_GTK_APP)
     add_subdirectory(packaging/linux)
 endif()
 
+# The GPUI player, being built up beside the two it replaces; docs/GPUIPORT.md.
+if(XPCOG_BUILD_APP)
+    add_subdirectory(app-gpui)
+endif()
+
 if(XPCOG_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

@@ -1,0 +1,215 @@
+//! What crosses between Rust and C++, and nothing else.
+//!
+//! `bridge/Bridge.hpp` says what the C++ half is and why it is shaped the way it
+//! is. This file is the same list from the other side, and the two are kept in
+//! the same order so a change to one can be read against the other.
+
+use crate::events::Sink;
+
+#[cxx::bridge(namespace = "xpcog::bridge")]
+pub mod ffi {
+    /// One row of `uicore`'s menu tables (`Commands.hpp`'s `MenuItem`).
+    #[derive(Clone, Debug)]
+    struct MenuEntry {
+        /// Which menu it is in, untranslated: the grouping key.
+        menu: String,
+        /// The same menu's name as the listener reads it.
+        menu_label: String,
+        id: i32,
+        /// Translated, mnemonics stripped.
+        label: String,
+        /// As the table spells it: `Ctrl+O`, `Space`, or empty.
+        accelerator: String,
+        /// 0 normal, 1 check, 2 radio.
+        kind: u8,
+        separator_before: bool,
+    }
+
+    /// `uicore/src/Commands.hpp`'s `CommandId`, for the commands this side has to
+    /// name: the ones it carries out itself, and the ones it puts on a button.
+    /// Filled in by C++ from the enum, so the two cannot drift.
+    #[derive(Clone, Copy, Debug)]
+    struct CommandIds {
+        file_open: i32,
+        file_open_folder: i32,
+        file_open_url: i32,
+        file_save_playlist: i32,
+        file_preferences: i32,
+        file_quit: i32,
+        file_new_playlist: i32,
+        file_new_playlist_from_selection: i32,
+        file_rename_playlist: i32,
+        file_delete_playlist: i32,
+        edit_undo: i32,
+        edit_redo: i32,
+        edit_select_all: i32,
+        edit_remove: i32,
+        edit_randomize: i32,
+        edit_scroll_to_current: i32,
+        playback_play_pause: i32,
+        playback_stop: i32,
+        playback_next: i32,
+        playback_previous: i32,
+        playback_enqueue: i32,
+        view_file_tree: i32,
+        view_file_tree_root: i32,
+        view_spectrum: i32,
+        view_oscilloscope: i32,
+        view_waveform: i32,
+        view_equalizer: i32,
+        view_speed: i32,
+        view_info: i32,
+        view_lyrics: i32,
+        view_timed_lyrics: i32,
+        view_sc55_panel: i32,
+        view_dock_panes: i32,
+        view_mini_player: i32,
+        view_vu_meter: i32,
+        view_envelope: i32,
+        view_signal_inspector: i32,
+        view_next_playlist: i32,
+        view_previous_playlist: i32,
+        playlist_save_selection: i32,
+        playlist_trash: i32,
+        playlist_edit_tags: i32,
+        help_about: i32,
+    }
+
+    #[derive(Clone, Copy, Debug)]
+    struct CommandState {
+        id: i32,
+        enabled: bool,
+        checked: bool,
+    }
+
+    #[derive(Clone, Debug)]
+    struct PlaylistTab {
+        id: i64,
+        title: String,
+        shown: bool,
+        playing: bool,
+    }
+
+    /// The audible track, or all empty and `track == 0` for none.
+    #[derive(Clone, Debug, Default)]
+    struct NowPlaying {
+        track: u64,
+        title: String,
+        artist: String,
+        album: String,
+        /// "Artist — Title", the way a title bar wants it.
+        display: String,
+    }
+
+    extern "Rust" {
+        type Sink;
+
+        /// From any thread.
+        fn post(self: &Sink, task: UniquePtr<Task>);
+
+        // Everything below is called on the interface's thread.
+        fn status(self: &Sink, text: &str);
+        fn playlists_changed(self: &Sink);
+        fn playlist_rebuilt(self: &Sink);
+        fn playlist_row_changed(self: &Sink, row: usize);
+        fn filter_changed(self: &Sink, text: &str);
+        fn undo_changed(self: &Sink);
+        fn scan_started(self: &Sink);
+        fn scan_progress(self: &Sink, done: i32, total: i32);
+        fn scan_finished(self: &Sink);
+        fn track_changed(self: &Sink, now: NowPlaying, looping: bool);
+        fn playback_state_changed(self: &Sink, playing: bool, paused: bool);
+        fn position_changed(self: &Sink, seconds: f64, duration: f64);
+        fn effect_applied(self: &Sink, effect: i32, key: &str);
+        fn reveal_requested(self: &Sink, track: u64);
+        fn raise_requested(self: &Sink);
+        fn quit_requested(self: &Sink);
+        fn volume_changed(self: &Sink, gain: f64);
+        fn announce_track(self: &Sink, title: &str, body: &str, cover: &[u8]);
+        fn waveform_updated(self: &Sink);
+        fn tracks_updated(self: &Sink);
+        fn chapters_changed(self: &Sink, files: Vec<String>);
+    }
+
+    unsafe extern "C++" {
+        include!("Bridge.hpp");
+
+        type Task;
+        fn run(self: Pin<&mut Task>);
+
+        type Player;
+        fn make_player(sink: Box<Sink>) -> UniquePtr<Player>;
+
+        fn start(self: Pin<&mut Player>, native_window: usize);
+        fn tick(self: Pin<&mut Player>);
+        fn pump(self: Pin<&mut Player>);
+        fn save(self: Pin<&mut Player>);
+
+        fn command_states(self: Pin<&mut Player>, selection: &[u64]) -> Vec<CommandState>;
+        fn invoke(self: Pin<&mut Player>, id: i32, selection: &[u64]) -> bool;
+
+        fn play_track(self: Pin<&mut Player>, id: u64);
+        fn seek(self: Pin<&mut Player>, seconds: f64);
+        fn set_volume(self: Pin<&mut Player>, gain: f64);
+        fn volume(self: &Player) -> f64;
+        fn playing(self: &Player) -> bool;
+        fn paused(self: &Player) -> bool;
+        fn position(self: &Player) -> f64;
+        fn duration(self: &Player) -> f64;
+        fn current_track(self: &Player) -> u64;
+        fn now_playing(self: &Player) -> NowPlaying;
+
+        fn row_count(self: &Player) -> usize;
+        fn cell_text(self: &Player, row: usize, column: i32) -> String;
+        fn track_at(self: &Player, row: usize) -> u64;
+        fn row_for_track(self: &Player, id: u64) -> i64;
+        fn row_flags(self: &Player, row: usize) -> u8;
+        fn set_filter(self: Pin<&mut Player>, text: &str);
+        fn filter(self: &Player) -> String;
+        fn set_sort(self: Pin<&mut Player>, column: i32, ascending: bool);
+        fn sort_column(self: &Player) -> i32;
+        fn sort_ascending(self: &Player) -> bool;
+
+        fn add_urls(self: Pin<&mut Player>, urls: &[String], at_row: i64);
+        fn add_paths(self: Pin<&mut Player>, paths: &[String], at_row: i64);
+        fn move_tracks(self: Pin<&mut Player>, ids: &[u64], anchor: u64);
+        fn trash_tracks(self: Pin<&mut Player>, ids: &[u64]);
+        fn local_file_count(self: &Player, ids: &[u64]) -> usize;
+
+        fn playlist_tabs(self: &Player) -> Vec<PlaylistTab>;
+        fn show_playlist(self: Pin<&mut Player>, id: i64);
+        fn delete_playlist(self: Pin<&mut Player>, id: i64);
+        fn rename_playlist(self: Pin<&mut Player>, id: i64, name: &str);
+        fn move_playlist(self: Pin<&mut Player>, id: i64, position: usize);
+        fn add_to_playlist(self: Pin<&mut Player>, ids: &[u64], target: i64);
+        fn playlist_track_count(self: &Player, id: i64) -> usize;
+        fn save_playlist(self: Pin<&mut Player>, path: &str, selection: &[u64]) -> bool;
+
+        fn scanning(self: &Player) -> bool;
+        fn cancel_scans(self: Pin<&mut Player>);
+        fn last_status(self: &Player) -> String;
+        fn status_summary(self: &Player) -> String;
+
+        fn setting(self: &Player, key: &str) -> String;
+        fn set_setting(self: Pin<&mut Player>, key: &str, value: &str);
+        fn set_state(self: Pin<&mut Player>, key: &str, value: &str);
+
+        fn audio_extensions(self: &Player) -> Vec<String>;
+
+        fn version_string() -> String;
+        fn version_banner() -> String;
+        fn tr(msgid: &str) -> String;
+        fn trn(singular: &str, plural: &str, n: usize) -> String;
+        fn command_ids() -> CommandIds;
+        fn menu_layout() -> Vec<MenuEntry>;
+        fn playlist_menu_layout() -> Vec<MenuEntry>;
+        fn command_label(id: i32) -> String;
+        fn column_heading(column: i32) -> String;
+        fn format_clock(seconds: f64) -> String;
+        fn tick_interval_ms() -> u32;
+    }
+}
+
+// A Task is a boxed C++ callable that the session hands over precisely so that
+// it can be run on another thread; that is the whole of what it is for.
+unsafe impl Send for ffi::Task {}

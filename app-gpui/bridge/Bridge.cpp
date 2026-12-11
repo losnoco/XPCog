@@ -1,0 +1,729 @@
+#include "Bridge.hpp"
+
+#include "xpcog-bridge/ffi.h"
+
+#include "Commands.hpp"
+#include "PlaybackController.hpp"
+#include "Session.hpp"
+#include "TrackText.hpp"
+#include "Translations.hpp"
+
+#include "xpcog/core/FilePath.hpp"
+#include "xpcog/core/PluginRegistry.hpp"
+#include "xpcog/core/Settings.hpp"
+#include "xpcog/core/UndoStack.hpp"
+#include "xpcog/core/Version.hpp"
+#include "xpcog/platform/DesktopIdentity.hpp"
+#include "xpcog/platform/EventPump.hpp"
+#include "xpcog/platform/SettingsStore.hpp"
+
+#include <algorithm>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace xpcog::bridge {
+
+using app::CommandId;
+
+namespace {
+
+std::string text(rust::Str value) { return std::string(value.data(), value.size()); }
+
+rust::String out(const std::string& value) {
+    // lossy, not the throwing constructor: a tag is whatever bytes the file
+    // held, and a title that is not UTF-8 must not take the player down on its
+    // way to the screen.
+    return rust::String::lossy(value);
+}
+
+rust::String out(std::string_view value) { return rust::String::lossy(value.data(), value.size()); }
+
+std::vector<TrackId> tracks(rust::Slice<const std::uint64_t> ids) {
+    return std::vector<TrackId>(ids.begin(), ids.end());
+}
+
+NowPlaying describe(TrackId id, const PlaylistEntry* entry) {
+    NowPlaying now;
+    now.track = entry != nullptr ? id : kInvalidTrackId;
+    if (entry != nullptr) {
+        now.title   = out(entry->title());
+        now.artist  = out(entry->artist.str());
+        now.album   = out(entry->album.str());
+        now.display = out(entry->display());
+    }
+    return now;
+}
+
+rust::Vec<MenuEntry> flatten(const std::vector<app::MenuItem>& items) {
+    rust::Vec<MenuEntry> entries;
+    entries.reserve(items.size());
+    // The table names a menu on its first item only; every row here carries it,
+    // so the other side can group without keeping the same running state.
+    const char* menu = "";
+    for (const app::MenuItem& item : items) {
+        if (item.menu != nullptr) {
+            menu = item.menu;
+        }
+        MenuEntry entry;
+        entry.menu             = out(std::string(menu));
+        entry.menu_label       = menu[0] != '\0' ? out(app::stripMnemonics(app::tr(menu)))
+                                                 : rust::String();
+        entry.id               = static_cast<std::int32_t>(item.id);
+        entry.label            = out(app::commandLabel(item.id));
+        entry.accelerator      = out(std::string(item.accelerator));
+        entry.kind             = static_cast<std::uint8_t>(item.kind);
+        entry.separator_before = item.separatorBefore;
+        entries.push_back(std::move(entry));
+    }
+    return entries;
+}
+
+}  // namespace
+
+void Task::run() {
+    if (work_) {
+        // Moved out first, so a task that is somehow run twice does nothing the
+        // second time rather than something twice.
+        std::function<void()> work = std::move(work_);
+        work_                      = nullptr;
+        work();
+    }
+}
+
+// Declared in dependency order and destroyed in reverse, which is the rule
+// Session's own header states for its members and the reason for it here: the
+// session goes first, while the registry, the settings and the sink it posts to
+// are all still alive.
+struct Player::Impl {
+    explicit Impl(rust::Box<Sink> s) : sink(std::move(s)) {}
+
+    rust::Box<Sink>                 sink;
+    std::unique_ptr<ISettingsStore> store;
+    std::unique_ptr<Settings>       settings;
+    std::unique_ptr<PluginRegistry> registry;
+    std::unique_ptr<app::Session>   session;
+
+    /// Whether a file's tags can be written, by URL. Asking opens the file, so
+    /// the answer is kept until something that could change it happens.
+    std::unordered_map<std::string, MetadataCapabilities> tagCaps;
+
+    std::vector<Subscription> subscriptions;
+
+    [[nodiscard]] bool canEditTags(const std::vector<TrackId>& ids);
+    void               wire();
+};
+
+bool Player::Impl::canEditTags(const std::vector<TrackId>& ids) {
+    if (ids.empty()) {
+        return false;
+    }
+    for (const TrackId id : ids) {
+        const PlaylistEntry* entry = session->playlists().find(id);
+        if (entry == nullptr) {
+            return false;
+        }
+        const std::optional<Url> file = app::Session::tagFileUrl(entry->url);
+        if (!file) {
+            return false;
+        }
+        const std::string url = file->toString();
+        auto              cap = tagCaps.find(url);
+        if (cap == tagCaps.end()) {
+            cap = tagCaps.emplace(url, registry->metadataCapabilities(*file)).first;
+        }
+        if (!cap->second.writable) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void Player::Impl::wire() {
+    const auto observe = [this](auto& signal, auto handler) {
+        subscriptions.push_back(signal.connect(std::move(handler)));
+    };
+    Sink* to = &*sink;
+
+    observe(session->status, [to](const std::string& line) { to->status(line); });
+    observe(session->playlistsChanged, [to] { to->playlists_changed(); });
+    observe(session->view().rebuilt, [to] { to->playlist_rebuilt(); });
+    observe(session->view().rowChanged, [to](std::size_t row) { to->playlist_row_changed(row); });
+    observe(session->undo().changed, [this, to] {
+        tagCaps.clear();
+        to->undo_changed();
+    });
+    observe(session->scanStarted, [to] { to->scan_started(); });
+    observe(session->scanProgress, [to](int done, int total) { to->scan_progress(done, total); });
+    observe(session->scanFinished, [this, to] {
+        tagCaps.clear();
+        to->scan_finished();
+    });
+    observe(session->trackChanged, [to](TrackId id, const PlaylistEntry* entry, bool looping) {
+        to->track_changed(describe(id, entry), looping);
+    });
+    observe(session->playbackStateChanged,
+            [to](bool playing, bool paused) { to->playback_state_changed(playing, paused); });
+    observe(session->positionChanged,
+            [to](double seconds, double duration) { to->position_changed(seconds, duration); });
+    observe(session->effectApplied, [to](app::Effect effect, const std::string& key) {
+        to->effect_applied(static_cast<std::int32_t>(effect), key);
+    });
+    observe(session->revealRequested, [to](TrackId id) { to->reveal_requested(id); });
+    observe(session->raiseRequested, [to] { to->raise_requested(); });
+    observe(session->quitRequested, [to] { to->quit_requested(); });
+    observe(session->volumeChanged, [to](double gain) { to->volume_changed(gain); });
+    observe(session->announceTrack,
+            [to](const std::string& title, const std::string& body,
+                 const std::shared_ptr<const std::vector<std::byte>>& cover) {
+                rust::Slice<const std::uint8_t> bytes;
+                if (cover && !cover->empty()) {
+                    bytes = rust::Slice<const std::uint8_t>(
+                        reinterpret_cast<const std::uint8_t*>(cover->data()), cover->size());
+                }
+                to->announce_track(title, body, bytes);
+            });
+    observe(session->waveformUpdated,
+            [to](const std::shared_ptr<const WaveformSummary>&) { to->waveform_updated(); });
+    observe(session->tracksUpdated, [to] { to->tracks_updated(); });
+    observe(session->chaptersChanged, [to](const std::vector<Url>& files) {
+        rust::Vec<rust::String> urls;
+        urls.reserve(files.size());
+        for (const Url& file : files) {
+            urls.push_back(out(file.toString()));
+        }
+        to->chapters_changed(std::move(urls));
+    });
+}
+
+Player::Player(rust::Box<Sink> sink) : impl_(std::make_unique<Impl>(std::move(sink))) {
+    platform::applyDesktopIdentity();
+
+    impl_->store    = platform::makeNativeSettingsStore();
+    impl_->settings = std::make_unique<Settings>(*impl_->store);
+    impl_->settings->applyMigrations();
+
+    // Before anything that might produce a sentence, the session included.
+    app::installNeutralTranslations(impl_->settings->Language());
+
+    impl_->registry = std::make_unique<PluginRegistry>();
+    impl_->registry->setSettings(impl_->settings.get());
+    registerAllCodecs(*impl_->registry);
+
+    Sink* to        = &*impl_->sink;
+    impl_->session = std::make_unique<app::Session>(
+        *impl_->registry, *impl_->settings,
+        [to](std::function<void()> work) { to->post(std::make_unique<Task>(std::move(work))); });
+
+    impl_->wire();
+}
+
+Player::~Player() {
+    // The subscriptions first: each captures the sink, and the session's
+    // destructor is entitled to publish on its way out.
+    impl_->subscriptions.clear();
+    impl_->session.reset();
+}
+
+std::unique_ptr<Player> make_player(rust::Box<Sink> sink) {
+    return std::make_unique<Player>(std::move(sink));
+}
+
+// --- lifecycle -------------------------------------------------------------------
+
+void Player::start(std::size_t nativeWindow) {
+    impl_->session->attachDesktop(reinterpret_cast<void*>(nativeWindow));
+    impl_->session->start();
+}
+
+void Player::tick() { impl_->session->tick(); }
+
+void Player::pump() { platform::pumpEvents(); }
+
+void Player::save() { impl_->session->save(); }
+
+// --- commands --------------------------------------------------------------------
+
+rust::Vec<CommandState> Player::command_states(rust::Slice<const std::uint64_t> selection) {
+    app::Session&   session  = *impl_->session;
+    const Settings& settings = *impl_->settings;
+
+    std::unordered_map<int, CommandState> states;
+    for (const CommandId id : app::allCommands()) {
+        states[id] = CommandState{static_cast<std::int32_t>(id), true, false};
+    }
+    const auto enable = [&states](CommandId id, bool enabled) { states[id].enabled = enabled; };
+    const auto check  = [&states](CommandId id, bool checked) {
+        states[id] = CommandState{static_cast<std::int32_t>(id), states[id].enabled, checked};
+    };
+
+    check(static_cast<CommandId>(static_cast<int>(CommandId::OrderRepeatNone) +
+                                 std::clamp(settings.RepeatMode(), 0, 3)),
+          true);
+    check(static_cast<CommandId>(static_cast<int>(CommandId::OrderShuffleOff) +
+                                 std::clamp(settings.ShuffleMode(), 0, 2)),
+          true);
+    check(settings.PanelFollowMode() == 0 ? CommandId::ViewFollowSelection
+                                          : CommandId::ViewFollowPlayback,
+          true);
+    check(CommandId::ViewWaveform, settings.WaveformSeekBar());
+    check(CommandId::ViewTimedLyrics, settings.LyricsSynced());
+
+    enable(CommandId::EditUndo, session.undo().canUndo());
+    enable(CommandId::EditRedo, session.undo().canRedo());
+
+    const bool anything = !session.playlist().empty();
+    enable(CommandId::PlaybackPlayPause, anything);
+    enable(CommandId::PlaybackNext, anything);
+    enable(CommandId::PlaybackPrevious, anything);
+    enable(CommandId::PlaybackStop, session.playback().playing());
+    enable(CommandId::EditScrollToCurrent, session.currentTrack() != kInvalidTrackId);
+    enable(CommandId::EditRandomize, anything);
+    enable(CommandId::EditSelectAll, anything);
+
+    const bool several = session.playlists().size() > 1;
+    enable(CommandId::FileDeletePlaylist, several);
+    enable(CommandId::ViewNextPlaylist, several);
+    enable(CommandId::ViewPreviousPlaylist, several);
+
+    const std::vector<TrackId> selected = tracks(selection);
+    const bool                 any      = !selected.empty();
+    bool                       files    = false;
+    for (const TrackId id : selected) {
+        const PlaylistEntry* entry = session.playlists().find(id);
+        files = files || (entry != nullptr && entry->url.localPath().has_value());
+    }
+    for (const CommandId id :
+         {CommandId::EditRemove, CommandId::PlaybackEnqueue, CommandId::PlaylistToggleQueued,
+          CommandId::PlaylistStopAfter, CommandId::PlaylistSaveSelection,
+          CommandId::PlaylistSearchArtist, CommandId::PlaylistSearchAlbum,
+          CommandId::PlaylistReloadInfo, CommandId::PlaylistResetPlayCount,
+          CommandId::FileNewPlaylistFromSelection}) {
+        enable(id, any);
+    }
+    enable(CommandId::PlaylistReveal, files);
+    enable(CommandId::PlaylistTrash, files);
+    enable(CommandId::PlaylistEditTags, impl_->canEditTags(selected));
+    enable(CommandId::PlaylistRemoveRating, any && session.library() != nullptr);
+
+    rust::Vec<CommandState> result;
+    result.reserve(states.size());
+    for (const CommandId id : app::allCommands()) {
+        result.push_back(states[id]);
+    }
+    return result;
+}
+
+bool Player::invoke(std::int32_t command, rust::Slice<const std::uint64_t> selection) {
+    app::Session& session  = *impl_->session;
+    Settings&     settings = *impl_->settings;
+    const auto    id       = static_cast<CommandId>(command);
+
+    switch (id) {
+        case CommandId::PlaybackPlayPause:
+            session.playback().playPause();
+            return true;
+        case CommandId::PlaybackStop:
+            session.playback().stop();
+            return true;
+        case CommandId::PlaybackNext:
+            session.playback().next();
+            return true;
+        case CommandId::PlaybackPrevious:
+            session.playback().previous();
+            return true;
+        case CommandId::FileNewPlaylist:
+            session.newPlaylist();
+            return true;
+        case CommandId::FileNewPlaylistFromSelection:
+            session.newPlaylist(tracks(selection));
+            return true;
+        case CommandId::ViewNextPlaylist:
+            session.showPlaylistOffset(1);
+            return true;
+        case CommandId::ViewPreviousPlaylist:
+            session.showPlaylistOffset(-1);
+            return true;
+        case CommandId::EditUndo:
+            session.undo().undo();
+            return true;
+        case CommandId::EditRedo:
+            session.undo().redo();
+            return true;
+        case CommandId::EditScrollToCurrent:
+            // The session's half; putting the row on screen is the table's,
+            // and it is told the same way a resumed session tells it.
+            session.showPlayingPlaylist();
+            impl_->sink->reveal_requested(session.currentTrack());
+            return true;
+        case CommandId::EditRemove:
+            session.commands().remove(tracks(selection));
+            return true;
+        case CommandId::EditRandomize:
+            session.commands().randomize();
+            return true;
+        case CommandId::PlaybackEnqueue:
+            session.commands().setQueued(tracks(selection), true);
+            return true;
+        case CommandId::PlaylistToggleQueued:
+            session.commands().toggleQueued(tracks(selection));
+            return true;
+        case CommandId::PlaylistStopAfter:
+            session.commands().toggleStopAfter(tracks(selection));
+            return true;
+        case CommandId::PlaylistSearchArtist:
+        case CommandId::PlaylistSearchAlbum: {
+            const PlaylistEntry* entry =
+                selection.empty() ? nullptr : session.playlists().find(selection.front());
+            if (entry != nullptr) {
+                const std::string& needle =
+                    id == CommandId::PlaylistSearchAlbum ? entry->album.str() : entry->artist.str();
+                session.view().setFilter(needle);
+                impl_->sink->filter_changed(needle);
+            }
+            return true;
+        }
+        case CommandId::PlaylistReloadInfo:
+            session.reloadTracks(tracks(selection));
+            return true;
+        case CommandId::PlaylistResetPlayCount:
+            session.resetPlayCount(tracks(selection));
+            return true;
+        case CommandId::PlaylistRemoveRating:
+            session.removeRating(tracks(selection));
+            return true;
+        case CommandId::PlaylistReveal:
+            session.revealInFileManager(tracks(selection));
+            return true;
+        case CommandId::OrderRepeatNone:
+        case CommandId::OrderRepeatOne:
+        case CommandId::OrderRepeatAlbum:
+        case CommandId::OrderRepeatAll:
+            settings.setRepeatMode(command - static_cast<int>(CommandId::OrderRepeatNone));
+            session.settingChanged("repeat");
+            return true;
+        case CommandId::OrderShuffleOff:
+        case CommandId::OrderShuffleAlbums:
+        case CommandId::OrderShuffleAll:
+            settings.setShuffleMode(command - static_cast<int>(CommandId::OrderShuffleOff));
+            session.settingChanged("shuffle");
+            return true;
+        case CommandId::ViewFollowSelection:
+        case CommandId::ViewFollowPlayback:
+            settings.setPanelFollowMode(id == CommandId::ViewFollowSelection ? 0 : 1);
+            session.settingChanged("panelFollowMode");
+            return true;
+        case CommandId::ViewTimedLyrics:
+            settings.setLyricsSynced(!settings.LyricsSynced());
+            session.settingChanged("lyricsSynced");
+            return true;
+        case CommandId::ViewWaveform:
+            settings.setWaveformSeekBar(!settings.WaveformSeekBar());
+            session.settingChanged("waveformSeekBar");
+            return true;
+        default:
+            // Everything that opens a dialog, shows a pane, or needs to ask
+            // first. The interface's.
+            return false;
+    }
+}
+
+// --- playback --------------------------------------------------------------------
+
+void Player::play_track(std::uint64_t id) { impl_->session->playback().playTrack(id); }
+
+void Player::seek(double seconds) { impl_->session->playback().seek(seconds); }
+
+void Player::set_volume(double gain) {
+    impl_->settings->setVolume(gain);
+    impl_->session->setVolume(gain);
+}
+
+double Player::volume() const { return impl_->settings->Volume(); }
+
+bool Player::playing() const { return impl_->session->playback().playing(); }
+
+bool Player::paused() const { return impl_->session->playback().paused(); }
+
+double Player::position() const { return impl_->session->playback().position(); }
+
+double Player::duration() const { return impl_->session->playback().duration(); }
+
+std::uint64_t Player::current_track() const { return impl_->session->currentTrack(); }
+
+NowPlaying Player::now_playing() const {
+    const TrackId id = impl_->session->currentTrack();
+    return describe(id, impl_->session->playlists().find(id));
+}
+
+// --- the playlist on screen ------------------------------------------------------
+
+std::size_t Player::row_count() const { return impl_->session->view().rowCount(); }
+
+rust::String Player::cell_text(std::size_t row, std::int32_t column) const {
+    const PlaylistView& view = impl_->session->view();
+    if (row >= view.rowCount() || column < 0 ||
+        column >= static_cast<std::int32_t>(PlaylistView::Column::Count)) {
+        return {};
+    }
+    return out(view.text(row, static_cast<PlaylistView::Column>(column)));
+}
+
+std::uint64_t Player::track_at(std::size_t row) const {
+    const PlaylistView& view = impl_->session->view();
+    return row < view.rowCount() ? view.trackAt(row) : kInvalidTrackId;
+}
+
+std::int64_t Player::row_for_track(std::uint64_t id) const {
+    const std::optional<std::size_t> row = impl_->session->view().rowForTrack(id);
+    return row ? static_cast<std::int64_t>(*row) : -1;
+}
+
+std::uint8_t Player::row_flags(std::size_t row) const {
+    const PlaylistView&  view  = impl_->session->view();
+    const PlaylistEntry* entry = row < view.rowCount() ? view.entryAt(row) : nullptr;
+    if (entry == nullptr) {
+        return 0;
+    }
+    std::uint8_t flags = 0;
+    if (entry->id == impl_->session->currentTrack()) {
+        flags |= 1U;
+    }
+    if (entry->queued()) {
+        flags |= 2U;
+    }
+    if (entry->stopAfter) {
+        flags |= 4U;
+    }
+    if (entry->error) {
+        flags |= 8U;
+    }
+    return flags;
+}
+
+void Player::set_filter(rust::Str needle) { impl_->session->view().setFilter(text(needle)); }
+
+rust::String Player::filter() const { return out(impl_->session->view().filter()); }
+
+void Player::set_sort(std::int32_t column, bool ascending) {
+    const std::int32_t count = static_cast<std::int32_t>(PlaylistView::Column::Count);
+    impl_->session->view().setSort(
+        static_cast<PlaylistView::Column>(std::clamp(column, 0, count)), ascending);
+}
+
+std::int32_t Player::sort_column() const {
+    return static_cast<std::int32_t>(impl_->session->view().sortColumn());
+}
+
+bool Player::sort_ascending() const { return impl_->session->view().sortAscending(); }
+
+void Player::add_urls(rust::Slice<const rust::String> urls, std::int64_t atRow) {
+    std::vector<Url> parsed;
+    parsed.reserve(urls.size());
+    for (const rust::String& url : urls) {
+        if (std::optional<Url> one = Url::parse(std::string(url))) {
+            parsed.push_back(std::move(*one));
+        }
+    }
+    if (!parsed.empty()) {
+        impl_->session->addUrls(parsed, static_cast<int>(atRow));
+    }
+}
+
+void Player::add_paths(rust::Slice<const rust::String> paths, std::int64_t atRow) {
+    std::vector<Url> urls;
+    urls.reserve(paths.size());
+    for (const rust::String& path : paths) {
+        urls.push_back(Url::fromLocalPath(pathFromUtf8(std::string(path))));
+    }
+    if (!urls.empty()) {
+        impl_->session->addUrls(urls, static_cast<int>(atRow));
+    }
+}
+
+void Player::move_tracks(rust::Slice<const std::uint64_t> ids, std::uint64_t anchor) {
+    impl_->session->commands().move(tracks(ids), anchor);
+}
+
+void Player::trash_tracks(rust::Slice<const std::uint64_t> ids) {
+    impl_->session->trashTracks(tracks(ids));
+}
+
+std::size_t Player::local_file_count(rust::Slice<const std::uint64_t> ids) const {
+    std::size_t count = 0;
+    for (const std::uint64_t id : ids) {
+        const PlaylistEntry* entry = impl_->session->playlists().find(id);
+        if (entry != nullptr && entry->url.localPath().has_value()) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+// --- the set of playlists --------------------------------------------------------
+
+rust::Vec<PlaylistTab> Player::playlist_tabs() const {
+    const PlaylistSet&     playlists = impl_->session->playlists();
+    rust::Vec<PlaylistTab> tabs;
+    tabs.reserve(playlists.size());
+    for (std::size_t i = 0; i < playlists.size(); ++i) {
+        const PlaylistSet::Id id = playlists.at(i).id;
+        tabs.push_back(PlaylistTab{id, out(impl_->session->playlistTitle(id)),
+                                   id == playlists.shownId(), id == playlists.playingId()});
+    }
+    return tabs;
+}
+
+void Player::show_playlist(std::int64_t id) { impl_->session->playlists().show(id); }
+
+void Player::delete_playlist(std::int64_t id) { impl_->session->deletePlaylist(id); }
+
+void Player::rename_playlist(std::int64_t id, rust::Str name) {
+    if (!name.empty()) {
+        static_cast<void>(impl_->session->playlists().rename(id, text(name)));
+    }
+}
+
+void Player::move_playlist(std::int64_t id, std::size_t position) {
+    static_cast<void>(impl_->session->playlists().move(id, position));
+}
+
+void Player::add_to_playlist(rust::Slice<const std::uint64_t> ids, std::int64_t target) {
+    impl_->session->addToPlaylist(tracks(ids), target);
+}
+
+std::size_t Player::playlist_track_count(std::int64_t id) const {
+    const Playlist* list = impl_->session->playlists().playlist(id);
+    return list != nullptr ? list->size() : 0;
+}
+
+bool Player::save_playlist(rust::Str path, rust::Slice<const std::uint64_t> selection) {
+    const std::vector<TrackId> ids = tracks(selection);
+    return impl_->session->savePlaylist(pathFromUtf8(text(path)), ids.empty() ? nullptr : &ids);
+}
+
+// --- scans and the status line -----------------------------------------------------
+
+bool Player::scanning() const { return impl_->session->scanning(); }
+
+void Player::cancel_scans() { impl_->session->cancelScans(); }
+
+rust::String Player::last_status() const { return out(impl_->session->lastStatus()); }
+
+rust::String Player::status_summary() const { return out(impl_->session->statusSummary()); }
+
+// --- settings --------------------------------------------------------------------
+
+rust::String Player::setting(rust::Str key) const {
+    return out(impl_->settings->rawValue(std::string_view(key.data(), key.size())));
+}
+
+void Player::set_setting(rust::Str key, rust::Str value) {
+    const std::string name = text(key);
+    impl_->settings->setRawValue(name, std::string_view(value.data(), value.size()));
+    impl_->session->settingChanged(name);
+}
+
+void Player::set_state(rust::Str key, rust::Str value) {
+    impl_->settings->setRawValue(std::string_view(key.data(), key.size()),
+                                 std::string_view(value.data(), value.size()));
+}
+
+// --- files -----------------------------------------------------------------------
+
+rust::Vec<rust::String> Player::audio_extensions() const {
+    rust::Vec<rust::String> extensions;
+    for (const std::string& extension : impl_->registry->allExtensions()) {
+        extensions.push_back(out(extension));
+    }
+    return extensions;
+}
+
+// --- what needs no player ----------------------------------------------------------
+
+rust::String version_string() { return out(kVersionString); }
+
+rust::String version_banner() { return out(versionBanner()); }
+
+rust::String tr(rust::Str msgid) { return out(app::tr(text(msgid).c_str())); }
+
+rust::String trn(rust::Str singular, rust::Str plural, std::size_t n) {
+    return out(app::trn(text(singular).c_str(), text(plural).c_str(), n));
+}
+
+CommandIds command_ids() {
+    CommandIds ids{};
+    ids.file_open = CommandId::FileOpen;
+    ids.file_open_folder = CommandId::FileOpenFolder;
+    ids.file_open_url = CommandId::FileOpenUrl;
+    ids.file_save_playlist = CommandId::FileSavePlaylist;
+    ids.file_preferences = CommandId::FilePreferences;
+    ids.file_quit = CommandId::FileQuit;
+    ids.file_new_playlist = CommandId::FileNewPlaylist;
+    ids.file_new_playlist_from_selection = CommandId::FileNewPlaylistFromSelection;
+    ids.file_rename_playlist = CommandId::FileRenamePlaylist;
+    ids.file_delete_playlist = CommandId::FileDeletePlaylist;
+    ids.edit_undo = CommandId::EditUndo;
+    ids.edit_redo = CommandId::EditRedo;
+    ids.edit_select_all = CommandId::EditSelectAll;
+    ids.edit_remove = CommandId::EditRemove;
+    ids.edit_randomize = CommandId::EditRandomize;
+    ids.edit_scroll_to_current = CommandId::EditScrollToCurrent;
+    ids.playback_play_pause = CommandId::PlaybackPlayPause;
+    ids.playback_stop = CommandId::PlaybackStop;
+    ids.playback_next = CommandId::PlaybackNext;
+    ids.playback_previous = CommandId::PlaybackPrevious;
+    ids.playback_enqueue = CommandId::PlaybackEnqueue;
+    ids.view_file_tree = CommandId::ViewFileTree;
+    ids.view_file_tree_root = CommandId::ViewFileTreeRoot;
+    ids.view_spectrum = CommandId::ViewSpectrum;
+    ids.view_oscilloscope = CommandId::ViewOscilloscope;
+    ids.view_waveform = CommandId::ViewWaveform;
+    ids.view_equalizer = CommandId::ViewEqualizer;
+    ids.view_speed = CommandId::ViewSpeed;
+    ids.view_info = CommandId::ViewInfo;
+    ids.view_lyrics = CommandId::ViewLyrics;
+    ids.view_timed_lyrics = CommandId::ViewTimedLyrics;
+    ids.view_sc55_panel = CommandId::ViewSc55Panel;
+    ids.view_dock_panes = CommandId::ViewDockPanes;
+    ids.view_mini_player = CommandId::ViewMiniPlayer;
+    ids.view_vu_meter = CommandId::ViewVuMeter;
+    ids.view_envelope = CommandId::ViewEnvelope;
+    ids.view_signal_inspector = CommandId::ViewSignalInspector;
+    ids.view_next_playlist = CommandId::ViewNextPlaylist;
+    ids.view_previous_playlist = CommandId::ViewPreviousPlaylist;
+    ids.playlist_save_selection = CommandId::PlaylistSaveSelection;
+    ids.playlist_trash = CommandId::PlaylistTrash;
+    ids.playlist_edit_tags = CommandId::PlaylistEditTags;
+    ids.help_about = CommandId::HelpAbout;
+    return ids;
+}
+
+rust::Vec<MenuEntry> menu_layout() { return flatten(app::menuLayout()); }
+
+rust::Vec<MenuEntry> playlist_menu_layout() { return flatten(app::playlistMenuLayout()); }
+
+rust::String command_label(std::int32_t id) {
+    return out(app::commandLabel(static_cast<CommandId>(id)));
+}
+
+rust::String column_heading(std::int32_t column) {
+    if (column < 0 || column >= static_cast<std::int32_t>(PlaylistView::Column::Count)) {
+        return {};
+    }
+    // core has no catalogue, so the heading comes out in English and is looked
+    // up here; see PlaylistView::heading().
+    const std::string heading(PlaylistView::heading(static_cast<PlaylistView::Column>(column)));
+    return heading.empty() ? rust::String() : out(app::tr(heading.c_str()));
+}
+
+rust::String format_clock(double seconds) { return out(app::formatClock(seconds)); }
+
+std::uint32_t tick_interval_ms() {
+    return static_cast<std::uint32_t>(app::PlaybackController::kTickIntervalMs);
+}
+
+}  // namespace xpcog::bridge

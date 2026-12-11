@@ -1,0 +1,187 @@
+// The seam between the player's interface, which is Rust, and everything it is
+// an interface *to*, which is not.
+//
+// The GTK and WinUI players each held an app::Session and called it directly:
+// they were C++, and a window could subscribe to a Signal and read a
+// PlaylistEntry out of the pointer it was handed. The GPUI player cannot. What
+// crosses here has to be something cxx can carry -- numbers, strings, flat
+// structs and opaque handles -- so this is the session with its types pressed
+// flat, and with two things the windows used to do themselves moved in beside
+// it because they never needed a widget:
+//
+//  - **The command switch.** MainWindow::onCommand was eighty cases, and all but
+//    a dozen were one line into the session. Those live in Player::invoke now,
+//    which answers whether it dealt with the command; the dozen that open a
+//    dialog or show a pane are the interface's and it gets them back.
+//  - **What is enabled.** refreshActionState read the playlist, the undo stack
+//    and the selection; so does Player::commandStates.
+//
+// Nothing in this directory names a toolkit, and cmake/CheckNoToolkit.cmake
+// holds it to that. It is the application layer's last C++ file, not the
+// interface's first.
+//
+// **Threads.** Every method is called on the interface's thread. Every event is
+// published on it too, by way of Sink -- which queues, so a handler on the Rust
+// side runs after the session has finished what it was doing, never inside it.
+// Sink::post is the one entry that any thread may use; it is what the session's
+// Dispatcher becomes.
+
+#pragma once
+
+#include "rust/cxx.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+
+namespace xpcog::bridge {
+
+// Declared by the generated header; named here so this one can be included
+// first, which is the order cxx's own output includes it in.
+struct Sink;
+struct MenuEntry;
+struct CommandIds;
+struct CommandState;
+struct PlaylistTab;
+struct NowPlaying;
+
+/// A callable on its way to the interface's thread. The session's Dispatcher
+/// hands these to Sink::post, and the Rust side runs each exactly once.
+class Task {
+public:
+    explicit Task(std::function<void()> work) : work_(std::move(work)) {}
+
+    void run();
+
+private:
+    std::function<void()> work_;
+};
+
+class Player {
+public:
+    explicit Player(rust::Box<Sink> sink);
+    ~Player();
+
+    Player(const Player&)            = delete;
+    Player& operator=(const Player&) = delete;
+
+    // --- lifecycle -----------------------------------------------------------
+
+    /// Session::attachDesktop and Session::start, in that order. `nativeWindow`
+    /// is the HWND on Windows and zero elsewhere.
+    void start(std::size_t nativeWindow);
+    void tick();
+    /// platform::pumpEvents; see that header for why a frontend calls it.
+    void pump();
+    void save();
+
+    // --- commands ------------------------------------------------------------
+
+    /// Enabled and checked, for every command, given what is selected. Checked
+    /// is filled in for the commands whose state is a setting; the ones whose
+    /// state is a pane being on screen are the interface's to overwrite.
+    [[nodiscard]] rust::Vec<CommandState> command_states(rust::Slice<const std::uint64_t> selection);
+
+    /// Carries out `id` if it needs nothing drawn, and says whether it did.
+    bool invoke(std::int32_t id, rust::Slice<const std::uint64_t> selection);
+
+    // --- playback ------------------------------------------------------------
+
+    void               play_track(std::uint64_t id);
+    void               seek(double seconds);
+    void               set_volume(double gain);
+    [[nodiscard]] double volume() const;
+    [[nodiscard]] bool   playing() const;
+    [[nodiscard]] bool   paused() const;
+    [[nodiscard]] double position() const;
+    [[nodiscard]] double duration() const;
+    [[nodiscard]] std::uint64_t current_track() const;
+    [[nodiscard]] NowPlaying    now_playing() const;
+
+    // --- the playlist on screen ----------------------------------------------
+
+    [[nodiscard]] std::size_t   row_count() const;
+    [[nodiscard]] rust::String  cell_text(std::size_t row, std::int32_t column) const;
+    [[nodiscard]] std::uint64_t track_at(std::size_t row) const;
+    /// The row `id` is on, or -1 when the filter hides it or it is elsewhere.
+    [[nodiscard]] std::int64_t  row_for_track(std::uint64_t id) const;
+    /// Bit 0 playing, bit 1 queued, bit 2 stop-after, bit 3 failed to open.
+    [[nodiscard]] std::uint8_t  row_flags(std::size_t row) const;
+    void                        set_filter(rust::Str text);
+    [[nodiscard]] rust::String  filter() const;
+    /// `column` is PlaylistView::Column; Count clears the sort.
+    void                        set_sort(std::int32_t column, bool ascending);
+    [[nodiscard]] std::int32_t  sort_column() const;
+    [[nodiscard]] bool          sort_ascending() const;
+
+    void add_urls(rust::Slice<const rust::String> urls, std::int64_t atRow);
+    /// Paths as the operating system gave them, not URLs: a dropped file.
+    void add_paths(rust::Slice<const rust::String> paths, std::int64_t atRow);
+    void move_tracks(rust::Slice<const std::uint64_t> ids, std::uint64_t anchor);
+    void trash_tracks(rust::Slice<const std::uint64_t> ids);
+    /// How many of `ids` are local files, which is how many a trash would move.
+    [[nodiscard]] std::size_t   local_file_count(rust::Slice<const std::uint64_t> ids) const;
+
+    // --- the set of playlists ------------------------------------------------
+
+    [[nodiscard]] rust::Vec<PlaylistTab> playlist_tabs() const;
+    void                       show_playlist(std::int64_t id);
+    void                       delete_playlist(std::int64_t id);
+    void                       rename_playlist(std::int64_t id, rust::Str name);
+    void                       move_playlist(std::int64_t id, std::size_t position);
+    void add_to_playlist(rust::Slice<const std::uint64_t> ids, std::int64_t target);
+    [[nodiscard]] std::size_t  playlist_track_count(std::int64_t id) const;
+    bool save_playlist(rust::Str path, rust::Slice<const std::uint64_t> selection);
+
+    // --- scans and the status line -------------------------------------------
+
+    [[nodiscard]] bool         scanning() const;
+    void                       cancel_scans();
+    [[nodiscard]] rust::String last_status() const;
+    [[nodiscard]] rust::String status_summary() const;
+
+    // --- settings ------------------------------------------------------------
+
+    /// A setting as the store holds it: "true"/"false", a number, or text.
+    [[nodiscard]] rust::String setting(rust::Str key) const;
+    /// Writes it and tells the session, which applies whatever the key governs
+    /// and publishes effect_applied for the interface's half.
+    void set_setting(rust::Str key, rust::Str value);
+    /// Interface state that is nobody's preference: geometry, column widths.
+    /// Written without telling anyone.
+    void set_state(rust::Str key, rust::Str value);
+
+    // --- files ---------------------------------------------------------------
+
+    /// Every extension a registered decoder or container claims, without dots.
+    [[nodiscard]] rust::Vec<rust::String> audio_extensions() const;
+
+    struct Impl;
+    [[nodiscard]] Impl& impl() noexcept { return *impl_; }
+    [[nodiscard]] const Impl& impl() const noexcept { return *impl_; }
+
+private:
+    std::unique_ptr<Impl> impl_;
+};
+
+[[nodiscard]] std::unique_ptr<Player> make_player(rust::Box<Sink> sink);
+
+// --- what needs no player ------------------------------------------------
+
+[[nodiscard]] rust::String version_string();
+[[nodiscard]] rust::String version_banner();
+
+[[nodiscard]] rust::String tr(rust::Str msgid);
+[[nodiscard]] rust::String trn(rust::Str singular, rust::Str plural, std::size_t n);
+
+[[nodiscard]] CommandIds           command_ids();
+[[nodiscard]] rust::Vec<MenuEntry> menu_layout();
+[[nodiscard]] rust::Vec<MenuEntry> playlist_menu_layout();
+[[nodiscard]] rust::String         command_label(std::int32_t id);
+[[nodiscard]] rust::String         column_heading(std::int32_t column);
+[[nodiscard]] rust::String         format_clock(double seconds);
+/// PlaybackController::kTickIntervalMs: how often Player::tick wants calling.
+[[nodiscard]] std::uint32_t        tick_interval_ms();
+
+}  // namespace xpcog::bridge
