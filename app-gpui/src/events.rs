@@ -44,6 +44,8 @@ pub enum Event {
     ChaptersChanged(Vec<String>),
     /// The lyrics asked for with `show_lyrics` have an answer.
     LyricsChanged,
+    /// A scrobbling account's state moved.
+    AccountsChanged,
 }
 
 /// `uicore/src/SettingEffect.hpp`'s `Effect`, in its order. The interface's half
@@ -189,6 +191,9 @@ impl Sink {
     }
     pub(crate) fn lyrics_changed(&self) {
         self.send(Event::LyricsChanged);
+    }
+    pub(crate) fn accounts_changed(&self) {
+        self.send(Event::AccountsChanged);
     }
 
     pub(crate) fn chapters_changed(&self, files: Vec<String>) {

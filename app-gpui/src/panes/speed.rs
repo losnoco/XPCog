@@ -28,6 +28,9 @@ pub struct SpeedPane {
     pitch: Entity<SliderState>,
     tempo: Entity<SliderState>,
     syncing: bool,
+    /// Inside Preferences: no button that leads there, and no word about a
+    /// missing engine, which the page's own picker is showing.
+    embedded: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -49,8 +52,15 @@ impl SpeedPane {
                 pane.moved("tempo", event, window, cx);
             }),
         ];
-        let mut pane = Self { player, pitch, tempo, syncing: false, _subscriptions: subscriptions };
+        let mut pane =
+            Self { player, pitch, tempo, syncing: false, embedded: false, _subscriptions: subscriptions };
         pane.refresh(window, cx);
+        pane
+    }
+
+    pub fn embedded(player: Entity<Player>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut pane = Self::new(player, window, cx);
+        pane.embedded = true;
         pane
     }
 
@@ -119,7 +129,8 @@ impl Render for SpeedPane {
             .id("speed-pane")
             .role(Role::Group)
             .aria_label(tr("Speed"))
-            .min_w(px(340.))
+            .when(!self.embedded, |this| this.min_w(px(340.)))
+            .when(self.embedded, |this| this.w_full())
             .px_2()
             .py_1()
             .gap_1p5()
@@ -139,7 +150,7 @@ impl Render for SpeedPane {
                         })),
                 )
             })
-            .when(disabled, |this| {
+            .when(disabled && !self.embedded, |this| {
                 this.child(
                     div()
                         .text_xs()
@@ -156,11 +167,14 @@ impl Render for SpeedPane {
                             pane.write("tempo", 1.0, window, cx);
                         }),
                     ))
-                    .child(
-                        Button::new("speed-preferences").small().label(tr("Preferences…")).on_click(
-                            cx.listener(|_, _, _, cx| cx.emit(SettingsRequested)),
-                        ),
-                    ),
+                    .when(!self.embedded, |this| {
+                        this.child(
+                            Button::new("speed-preferences")
+                                .small()
+                                .label(tr("Preferences…"))
+                                .on_click(cx.listener(|_, _, _, cx| cx.emit(SettingsRequested))),
+                        )
+                    }),
             )
     }
 }

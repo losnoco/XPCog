@@ -34,6 +34,7 @@ use crate::ffi::ffi::{self, CommandState, MenuEntry, PlaylistTab};
 use crate::panes::equalizer::EqualizerPane;
 use crate::panes::file_tree::{FileTreeEvent, FileTreePane};
 use crate::panes::info::InfoPane;
+use crate::preferences::{self, Page, Preferences};
 use crate::sc55::{self, Sc55Panel};
 use crate::signal_inspector::{self, SignalInspector};
 use crate::visualizers::{self, Kind, Visual};
@@ -98,6 +99,8 @@ pub struct MainWindow {
     sc55: Entity<Sc55Panel>,
     /// The Signal Inspector's window and view, while it is open.
     inspector: Option<(AnyWindowHandle, Entity<SignalInspector>)>,
+    /// Preferences' window and view, while it is open.
+    preferences: Option<(AnyWindowHandle, Entity<Preferences>)>,
     /// What the side pane shows, when it is open.
     side: Option<SidePage>,
     /// The tools shown in the strip, by name.
@@ -218,8 +221,8 @@ impl MainWindow {
                     cx.notify();
                 }
             }),
-            cx.subscribe_in(&speed, window, |this, _, _: &SettingsRequested, window, cx| {
-                this.run(commands::ids().file_preferences, window, cx);
+            cx.subscribe(&speed, |this, _, _: &SettingsRequested, cx| {
+                this.show_preferences(Page::PitchTempo, cx);
             }),
             cx.subscribe_in(&player, window, Self::on_player_event),
             cx.subscribe_in(&table, window, Self::on_table_event),
@@ -238,11 +241,10 @@ impl MainWindow {
             }),
         ];
         for visual in &visuals {
-            subscriptions.push(cx.subscribe_in(
+            subscriptions.push(cx.subscribe(
                 visual,
-                window,
-                |this, _, _: &visualizers::SettingsRequested, window, cx| {
-                    this.run(commands::ids().file_preferences, window, cx);
+                |this, _, _: &visualizers::SettingsRequested, cx| {
+                    this.show_preferences(Page::Visualizers, cx);
                 },
             ));
         }
@@ -275,6 +277,7 @@ impl MainWindow {
             visuals,
             sc55,
             inspector: None,
+            preferences: None,
             side,
             tools,
             menus: commands::menus(),
@@ -608,6 +611,8 @@ impl MainWindow {
             self.trash(selection, window, cx);
         } else if id == ids.view_next_playlist || id == ids.view_previous_playlist {
             self.step_playlist(id == ids.view_next_playlist, cx);
+        } else if id == ids.file_preferences {
+            self.show_preferences(Page::Playlist, cx);
         } else if id == ids.help_about {
             self.about(window, cx);
         } else if id == ids.view_signal_inspector {
@@ -801,6 +806,62 @@ impl MainWindow {
         self.player.update(cx, |player, _| player.ffi_mut().show_playlist(id));
     }
 
+    /// Opens Preferences at `page`, or brings the open one forward and turns
+    /// it there.
+    fn show_preferences(&mut self, page: Page, cx: &mut Context<Self>) {
+        if let Some((window, view)) = &self.preferences {
+            view.update(cx, |view, cx| view.show(page, cx));
+            window.update(cx, |_, window, _| window.activate_window()).ok();
+            return;
+        }
+        let player = self.player.clone();
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
+                None,
+                preferences::default_size(),
+                cx,
+            ))),
+            window_min_size: Some(size(px(360.), px(294.))),
+            app_id: Some(ffi::desktop_id()),
+            ..TitleBar::window_options()
+        };
+        let has_tray = false;
+        let opening = gpui_kit::open_window(options, cx, move |window, cx| {
+            cx.new(|cx| Preferences::new(player, page, has_tray, window, cx))
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok((window, view)) = opening.await else { return };
+            this.update(cx, |this, cx| {
+                let main = cx.entity().downgrade();
+                // Deferred: a window can go while this one is in the middle
+                // of something -- closing it, or quitting -- and an entity
+                // cannot be told anything while it is being told something.
+                cx.observe_release(&view, move |_, _, cx| {
+                    cx.defer(move |cx| {
+                        main.update(cx, |this, _| this.preferences = None).ok();
+                    });
+                })
+                .detach();
+                this.preferences = Some((window, view));
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
+    pub fn preferences(&self) -> Option<Entity<Preferences>> {
+        self.preferences.as_ref().map(|(_, view)| view.clone())
+    }
+
+    /// Closes Preferences, if it is open.
+    #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
+    pub fn close_preferences(&mut self, cx: &mut Context<Self>) {
+        if let Some((window, _)) = self.preferences.take() {
+            window.update(cx, |_, window, _| window.remove_window()).ok();
+        }
+    }
+
     /// Opens the Signal Inspector, or closes it if it is open.
     fn toggle_inspector(&mut self, cx: &mut Context<Self>) {
         if let Some((window, _)) = self.inspector.take() {
@@ -828,12 +889,14 @@ impl MainWindow {
                 // the menu -- the View menu's tick goes with it.
                 let main = cx.entity().downgrade();
                 signal_inspector::on_closed(&view, cx, move |cx| {
-                    main.update(cx, |this, cx| {
-                        this.inspector = None;
-                        this.refresh_states(cx);
-                        cx.notify();
-                    })
-                    .ok();
+                    cx.defer(move |cx| {
+                        main.update(cx, |this, cx| {
+                            this.inspector = None;
+                            this.refresh_states(cx);
+                            cx.notify();
+                        })
+                        .ok();
+                    });
                 });
                 this.inspector = Some((window, view));
                 this.refresh_states(cx);

@@ -179,6 +179,36 @@ impl Walk {
         })
         .await;
 
+        // Preferences, page by page: each one has to lay out and draw
+        // without an error being logged.
+        self.command(commands::ids().file_preferences);
+        self.until("File > Preferences opens its window", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.preferences().is_some())
+        })
+        .await;
+        let preferences = self.view.read_with(&self.cx, |view, _| view.preferences()).unwrap();
+        let pages = preferences.read_with(&self.cx, |view, cx| view.page_count(cx));
+        self.check(&format!("Preferences has its pages ({pages})"), |_| pages >= 10);
+        self.check("Preferences opens on Playlist", |walk| {
+            preferences.read_with(&walk.cx, |view, cx| view.selected(cx)) == 1
+        });
+        let logged = crate::logging::errors();
+        for page in 0..pages {
+            preferences.update(&mut self.cx, |view, cx| view.select(page, cx));
+            self.settle().await;
+            if page == 2 {
+                self.hold("preferences").await;
+            }
+        }
+        self.check("every Preferences page draws without an error", |_| {
+            crate::logging::errors() == logged
+        });
+        self.view.update(&mut self.cx, |view, cx| view.close_preferences(cx));
+        self.until("Preferences closes", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.preferences().is_none())
+        })
+        .await;
+
         // The inspector is a window of its own, and says what the path is
         // while something is going down it.
         self.command(commands::ids().view_signal_inspector);

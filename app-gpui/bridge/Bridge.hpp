@@ -49,6 +49,10 @@ struct Waveform;
 struct InfoField;
 struct Lyrics;
 struct EqBand;
+struct Choice;
+struct SettingDesc;
+struct AccountState;
+struct RemoteState;
 struct SpectrumFrame;
 struct ScopeFrame;
 struct MeterFrame;
@@ -120,6 +124,16 @@ public:
     void eq_select_preset(std::int32_t index);
     void eq_flatten();
     void speed_set(rust::Str key, double ratio);
+
+    // --- preferences -------------------------------------------------------
+    void sync_settings();
+    [[nodiscard]] rust::Vec<Choice> output_devices() const;
+    void                            set_output_device(rust::Str id);
+    [[nodiscard]] AccountState      listenbrainz_state() const;
+    void                            listenbrainz_connect(rust::Str token);
+    void                            listenbrainz_forget();
+    [[nodiscard]] RemoteState       remote_state() const;
+    void                            remote_regenerate();
 
     // --- the visualisers ---------------------------------------------------
     void visuals_tick(std::uint32_t which, double elapsed, bool playing, std::int32_t width);
@@ -208,6 +222,10 @@ private:
 
 // --- what needs no player ------------------------------------------------
 
+[[nodiscard]] rust::Vec<Choice>      setting_choices(rust::Str key);
+[[nodiscard]] rust::Vec<Choice>      languages();
+[[nodiscard]] rust::Vec<SettingDesc> advanced_settings();
+[[nodiscard]] bool                   http_available();
 [[nodiscard]] std::uint32_t sc55_width();
 [[nodiscard]] std::uint32_t sc55_height();
 [[nodiscard]] rust::Vec<EqBand> eq_bands();

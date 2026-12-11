@@ -15,6 +15,7 @@ mod main_window;
 mod paint;
 mod panes;
 mod player;
+mod preferences;
 mod playlist_table;
 mod sc55;
 mod seek_bar;

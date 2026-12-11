@@ -3,9 +3,13 @@
 #include "xpcog-bridge/ffi.h"
 
 #include "Commands.hpp"
+#include "LastFmAccount.hpp"
+#include "ListenBrainzAccount.hpp"
 #include "LyricsText.hpp"
 #include "PlaybackController.hpp"
+#include "RemoteToken.hpp"
 #include "Session.hpp"
+#include "SettingChoices.hpp"
 #include "SignalChain.hpp"
 #include "SpeedCurve.hpp"
 #include "TrackText.hpp"
@@ -25,7 +29,11 @@
 #include "xpcog/core/audio/OfflineOutput.hpp"
 #include "xpcog/core/audio/Oscilloscope.hpp"
 #include "xpcog/core/audio/SpectrumAnalyzer.hpp"
+#include "xpcog/core/audio/IAudioOutput.hpp"
 #include "xpcog/core/library/Library.hpp"
+#include "xpcog/core/net/HttpClient.hpp"
+#include "xpcog/core/remote/RemoteServer.hpp"
+#include "xpcog/core/scrobble/Scrobbler.hpp"
 #include "xpcog/platform/DesktopIdentity.hpp"
 #include "xpcog/platform/EventPump.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
@@ -201,6 +209,10 @@ struct Player::Impl {
         }
     };
     Visuals visuals;
+
+    /// What the last ListenBrainz connection attempt said when it failed;
+    /// shown in place of the standing text until the state next moves.
+    std::string listenBrainzMessage;
 
 #ifdef XPCOG_HAVE_SC55_PANEL
     /// The photograph the emulator composites onto, and the buffer it
@@ -796,6 +808,213 @@ void Player::speed_set(rust::Str key, double ratio) {
 std::int32_t speed_slider_max() { return app::kSpeedSliderMax; }
 double       speed_from_slider(std::int32_t position) { return app::speedFromSlider(position); }
 std::int32_t slider_from_speed(double ratio) { return app::sliderFromSpeed(ratio); }
+
+// --- preferences -----------------------------------------------------------------
+
+void Player::sync_settings() { impl_->settings->sync(); }
+
+rust::Vec<Choice> setting_choices(rust::Str key) {
+    rust::Vec<Choice> choices;
+    for (const app::Choice& choice : app::choicesFor(std::string_view(key.data(), key.size()))) {
+        choices.push_back(Choice{out(std::string_view(choice.value)), out(app::tr(choice.label))});
+    }
+    return choices;
+}
+
+rust::Vec<Choice> languages() {
+    rust::Vec<Choice> choices;
+    for (const app::LanguageOption& option : app::availableLanguages()) {
+        choices.push_back(Choice{
+            out(option.code), out(option.code.empty() ? app::tr("Follow the system") : option.name)});
+    }
+    return choices;
+}
+
+rust::Vec<SettingDesc> advanced_settings() {
+    rust::Vec<SettingDesc> rows;
+    for (const Settings::Desc& descriptor : Settings::all()) {
+        if (app::hasCuratedRow(descriptor.key)) {
+            continue;
+        }
+        rows.push_back(SettingDesc{out(descriptor.key), out(descriptor.ident), out(descriptor.type),
+                                   app::isInternalKey(descriptor.key)});
+    }
+    return rows;
+}
+
+bool http_available() { return httpClientAvailable(); }
+
+rust::Vec<Choice> Player::output_devices() const {
+    rust::Vec<Choice> devices;
+    devices.push_back(Choice{out(std::string_view{}), out(app::tr("System default"))});
+    const std::string chosen = impl_->settings->rawValue("outputDeviceId");
+    bool              found  = chosen.empty();
+    for (const DeviceInfo& device : enumerateOutputDevices()) {
+        found = found || device.id == chosen;
+        devices.push_back(Choice{
+            out(device.id),
+            out(device.isDefault ? app::trf("%s (current default)", device.name) : device.name)});
+    }
+    if (!found) {
+        // Chosen once and not here now: still the choice, and it says so.
+        const std::string name = impl_->settings->rawValue("outputDeviceName");
+        devices.push_back(Choice{
+            out(chosen), out(app::trf("%s (not connected)", name.empty() ? chosen : name))});
+    }
+    return devices;
+}
+
+void Player::set_output_device(rust::Str id) {
+    const std::string wanted = text(id);
+    std::string       name;
+    for (const DeviceInfo& device : enumerateOutputDevices()) {
+        if (device.id == wanted) {
+            name = device.name;
+        }
+    }
+    if (!wanted.empty() && name.empty()) {
+        // The one that is not connected: its name is the one already kept.
+        name = impl_->settings->rawValue("outputDeviceName");
+    }
+    impl_->settings->setRawValue("outputDeviceId", wanted);
+    impl_->settings->setRawValue("outputDeviceName", wanted.empty() ? std::string{} : name);
+    impl_->session->settingChanged("outputDeviceId");
+}
+
+AccountState Player::listenbrainz_state() const {
+    AccountState              state;
+    app::ListenBrainzAccount* account   = impl_->session->listenBrainz();
+    Scrobbler*                scrobbler = impl_->session->listenBrainzScrobbler();
+    if (account == nullptr || scrobbler == nullptr) {
+        return state;
+    }
+    state.present = true;
+    const bool  built = account->usable();
+    std::string problem;
+    const bool  store   = app::LastFmAccount::storeAvailable(&problem);
+    const auto  session = scrobbler->session();
+    state.ready     = built && store;
+    state.working   = account->connecting();
+    state.connected = session.connected();
+
+    std::string words;
+    if (!built) {
+        words = account->unavailableReason();
+    } else if (!store) {
+        words = problem.empty()
+                    ? app::tr("The system password store is not available, so a ListenBrainz token "
+                              "cannot be kept.")
+                    : problem;
+    } else if (state.working) {
+        words = app::tr("Checking the token with ListenBrainz...");
+    } else if (!impl_->listenBrainzMessage.empty()) {
+        words = impl_->listenBrainzMessage;
+    } else if (session.connected()) {
+        words = app::trf("Connected as %s.", session.username);
+    } else {
+        words = app::tr("Not connected. Paste the user token from your ListenBrainz settings page "
+                        "and press Connect.");
+    }
+    if (const std::size_t waiting = scrobbler->pending(); waiting > 0) {
+        words += "\n";
+        words += app::fmt(
+            app::trn("%zu play waiting to be sent.", "%zu plays waiting to be sent.", waiting),
+            waiting);
+    }
+    state.text = out(words);
+    return state;
+}
+
+void Player::listenbrainz_connect(rust::Str token) {
+    Impl&                     impl      = *impl_;
+    app::ListenBrainzAccount* account   = impl.session->listenBrainz();
+    Scrobbler*                scrobbler = impl.session->listenBrainzScrobbler();
+    if (account == nullptr || scrobbler == nullptr) {
+        return;
+    }
+    impl.listenBrainzMessage.clear();
+    // Both handlers arrive through the sink's queue, on the interface's
+    // thread, and the account they belong to dies with the session -- which
+    // the Impl they capture outlives.
+    app::ListenBrainzAccount::ConnectHandlers handlers;
+    handlers.connected = [&impl, scrobbler](const Scrobbler::Session& session) {
+        scrobbler->setSession(session);
+        impl.settings->setEnableListenBrainz(true);
+        impl.session->settingChanged("enableListenBrainz");
+        impl.sink->accounts_changed();
+    };
+    handlers.failed = [&impl](const std::string& message) {
+        impl.listenBrainzMessage = message;
+        impl.sink->accounts_changed();
+    };
+    Sink* to = &*impl.sink;
+    account->connect(
+        text(token),
+        [to](std::function<void()> work) { to->post(std::make_unique<Task>(std::move(work))); },
+        std::move(handlers));
+}
+
+void Player::listenbrainz_forget() {
+    app::ListenBrainzAccount* account   = impl_->session->listenBrainz();
+    Scrobbler*                scrobbler = impl_->session->listenBrainzScrobbler();
+    if (account == nullptr || scrobbler == nullptr) {
+        return;
+    }
+    impl_->listenBrainzMessage.clear();
+    account->forget();
+    scrobbler->setSession({});
+}
+
+RemoteState Player::remote_state() const {
+    RemoteState       state;
+    const Settings&   settings = *impl_->settings;
+    const bool        built    = remote::remoteServerAvailable();
+    std::string       problem;
+    // Not asked for in a rehearsal: the answer would be the real desktop's
+    // password store, which a test has no business touching.
+    const bool store = !impl_->rehearsal && app::RemoteToken::storeAvailable(&problem);
+    state.ready      = built && store;
+
+    std::string words;
+    if (!built) {
+        words = app::tr("This build has no remote-control server.");
+    } else if (!store) {
+        words = problem.empty() ? app::tr("The system password store is not available, so an access "
+                                          "token cannot be kept safely.")
+                                : problem;
+    } else {
+        state.token = out(app::RemoteToken::load());
+        if (!settings.RemoteEnable()) {
+            words = app::tr("Off. Nothing is listening.");
+        } else {
+            const std::string address = settings.rawValue("remoteAddress");
+            const std::string where =
+                "http://" + (address == "0.0.0.0" ? std::string("<this computer>") : address) + ":" +
+                settings.rawValue("remotePort");
+            words = app::trf("Listening on %s -- open %s/docs in a browser to try it.", where, where);
+            if (settings.rawValue("remoteLoopbackNoToken") == "true") {
+                words += "\n\n";
+                words += app::tr("Programs on this computer are connecting without the token.");
+            }
+            if (address == "0.0.0.0") {
+                words += "\n\n";
+                words += app::tr("Reachable from other machines. The connection is not encrypted and "
+                                 "the access token is sent with every request, so use this on a "
+                                 "network you trust.");
+            }
+        }
+    }
+    state.text = out(words);
+    return state;
+}
+
+void Player::remote_regenerate() {
+    if (impl_->rehearsal) {
+        return;
+    }
+    static_cast<void>(app::RemoteToken::regenerate());
+    impl_->session->settingChanged("remoteEnable");
+}
 
 // --- the visualisers -------------------------------------------------------------
 

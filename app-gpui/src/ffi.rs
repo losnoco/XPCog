@@ -139,6 +139,49 @@ pub mod ffi {
         key: String,
     }
 
+    /// One entry of a picker: what is stored, and what is shown for it.
+    #[derive(Clone, Debug)]
+    struct Choice {
+        value: String,
+        label: String,
+    }
+
+    /// A setting with no row of its own on a preferences page, for Advanced.
+    #[derive(Clone, Debug)]
+    struct SettingDesc {
+        key: String,
+        /// The setting's name in `settings.def`; the row's title.
+        ident: String,
+        /// `bool`, `int`, `double`, or anything else for text.
+        kind: String,
+        /// Internal state that lives in the same store: shown, not editable.
+        internal: bool,
+    }
+
+    /// Where a scrobbling account stands, for its preferences page.
+    #[derive(Clone, Debug, Default)]
+    struct AccountState {
+        /// The build has the service and the session made an account for it.
+        present: bool,
+        /// Built with HTTP, and the system password store is there to keep
+        /// the token in.
+        ready: bool,
+        /// A connection attempt is running.
+        working: bool,
+        connected: bool,
+        /// What to say about all that, already translated.
+        text: String,
+    }
+
+    /// Where the remote control stands, for its preferences page.
+    #[derive(Clone, Debug, Default)]
+    struct RemoteState {
+        /// The build has a server and the password store can keep a token.
+        ready: bool,
+        token: String,
+        text: String,
+    }
+
     /// What the spectrum shows this frame. Levels are 0..1 of the height.
     #[derive(Clone, Debug, Default)]
     struct SpectrumFrame {
@@ -241,6 +284,8 @@ pub mod ffi {
         fn tracks_updated(self: &Sink);
         fn chapters_changed(self: &Sink, files: Vec<String>);
         fn lyrics_changed(self: &Sink);
+        /// A scrobbling account connected, failed to, or was forgotten.
+        fn accounts_changed(self: &Sink);
     }
 
     unsafe extern "C++" {
@@ -309,6 +354,15 @@ pub mod ffi {
         /// with a panel; -1 this build has no emulator.
         fn sc55_render(self: Pin<&mut Player>, background: &[u8], out: &mut Vec<u8>) -> i32;
 
+        /// The picker for the setting `key`, labels translated; empty when
+        /// it is not a picker.
+        fn setting_choices(key: &str) -> Vec<Choice>;
+        /// The interface languages, "Follow the system" first under an
+        /// empty code.
+        fn languages() -> Vec<Choice>;
+        fn advanced_settings() -> Vec<SettingDesc>;
+        fn http_available() -> bool;
+
         fn sc55_width() -> u32;
         fn sc55_height() -> u32;
 
@@ -357,6 +411,21 @@ pub mod ffi {
         fn setting(self: &Player, key: &str) -> String;
         fn set_setting(self: Pin<&mut Player>, key: &str, value: &str);
         fn set_state(self: Pin<&mut Player>, key: &str, value: &str);
+
+        /// Writes the settings out now, for the ones a restart must find.
+        fn sync_settings(self: Pin<&mut Player>);
+
+        // --- preferences ---------------------------------------------------------
+
+        /// The output devices, "System default" first under an empty value,
+        /// and a chosen one that is not connected last.
+        fn output_devices(self: &Player) -> Vec<Choice>;
+        fn set_output_device(self: Pin<&mut Player>, id: &str);
+        fn listenbrainz_state(self: &Player) -> AccountState;
+        fn listenbrainz_connect(self: Pin<&mut Player>, token: &str);
+        fn listenbrainz_forget(self: Pin<&mut Player>);
+        fn remote_state(self: &Player) -> RemoteState;
+        fn remote_regenerate(self: Pin<&mut Player>);
 
         fn audio_extensions(self: &Player) -> Vec<String>;
 
