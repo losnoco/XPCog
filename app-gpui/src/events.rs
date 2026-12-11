@@ -42,6 +42,8 @@ pub enum Event {
     WaveformUpdated,
     TracksUpdated,
     ChaptersChanged(Vec<String>),
+    /// The lyrics asked for with `show_lyrics` have an answer.
+    LyricsChanged,
 }
 
 /// `uicore/src/SettingEffect.hpp`'s `Effect`, in its order. The interface's half
@@ -185,6 +187,10 @@ impl Sink {
     pub(crate) fn tracks_updated(&self) {
         self.send(Event::TracksUpdated);
     }
+    pub(crate) fn lyrics_changed(&self) {
+        self.send(Event::LyricsChanged);
+    }
+
     pub(crate) fn chapters_changed(&self, files: Vec<String>) {
         self.send(Event::ChaptersChanged(files));
     }

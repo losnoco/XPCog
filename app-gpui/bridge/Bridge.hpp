@@ -46,6 +46,9 @@ struct CommandState;
 struct PlaylistTab;
 struct NowPlaying;
 struct Waveform;
+struct InfoField;
+struct Lyrics;
+struct EqBand;
 
 /// A callable on its way to the interface's thread. The session's Dispatcher
 /// hands these to Sink::post, and the Rust side runs each exactly once.
@@ -101,6 +104,18 @@ public:
     [[nodiscard]] NowPlaying    now_playing() const;
     /// The audible track's waveform as last published, or an empty one.
     [[nodiscard]] Waveform      waveform() const;
+
+    // --- the panes ---------------------------------------------------------
+    [[nodiscard]] std::uint64_t panel_track(rust::Slice<const std::uint64_t> selection) const;
+    [[nodiscard]] rust::Vec<InfoField> info_fields(std::uint64_t track) const;
+    [[nodiscard]] rust::Vec<std::uint8_t> artwork(std::uint64_t track) const;
+    [[nodiscard]] rust::String artwork_title(std::uint64_t track) const;
+    void show_lyrics(std::uint64_t track);
+    [[nodiscard]] Lyrics lyrics() const;
+    void eq_set_band(rust::Str key, double db);
+    void eq_select_preset(std::int32_t index);
+    void eq_flatten();
+    void speed_set(rust::Str key, double ratio);
 
     // --- the playlist on screen ----------------------------------------------
 
@@ -176,6 +191,12 @@ private:
 [[nodiscard]] std::unique_ptr<Player> make_player(rust::Box<Sink> sink, bool rehearsal);
 
 // --- what needs no player ------------------------------------------------
+
+[[nodiscard]] rust::Vec<EqBand> eq_bands();
+[[nodiscard]] rust::Vec<rust::String> eq_presets();
+[[nodiscard]] std::int32_t speed_slider_max();
+[[nodiscard]] double speed_from_slider(std::int32_t position);
+[[nodiscard]] std::int32_t slider_from_speed(double ratio);
 
 /// The reverse-DNS application ID the window is published under on Linux.
 [[nodiscard]] rust::String desktop_id();

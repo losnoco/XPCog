@@ -3,8 +3,10 @@
 #include "xpcog-bridge/ffi.h"
 
 #include "Commands.hpp"
+#include "LyricsText.hpp"
 #include "PlaybackController.hpp"
 #include "Session.hpp"
+#include "SpeedCurve.hpp"
 #include "TrackText.hpp"
 #include "Translations.hpp"
 
@@ -13,13 +15,17 @@
 #include "xpcog/core/Settings.hpp"
 #include "xpcog/core/UndoStack.hpp"
 #include "xpcog/core/Version.hpp"
+#include "xpcog/core/audio/Equalizer.hpp"
+#include "xpcog/core/audio/EqualizerPresets.hpp"
 #include "xpcog/core/audio/OfflineOutput.hpp"
+#include "xpcog/core/library/Library.hpp"
 #include "xpcog/platform/DesktopIdentity.hpp"
 #include "xpcog/platform/EventPump.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -118,7 +124,37 @@ struct Player::Impl {
     /// announces it is read later, from the queue, and has to find it.
     std::shared_ptr<const WaveformSummary> waveform;
 
+    /// The Lyrics pane's words. The presenter answers at once with what it has
+    /// and later with what the network said; either way this is what it said.
+    app::LyricsPresenter lyricsPresenter;
+    app::LyricsText      lyricsText;
+    bool                 lyricsTimed = true;
+
     std::vector<Subscription> subscriptions;
+
+    /// Turns the equaliser on when a band is moved while it is off: a slider
+    /// that does nothing reads as broken.
+    void enableEqualizerIfSilent() {
+        if (!settings->GraphicEqEnable()) {
+            settings->setGraphicEqEnable(true);
+            session->settingChanged("GraphicEQenable");
+        }
+    }
+
+    /// Every key the equaliser's curve is made of, the preamp first.
+    [[nodiscard]] static std::vector<std::string> equalizerKeys() {
+        std::vector<std::string> keys{"eqPreamp"};
+        for (const char* key : Equalizer::bandSettingsKeys()) {
+            keys.emplace_back(key);
+        }
+        return keys;
+    }
+
+    void publishCurve() {
+        for (const std::string& key : equalizerKeys()) {
+            session->settingChanged(key);
+        }
+    }
 
     [[nodiscard]] bool canEditTags(const std::vector<TrackId>& ids);
     void               wire();
@@ -504,6 +540,177 @@ Waveform Player::waveform() const {
     }
     return shape;
 }
+
+// --- the panes -------------------------------------------------------------------
+
+std::uint64_t Player::panel_track(rust::Slice<const std::uint64_t> selection) const {
+    if (impl_->settings->PanelFollowMode() == 1 || selection.empty()) {
+        return impl_->session->currentTrack();
+    }
+    return selection.front();
+}
+
+rust::Vec<InfoField> Player::info_fields(std::uint64_t track) const {
+    rust::Vec<InfoField> rows;
+    const PlaylistEntry* entry = impl_->session->playlists().find(track);
+    if (entry == nullptr) {
+        return rows;
+    }
+    const auto& labels = app::info::fieldLabels();
+    const auto  values = app::info::describe(*entry, impl_->session->library());
+    for (std::size_t field = 0; field < values.size(); ++field) {
+        if (!values[field].empty()) {
+            rows.push_back(InfoField{out(app::tr(labels[field])), out(values[field])});
+        }
+    }
+    return rows;
+}
+
+rust::Vec<std::uint8_t> Player::artwork(std::uint64_t track) const {
+    rust::Vec<std::uint8_t> bytes;
+    const PlaylistEntry*    entry   = impl_->session->playlists().find(track);
+    const Library*          library = impl_->session->library();
+    if (entry == nullptr || library == nullptr || entry->artHash.empty()) {
+        return bytes;
+    }
+    if (const auto art = library->sharedArtwork(entry->artHash); art && !art->empty()) {
+        bytes.reserve(art->size());
+        for (const std::byte byte : *art) {
+            bytes.push_back(static_cast<std::uint8_t>(byte));
+        }
+    }
+    return bytes;
+}
+
+rust::String Player::artwork_title(std::uint64_t track) const {
+    const PlaylistEntry* entry = impl_->session->playlists().find(track);
+    if (entry == nullptr) {
+        return {};
+    }
+    const SharedString& by   = entry->albumArtist.empty() ? entry->artist : entry->albumArtist;
+    const std::string   what = entry->album.empty() ? entry->title() : entry->album.str();
+    return out(by.empty() ? what : by.str() + " \xE2\x80\x94 " + what);
+}
+
+void Player::show_lyrics(std::uint64_t track) {
+    Impl& impl = *impl_;
+    impl.lyricsPresenter.setLookup(impl.session->lyricsLookup());
+    // The presenter remembers what it last showed and says nothing new for
+    // the same track; followed or not is a different answer for the same one.
+    if (const bool timed = impl.settings->LyricsSynced(); timed != impl.lyricsTimed) {
+        impl.lyricsTimed = timed;
+        impl.lyricsPresenter.setTimed(timed);
+        impl.lyricsPresenter.invalidate();
+    }
+    const PlaylistEntry* entry = impl.session->playlists().find(track);
+    // The presenter drops an answer for a track that is no longer the one
+    // shown, and dies with the Impl it lives in, so `impl` outlives the call.
+    const std::optional<app::LyricsText> known =
+        impl.lyricsPresenter.show(entry, [&impl](const app::LyricsText& answered) {
+            impl.lyricsText = answered;
+            impl.sink->lyrics_changed();
+        });
+    if (known) {
+        impl.lyricsText = *known;
+    }
+}
+
+Lyrics Player::lyrics() const {
+    const app::LyricsText& text = impl_->lyricsText;
+    Lyrics lyrics;
+    lyrics.heading  = out(text.heading);
+    lyrics.body     = out(text.body);
+    lyrics.source   = out(text.source);
+    lyrics.timeable = text.timeable;
+    if (text.synced) {
+        lyrics.times.reserve(text.synced->lines.size());
+        for (const LrcLine& line : text.synced->lines) {
+            lyrics.times.push_back(line.time);
+        }
+    }
+    return lyrics;
+}
+
+rust::Vec<EqBand> eq_bands() {
+    rust::Vec<EqBand> bands;
+    bands.push_back(EqBand{out(app::tr("Pre")), out(std::string_view("eqPreamp"))});
+    const auto frequencies = Equalizer::bandFrequencies();
+    const auto keys        = Equalizer::bandSettingsKeys();
+    for (std::size_t band = 0; band < keys.size(); ++band) {
+        char         caption[16] = {};
+        const double hertz       = frequencies[band];
+        if (hertz < 1000.0) {
+            std::snprintf(caption, sizeof(caption), "%g", hertz);
+        } else {
+            std::snprintf(caption, sizeof(caption), "%gk", hertz / 1000.0);
+        }
+        bands.push_back(EqBand{out(std::string_view(caption)), out(std::string_view(keys[band]))});
+    }
+    return bands;
+}
+
+rust::Vec<rust::String> eq_presets() {
+    rust::Vec<rust::String> names;
+    for (const EqualizerPreset& preset : shippedEqualizerPresets().presets()) {
+        names.push_back(out(preset.name));
+    }
+    return names;
+}
+
+void Player::eq_set_band(rust::Str key, double db) {
+    const std::string name = text(key);
+    impl_->settings->setRawValue(name, std::to_string(db));
+    impl_->enableEqualizerIfSilent();
+    // A hand on a slider is no longer the preset it started from.
+    const int custom = static_cast<int>(shippedEqualizerPresets().size());
+    if (impl_->settings->GraphicEqPreset() != custom) {
+        impl_->settings->setGraphicEqPreset(custom);
+    }
+    impl_->session->settingChanged(name);
+}
+
+void Player::eq_select_preset(std::int32_t index) {
+    impl_->settings->setGraphicEqPreset(index);
+    const EqualizerPreset* preset = shippedEqualizerPresets().at(index);
+    if (preset == nullptr) {
+        return;  // Custom: the curve stays as it is
+    }
+    applyEqualizerPreset(*impl_->settings, *preset);
+    if (preset->name != "Flat") {
+        impl_->enableEqualizerIfSilent();
+    }
+    impl_->publishCurve();
+}
+
+void Player::eq_flatten() {
+    if (const int flat = shippedEqualizerPresets().indexOf("Flat"); flat >= 0) {
+        eq_select_preset(flat);
+        return;
+    }
+    for (const std::string& key : Impl::equalizerKeys()) {
+        impl_->settings->setRawValue(key, "0");
+    }
+    impl_->publishCurve();
+}
+
+void Player::speed_set(rust::Str key, double ratio) {
+    const std::string name    = text(key);
+    const double      snapped = app::snapSpeed(ratio);
+    impl_->settings->setRawValue(name, std::to_string(snapped));
+    impl_->session->settingChanged(name);
+    // Varispeed is one control by nature; the lock is for the engines that
+    // can move the two apart.
+    const bool varispeed = impl_->settings->RubberbandEngine() == "varispeed";
+    if (impl_->settings->SpeedLock() && !varispeed) {
+        const std::string other = name == "pitch" ? "tempo" : "pitch";
+        impl_->settings->setRawValue(other, std::to_string(snapped));
+        impl_->session->settingChanged(other);
+    }
+}
+
+std::int32_t speed_slider_max() { return app::kSpeedSliderMax; }
+double       speed_from_slider(std::int32_t position) { return app::speedFromSlider(position); }
+std::int32_t slider_from_speed(double ratio) { return app::sliderFromSpeed(ratio); }
 
 // --- the playlist on screen ------------------------------------------------------
 

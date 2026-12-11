@@ -13,6 +13,7 @@ mod ffi;
 mod logging;
 mod main_window;
 mod paint;
+mod panes;
 mod player;
 mod playlist_table;
 mod seek_bar;

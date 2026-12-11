@@ -112,6 +112,33 @@ pub mod ffi {
         rms: Vec<u8>,
     }
 
+    /// One row of the Info pane: a translated label and what the track says.
+    #[derive(Clone, Debug)]
+    struct InfoField {
+        label: String,
+        value: String,
+    }
+
+    /// `LyricsText`, flattened.
+    #[derive(Clone, Debug, Default)]
+    struct Lyrics {
+        heading: String,
+        /// The words, a line per line, or the sentence saying why there are none.
+        body: String,
+        source: String,
+        /// The track has timed lyrics, whether or not they are being followed.
+        timeable: bool,
+        /// When each line of `body` is sung, in seconds. Empty unless followed.
+        times: Vec<f64>,
+    }
+
+    /// One slider of the equaliser.
+    #[derive(Clone, Debug)]
+    struct EqBand {
+        caption: String,
+        key: String,
+    }
+
     extern "Rust" {
         type Sink;
 
@@ -140,6 +167,7 @@ pub mod ffi {
         fn waveform_updated(self: &Sink);
         fn tracks_updated(self: &Sink);
         fn chapters_changed(self: &Sink, files: Vec<String>);
+        fn lyrics_changed(self: &Sink);
     }
 
     unsafe extern "C++" {
@@ -170,6 +198,29 @@ pub mod ffi {
         fn current_track(self: &Player) -> u64;
         fn now_playing(self: &Player) -> NowPlaying;
         fn waveform(self: &Player) -> Waveform;
+
+        /// The track the Info and Lyrics panes describe: the playing one, or
+        /// the first selected, as `panelFollowMode` has it. 0 for none.
+        fn panel_track(self: &Player, selection: &[u64]) -> u64;
+        fn info_fields(self: &Player, track: u64) -> Vec<InfoField>;
+        /// The cover's encoded bytes, empty for none.
+        fn artwork(self: &Player, track: u64) -> Vec<u8>;
+        fn artwork_title(self: &Player, track: u64) -> String;
+        /// Asks for `track`'s lyrics. What is known at once is ready when this
+        /// returns; an answer from the network arrives as `lyrics_changed`.
+        fn show_lyrics(self: Pin<&mut Player>, track: u64);
+        fn lyrics(self: &Player) -> Lyrics;
+
+        fn eq_bands() -> Vec<EqBand>;
+        fn eq_presets() -> Vec<String>;
+        fn eq_set_band(self: Pin<&mut Player>, key: &str, db: f64);
+        fn eq_select_preset(self: Pin<&mut Player>, index: i32);
+        fn eq_flatten(self: Pin<&mut Player>);
+        /// Writes `pitch` or `tempo`, and the other with it while they are locked.
+        fn speed_set(self: Pin<&mut Player>, key: &str, ratio: f64);
+        fn speed_slider_max() -> i32;
+        fn speed_from_slider(position: i32) -> f64;
+        fn slider_from_speed(ratio: f64) -> i32;
 
         fn row_count(self: &Player) -> usize;
         fn cell_text(self: &Player, row: usize, column: i32) -> String;

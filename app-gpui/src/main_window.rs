@@ -13,10 +13,11 @@ use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::progress::Progress;
+use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Sizable as _, TitleBar, WindowExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, TitleBar, WindowExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -29,6 +30,12 @@ use crate::assets::Glyph;
 use crate::commands::{self, Command, Menu, WINDOW_CONTEXT};
 use crate::events::{Effect, Event};
 use crate::ffi::ffi::{self, CommandState, MenuEntry, PlaylistTab};
+use crate::panes::equalizer::EqualizerPane;
+use crate::panes::info::InfoPane;
+use crate::panes::lyrics::LyricsPane;
+use crate::panes::speed::{SettingsRequested, SpeedPane};
+use crate::panes::tools::{self, Section};
+use crate::panes::SidePage;
 use crate::player::Player;
 use crate::playlist_table::{PlaylistTable, TableEvent};
 use crate::seek_bar::{SeekBar, SeekEvent, WaveformStyle};
@@ -36,6 +43,15 @@ use crate::tr::{tr, trf, trnf};
 
 /// Where the window's size is kept between runs: `width,height`.
 pub const GEOMETRY_KEY: &str = "xpcog.gpui.window.geometry";
+/// Which panes were open: their names, comma-separated.
+const PANES_KEY: &str = "xpcog.gpui.window.panes";
+
+/// The tools the strip can hold, in the order it holds them, each with the
+/// command that shows it.
+fn tool_commands() -> [(&'static str, i32); 2] {
+    let ids = commands::ids();
+    [("equalizer", ids.view_equalizer), ("speed", ids.view_speed)]
+}
 
 /// Enabled and checked for every command, as last asked. Shared with the menus,
 /// which are built when opened and must not reach back into the window to ask.
@@ -48,6 +64,14 @@ pub struct MainWindow {
     seek: Entity<SeekBar>,
     volume: Entity<SliderState>,
     filter: Entity<InputState>,
+    info: Entity<InfoPane>,
+    lyrics: Entity<LyricsPane>,
+    equalizer: Entity<EqualizerPane>,
+    speed: Entity<SpeedPane>,
+    /// What the side pane shows, when it is open.
+    side: Option<SidePage>,
+    /// The tools shown in the strip, by name.
+    tools: Vec<&'static str>,
     menus: Vec<Menu>,
     context_menu: Rc<Vec<MenuEntry>>,
     states: States,
@@ -83,7 +107,27 @@ impl MainWindow {
         });
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Filter")));
 
+        let info = cx.new(|_| InfoPane::new(player.clone()));
+        let lyrics = cx.new(|_| LyricsPane::new(player.clone()));
+        let equalizer = cx.new(|cx| EqualizerPane::new(player.clone(), window, cx));
+        let speed = cx.new(|cx| SpeedPane::new(player.clone(), window, cx));
+
+        let saved_panes = player.read(cx).setting(PANES_KEY);
+        let was_open = |name: &str| saved_panes.split(',').any(|pane| pane == name);
+        let side = if was_open("lyrics") {
+            Some(SidePage::Lyrics)
+        } else if was_open("info") {
+            Some(SidePage::Info)
+        } else {
+            None
+        };
+        let tools: Vec<&'static str> =
+            tool_commands().iter().map(|(name, _)| *name).filter(|name| was_open(name)).collect();
+
         let subscriptions = vec![
+            cx.subscribe_in(&speed, window, |this, _, _: &SettingsRequested, window, cx| {
+                this.run(commands::ids().file_preferences, window, cx);
+            }),
             cx.subscribe_in(&player, window, Self::on_player_event),
             cx.subscribe_in(&table, window, Self::on_table_event),
             cx.subscribe(&seek, Self::on_seek_event),
@@ -102,10 +146,11 @@ impl MainWindow {
         ];
 
         window.on_window_should_close(cx, {
-            let player = player.clone();
-            let table = table.clone();
+            let this = cx.entity().downgrade();
             move |window, cx| {
-                persist(&player, &table, window, cx);
+                if let Some(this) = this.upgrade() {
+                    this.update(cx, |this, cx| this.persist(window, cx));
+                }
                 cx.quit();
                 true
             }
@@ -119,6 +164,12 @@ impl MainWindow {
             seek,
             volume,
             filter,
+            info,
+            lyrics,
+            equalizer,
+            speed,
+            side,
+            tools,
             menus: commands::menus(),
             context_menu: Rc::new(ffi::playlist_menu_layout()),
             states: States::default(),
@@ -127,6 +178,7 @@ impl MainWindow {
             _subscriptions: subscriptions,
         };
         this.refresh_states(cx);
+        this.refresh_panels(cx);
         this.sync_title(window, cx);
         window.focus(&this.table.focus_handle(cx), cx);
         this
@@ -139,7 +191,97 @@ impl MainWindow {
     fn refresh_states(&mut self, cx: &mut Context<Self>) {
         let selection = self.selection(cx);
         let states = self.player.update(cx, |player, _| player.ffi_mut().command_states(&selection));
-        *self.states.borrow_mut() = states.into_iter().map(|state| (state.id, state)).collect();
+        let mut states: HashMap<i32, CommandState> =
+            states.into_iter().map(|state| (state.id, state)).collect();
+        // What is open is this window's to know; the session cannot say.
+        let ids = commands::ids();
+        let mut check = |id: i32, checked: bool| {
+            states.entry(id).or_insert(CommandState { id, enabled: true, checked: false }).checked =
+                checked;
+        };
+        check(ids.view_info, self.side == Some(SidePage::Info));
+        check(ids.view_lyrics, self.side == Some(SidePage::Lyrics));
+        for (name, id) in tool_commands() {
+            check(id, self.tools.contains(&name));
+        }
+        *self.states.borrow_mut() = states;
+    }
+
+    // --- the panes ---------------------------------------------------------------
+
+    /// Shows `page` in the side pane, or closes the pane if that is what it
+    /// is already showing: each of View → Info and View → Lyrics is a toggle.
+    fn toggle_side(&mut self, page: SidePage, cx: &mut Context<Self>) {
+        self.side = if self.side == Some(page) { None } else { Some(page) };
+        self.refresh_panels(cx);
+    }
+
+    fn show_tool(&mut self, name: &'static str, show: bool) {
+        self.tools.retain(|tool| *tool != name);
+        if show {
+            // Kept in the strip's own order, whatever order they were opened in.
+            self.tools.push(name);
+            let order = tool_commands();
+            self.tools.sort_by_key(|tool| order.iter().position(|(name, _)| name == tool));
+        }
+    }
+
+    pub fn side(&self) -> Option<SidePage> {
+        self.side
+    }
+
+    pub fn info_fields(&self, cx: &App) -> usize {
+        self.info.read(cx).field_count()
+    }
+
+    pub fn lyric_lines(&self, cx: &App) -> usize {
+        self.lyrics.read(cx).line_count()
+    }
+
+    pub fn tool_shown(&self, name: &str) -> bool {
+        self.tools.contains(&name)
+    }
+
+    /// Has the open side pane describe the track it should: the playing one or
+    /// the selected one, as the listener chose in Preferences.
+    fn refresh_panels(&mut self, cx: &mut Context<Self>) {
+        let Some(page) = self.side else { return };
+        let selection = self.selection(cx);
+        let (track, current) = {
+            let player = self.player.read(cx).ffi();
+            (player.panel_track(&selection), player.current_track())
+        };
+        match page {
+            SidePage::Info => self.info.update(cx, |info, cx| info.show(track, cx)),
+            SidePage::Lyrics => self.lyrics.update(cx, |lyrics, cx| {
+                lyrics.show(track, track != 0 && track == current, cx);
+            }),
+        }
+    }
+
+    fn panes_text(&self) -> String {
+        let mut open: Vec<&str> = self.tools.clone();
+        match self.side {
+            Some(SidePage::Info) => open.push("info"),
+            Some(SidePage::Lyrics) => open.push("lyrics"),
+            None => {}
+        }
+        open.join(",")
+    }
+
+    /// Writes what the next run restores: the window's size, the columns, the
+    /// open panes, and the session's own state.
+    fn persist(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let size = window.bounds().size;
+        let geometry = format!("{:.0},{:.0}", f32::from(size.width), f32::from(size.height));
+        let columns = self.table.read(cx).widths_text();
+        let panes = self.panes_text();
+        self.player.update(cx, |player, _| {
+            player.ffi_mut().set_state(crate::playlist_table::WIDTHS_KEY, &columns);
+            player.ffi_mut().set_state(GEOMETRY_KEY, &geometry);
+            player.ffi_mut().set_state(PANES_KEY, &panes);
+            player.ffi_mut().save();
+        });
     }
 
     fn sync_title(&self, window: &mut Window, cx: &App) {
@@ -164,6 +306,7 @@ impl MainWindow {
         match event {
             Event::TrackChanged { .. } => {
                 self.sync_title(window, cx);
+                self.refresh_panels(cx);
                 let (duration, shape) = {
                     let player = self.player.read(cx);
                     (player.duration, player.ffi().waveform())
@@ -175,6 +318,9 @@ impl MainWindow {
             }
             Event::PositionChanged { seconds, duration } => {
                 let (seconds, duration) = (*seconds, *duration);
+                if self.side == Some(SidePage::Lyrics) {
+                    self.lyrics.update(cx, |lyrics, cx| lyrics.follow(seconds, cx));
+                }
                 self.seek.update(cx, |seek, cx| {
                     seek.set_duration(duration, cx);
                     seek.set_position(seconds, cx);
@@ -214,6 +360,16 @@ impl MainWindow {
                     seek.set_style(style, cx);
                 });
             }
+            Event::LyricsChanged => self.lyrics.update(cx, |lyrics, cx| lyrics.present(cx)),
+            Event::TracksUpdated | Event::PlaybackStateChanged { .. } => self.refresh_panels(cx),
+            Event::EffectApplied { effect: Effect::RefreshPanels, .. } => self.refresh_panels(cx),
+            Event::EffectApplied {
+                effect: Effect::EqualizerCurve | Effect::GenreEqualizer,
+                ..
+            } => self.equalizer.update(cx, |pane, cx| pane.refresh(window, cx)),
+            Event::EffectApplied { effect: Effect::RefreshSpeed, .. } => {
+                self.speed.update(cx, |pane, cx| pane.refresh(window, cx));
+            }
             Event::RaiseRequested => {
                 window.activate_window();
                 cx.activate(true);
@@ -237,7 +393,7 @@ impl MainWindow {
                 let track = *track;
                 self.player.update(cx, |player, _| player.ffi_mut().play_track(track));
             }
-            TableEvent::SelectionChanged => {}
+            TableEvent::SelectionChanged => self.refresh_panels(cx),
         }
         self.refresh_states(cx);
         cx.notify();
@@ -269,6 +425,8 @@ impl MainWindow {
         let handled = self.player.update(cx, |player, _| player.invoke(id, &selection));
         if !handled {
             self.run_here(id, selection, window, cx);
+        } else if id == commands::ids().view_timed_lyrics {
+            self.refresh_panels(cx);
         }
         self.refresh_states(cx);
         cx.notify();
@@ -303,11 +461,18 @@ impl MainWindow {
             self.step_playlist(id == ids.view_next_playlist, cx);
         } else if id == ids.help_about {
             self.about(window, cx);
+        } else if id == ids.view_info {
+            self.toggle_side(SidePage::Info, cx);
+        } else if id == ids.view_lyrics {
+            self.toggle_side(SidePage::Lyrics, cx);
+        } else if let Some((name, _)) = tool_commands().into_iter().find(|(_, tool)| *tool == id) {
+            let show = !self.tools.contains(&name);
+            self.show_tool(name, show);
         }
     }
 
     fn quit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        persist(&self.player, &self.table, window, cx);
+        self.persist(window, cx);
         cx.quit();
     }
 
@@ -678,6 +843,96 @@ impl MainWindow {
     }
 }
 
+impl MainWindow {
+    fn side_pane(&self, page: SidePage, cx: &mut Context<Self>) -> impl IntoElement {
+        let ids = commands::ids();
+        let theme = cx.theme();
+        let tab = |id: &'static str, command: i32, shown: SidePage, cx: &mut Context<Self>| {
+            Button::new(id)
+                .ghost()
+                .small()
+                .label(ffi::command_label(command))
+                .selected(page == shown)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if this.side != Some(shown) {
+                        this.side = Some(shown);
+                        this.refresh_panels(cx);
+                        this.refresh_states(cx);
+                        cx.notify();
+                    }
+                }))
+        };
+        v_flex()
+            .id("side-pane")
+            .size_full()
+            .border_l_1()
+            .border_color(theme.border)
+            .bg(theme.sidebar)
+            .child(
+                h_flex()
+                    .id("side-tabs")
+                    .role(Role::TabList)
+                    .px_1()
+                    .py_0p5()
+                    .gap_0p5()
+                    .border_b_1()
+                    .border_color(theme.border)
+                    .child(tab("side-info", ids.view_info, SidePage::Info, cx))
+                    .child(tab("side-lyrics", ids.view_lyrics, SidePage::Lyrics, cx))
+                    .child(div().flex_1())
+                    .child(
+                        Button::new("side-close")
+                            .ghost()
+                            .xsmall()
+                            .icon(IconName::Close)
+                            .accessibility_label(tr("Close the side pane"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.side = None;
+                                this.refresh_states(cx);
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(div().flex_1().min_h_0().map(|this| match page {
+                SidePage::Info => this.child(self.info.clone()),
+                SidePage::Lyrics => this.child(self.lyrics.clone()),
+            }))
+    }
+
+    fn tools_strip(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
+        if self.tools.is_empty() {
+            return None;
+        }
+        let sections = self
+            .tools
+            .iter()
+            .filter_map(|&name| {
+                let (_, command) = tool_commands().into_iter().find(|(tool, _)| *tool == name)?;
+                let content = match name {
+                    "equalizer" => self.equalizer.clone().into_any_element(),
+                    "speed" => self.speed.clone().into_any_element(),
+                    _ => return None,
+                };
+                Some(Section { name, title: ffi::command_label(command).into(), content })
+            })
+            .collect();
+        let this = cx.entity().downgrade();
+        let strip = tools::strip(
+            sections,
+            move |name, _, cx| {
+                this.update(cx, |this, cx| {
+                    this.show_tool(name, false);
+                    this.refresh_states(cx);
+                    cx.notify();
+                })
+                .ok();
+            },
+            cx,
+        );
+        Some(strip.into_any_element())
+    }
+}
+
 /// Fills a popup from rows of the command table, with each row's state as it
 /// stands now.
 fn fill_menu(mut popup: PopupMenu, items: &[MenuEntry], states: &States) -> PopupMenu {
@@ -697,25 +952,14 @@ fn fill_menu(mut popup: PopupMenu, items: &[MenuEntry], states: &States) -> Popu
     popup
 }
 
-/// Writes what the next run restores: the window's size, the columns, and the
-/// session's own state.
-fn persist(player: &Entity<Player>, table: &Entity<PlaylistTable>, window: &Window, cx: &mut App) {
-    let size = window.bounds().size;
-    let geometry = format!("{:.0},{:.0}", f32::from(size.width), f32::from(size.height));
-    let columns = table.read(cx).widths_text();
-    player.update(cx, |player, _| {
-        player.ffi_mut().set_state(crate::playlist_table::WIDTHS_KEY, &columns);
-        player.ffi_mut().set_state(GEOMETRY_KEY, &geometry);
-        player.ffi_mut().save();
-    });
-}
-
 impl Render for MainWindow {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let menu_bar = self.menu_bar().into_any_element();
         let transport = self.transport(cx).into_any_element();
         let tab_bar = self.tab_bar(cx).into_any_element();
         let status_bar = self.status_bar(cx).into_any_element();
+        let side_pane = self.side.map(|page| self.side_pane(page, cx).into_any_element());
+        let tools_strip = self.tools_strip(cx);
         let context_menu = self.context_menu.clone();
         let states = self.states.clone();
         let focus = self.focus.clone();
@@ -731,13 +975,39 @@ impl Render for MainWindow {
             .text_color(theme.foreground)
             .child(TitleBar::new().child(menu_bar))
             .child(transport)
-            .child(tab_bar)
             .child(
-                gpui_kit::component::menu::ContextMenuExt::context_menu(
-                    div().id("playlist-area").flex_1().min_h_0().w_full().child(self.table.clone()),
-                    move |popup, _, _| {
-                        fill_menu(popup.action_context(focus.clone()), &context_menu, &states)
-                    },
+                div().flex_1().min_h_0().w_full().child(
+                    h_resizable("main-split")
+                        .child(
+                            resizable_panel().child(
+                                v_flex()
+                                    .size_full()
+                                    .child(tab_bar)
+                                    .child(gpui_kit::component::menu::ContextMenuExt::context_menu(
+                                        div()
+                                            .id("playlist-area")
+                                            .flex_1()
+                                            .min_h_0()
+                                            .w_full()
+                                            .child(self.table.clone()),
+                                        move |popup, _, _| {
+                                            fill_menu(
+                                                popup.action_context(focus.clone()),
+                                                &context_menu,
+                                                &states,
+                                            )
+                                        },
+                                    ))
+                                    .children(tools_strip),
+                            ),
+                        )
+                        .child(
+                            resizable_panel()
+                                .size(px(320.))
+                                .size_range(px(300.)..px(640.))
+                                .visible(side_pane.is_some())
+                                .children(side_pane),
+                        ),
                 ),
             )
             .child(status_bar)

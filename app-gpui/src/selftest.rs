@@ -19,6 +19,7 @@ use gpui_kit::{AnyWindowHandle, App, AsyncApp, Entity, Result, Task};
 use crate::commands::{self, Command};
 use crate::ffi::ffi;
 use crate::main_window::MainWindow;
+use crate::panes::SidePage;
 use crate::player::Player;
 
 static EXIT: AtomicI32 = AtomicI32::new(1);
@@ -105,6 +106,50 @@ impl Walk {
             walk.player.read_with(&walk.cx, |player, _| player.now.display.contains("tone-"))
         });
         self.hold("playing").await;
+
+        // The panes, each by its View menu command, while there is a track
+        // for them to be about.
+        self.command(commands::ids().view_info);
+        self.until("View > Info opens the side pane on Info", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.side() == Some(SidePage::Info))
+        })
+        .await;
+        self.until("the Info pane describes the playing track", |walk| {
+            walk.view.read_with(&walk.cx, |view, cx| view.info_fields(cx) > 0)
+        })
+        .await;
+        self.hold("info").await;
+        self.command(commands::ids().view_lyrics);
+        self.until("View > Lyrics switches the side pane to Lyrics", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.side() == Some(SidePage::Lyrics))
+        })
+        .await;
+        self.until("the Lyrics pane says something, if only that there are none", |walk| {
+            walk.view.read_with(&walk.cx, |view, cx| view.lyric_lines(cx) > 0)
+        })
+        .await;
+        self.hold("lyrics").await;
+        self.command(commands::ids().view_lyrics);
+        self.until("View > Lyrics again closes the side pane", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.side().is_none())
+        })
+        .await;
+        for (name, command) in [
+            ("equalizer", commands::ids().view_equalizer),
+            ("speed", commands::ids().view_speed),
+        ] {
+            self.command(command);
+            self.until(&format!("the {name} tool opens"), |walk| {
+                walk.view.read_with(&walk.cx, |view, _| view.tool_shown(name))
+            })
+            .await;
+        }
+        self.hold("tools").await;
+        self.command(commands::ids().view_speed);
+        self.until("the speed tool closes", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| !view.tool_shown("speed"))
+        })
+        .await;
 
         self.command(commands::ids().playback_play_pause);
         self.until("playback pauses", |walk| {
