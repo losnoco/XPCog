@@ -16,7 +16,9 @@ mod paint;
 mod panes;
 mod player;
 mod playlist_table;
+mod sc55;
 mod seek_bar;
+mod signal_inspector;
 #[cfg(feature = "selftest")]
 mod selftest;
 mod tr;

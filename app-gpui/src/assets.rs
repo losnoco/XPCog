@@ -14,6 +14,7 @@ pub use gpui_kit::assets::IconName as Glyph;
 icon_assets!(
     PlayerIcons,
     [
+        Pencil,
         SkipBack,
         SkipForward,
         Volume2,

@@ -8848,7 +8848,9 @@ dependencies = [
  "cxx",
  "futures",
  "gpui-kit",
+ "image",
  "log",
+ "smallvec",
 ]
 
 [[package]]

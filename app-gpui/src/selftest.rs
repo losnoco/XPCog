@@ -157,6 +157,8 @@ impl Walk {
             ("envelope", commands::ids().view_envelope),
             ("equalizer", commands::ids().view_equalizer),
             ("speed", commands::ids().view_speed),
+            #[cfg(feature = "sc55")]
+            ("sc55", commands::ids().view_sc55_panel),
         ] {
             self.command(command);
             self.until(&format!("the {name} tool opens"), |walk| {
@@ -174,6 +176,29 @@ impl Walk {
         self.command(commands::ids().view_speed);
         self.until("the speed tool closes", |walk| {
             walk.view.read_with(&walk.cx, |view, _| !view.tool_shown("speed"))
+        })
+        .await;
+
+        // The inspector is a window of its own, and says what the path is
+        // while something is going down it.
+        self.command(commands::ids().view_signal_inspector);
+        self.until("View > Signal Inspector opens its window", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.inspector().is_some())
+        })
+        .await;
+        self.until("the inspector lists the stages of the signal path", |walk| {
+            walk.view.read_with(&walk.cx, |view, cx| {
+                view.inspector().is_some_and(|inspector| {
+                    let inspector = inspector.read(cx);
+                    inspector.stage_count() > 0 && !inspector.summary().is_empty()
+                })
+            })
+        })
+        .await;
+        self.hold("inspector").await;
+        self.command(commands::ids().view_signal_inspector);
+        self.until("View > Signal Inspector again closes it", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.inspector().is_none())
         })
         .await;
 

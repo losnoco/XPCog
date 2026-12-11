@@ -13,6 +13,7 @@ use std::time::Instant;
 
 use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, Bounds, Context, Entity, EventEmitter, Hsla, InteractiveElement as _,
     IntoElement, ParentElement as _, PathBuilder, Pixels, Render, Rgba, Role, SharedString,
@@ -30,16 +31,23 @@ pub enum Kind {
     Spectrum,
     Scope,
     Meter,
+    /// The Signal Inspector's meter: the same drawing over a meter of its own.
+    InspectorMeter,
     Envelope,
 }
 
 impl Kind {
     /// The bit `visuals_tick` knows this one by.
+    fn is_meter(self) -> bool {
+        matches!(self, Kind::Meter | Kind::InspectorMeter)
+    }
+
     fn bit(self) -> u32 {
         match self {
             Kind::Spectrum => 1,
             Kind::Scope => 2,
             Kind::Meter => 4,
+            Kind::InspectorMeter => 16,
             Kind::Envelope => 8,
         }
     }
@@ -140,7 +148,7 @@ impl Visual {
         let (bit, width) = (self.kind.bit(), self.width.get());
         let kind = self.kind;
         self.frame = self.player.update(cx, |player, _| {
-            if !playing && kind != Kind::Meter {
+            if !playing && !kind.is_meter() {
                 // Nothing to read; what stands is the cleared view.
                 player.ffi_mut().visuals_reset(bit);
             }
@@ -148,7 +156,8 @@ impl Visual {
             match kind {
                 Kind::Spectrum => Frame::Spectrum(player.ffi().spectrum_frame()),
                 Kind::Scope => Frame::Scope(player.ffi_mut().scope_frame(width.max(1.) as usize)),
-                Kind::Meter => Frame::Meter(player.ffi().meter_frame()),
+                Kind::Meter => Frame::Meter(player.ffi().meter_frame(false)),
+                Kind::InspectorMeter => Frame::Meter(player.ffi().meter_frame(true)),
                 Kind::Envelope => Frame::Envelope(player.ffi().envelope_frame()),
             }
         });
@@ -222,7 +231,7 @@ impl Visual {
                 popup = toggle(popup, tr("Logarithmic scale"), "scopeLogScale");
                 preferences(popup)
             }
-            Kind::Meter | Kind::Envelope => popup,
+            Kind::Meter | Kind::InspectorMeter | Kind::Envelope => popup,
         }
     }
 }
@@ -537,7 +546,7 @@ impl Render for Visual {
         let view = cx.entity();
 
         let (label, body): (String, AnyElement) = match (&self.kind, &self.frame) {
-            (Kind::Meter, frame) => {
+            (Kind::Meter | Kind::InspectorMeter, frame) => {
                 let meter = match frame {
                     Frame::Meter(meter) => *meter,
                     _ => MeterFrame::default(),
@@ -549,7 +558,9 @@ impl Render for Visual {
                     .gap_1p5()
                     // A click acknowledges the clip lamps.
                     .on_click(cx.listener(|view, _, _, cx| {
-                        view.player.update(cx, |player, _| player.ffi_mut().meter_clear_clip());
+                        let inspector = view.kind == Kind::InspectorMeter;
+                        view.player
+                            .update(cx, |player, _| player.ffi_mut().meter_clear_clip(inspector));
                         cx.notify();
                     }))
                     .child(meter_row("meter-left", "L", tr("Left level"), meter.left, text, accent))
@@ -590,10 +601,11 @@ impl Render for Visual {
 
         div()
             .id("visual")
-            .role(if self.kind == Kind::Meter { Role::Group } else { Role::Image })
+            .role(if self.kind.is_meter() { Role::Group } else { Role::Image })
             .aria_label(hint)
-            .w(px(320.))
-            .h(px(if self.kind == Kind::Meter { 64. } else { 120. }))
+            .when(self.kind == Kind::InspectorMeter, |this| this.w_full().h(px(56.)))
+            .when(self.kind == Kind::Meter, |this| this.w(px(320.)).h(px(64.)))
+            .when(!self.kind.is_meter(), |this| this.w(px(320.)).h(px(120.)))
             .child(body)
             .context_menu(move |popup, _, cx| {
                 let entity = view.clone();

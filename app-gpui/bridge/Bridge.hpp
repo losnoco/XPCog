@@ -126,10 +126,12 @@ public:
     void visuals_reset(std::uint32_t which);
     [[nodiscard]] SpectrumFrame spectrum_frame() const;
     [[nodiscard]] ScopeFrame    scope_frame(std::size_t columns);
-    [[nodiscard]] MeterFrame    meter_frame() const;
-    void                        meter_clear_clip();
+    [[nodiscard]] MeterFrame    meter_frame(bool inspector) const;
+    void                        meter_clear_clip(bool inspector);
     [[nodiscard]] rust::Vec<float> envelope_frame() const;
     [[nodiscard]] SignalChain   signal_chain() const;
+    [[nodiscard]] std::int32_t  sc55_render(rust::Slice<const std::uint8_t> background,
+                                            rust::Vec<std::uint8_t>&        out);
 
     // --- the playlist on screen ----------------------------------------------
 
@@ -206,6 +208,8 @@ private:
 
 // --- what needs no player ------------------------------------------------
 
+[[nodiscard]] std::uint32_t sc55_width();
+[[nodiscard]] std::uint32_t sc55_height();
 [[nodiscard]] rust::Vec<EqBand> eq_bands();
 [[nodiscard]] rust::Vec<rust::String> eq_presets();
 [[nodiscard]] std::int32_t speed_slider_max();

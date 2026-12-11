@@ -21,9 +21,10 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, FocusHandle, Focusable, InteractiveElement as _,
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, FocusHandle, Focusable, InteractiveElement as _,
     IntoElement, ParentElement as _, PathPromptOptions, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, WindowBounds,
+    WindowOptions, div, px, size,
 };
 
 use crate::assets::Glyph;
@@ -33,6 +34,8 @@ use crate::ffi::ffi::{self, CommandState, MenuEntry, PlaylistTab};
 use crate::panes::equalizer::EqualizerPane;
 use crate::panes::file_tree::{FileTreeEvent, FileTreePane};
 use crate::panes::info::InfoPane;
+use crate::sc55::{self, Sc55Panel};
+use crate::signal_inspector::{self, SignalInspector};
 use crate::visualizers::{self, Kind, Visual};
 use crate::panes::lyrics::LyricsPane;
 use crate::panes::speed::{SettingsRequested, SpeedPane};
@@ -52,7 +55,7 @@ const FILE_TREE_ROOT_KEY: &str = "xpcog.fileTree.root";
 
 /// The tools the strip can hold, in the order it holds them, each with the
 /// command that shows it.
-fn tool_commands() -> [(&'static str, i32); 6] {
+fn tool_commands() -> [(&'static str, i32); 7] {
     let ids = commands::ids();
     [
         ("spectrum", ids.view_spectrum),
@@ -61,6 +64,7 @@ fn tool_commands() -> [(&'static str, i32); 6] {
         ("envelope", ids.view_envelope),
         ("equalizer", ids.view_equalizer),
         ("speed", ids.view_speed),
+        ("sc55", ids.view_sc55_panel),
     ]
 }
 
@@ -91,6 +95,9 @@ pub struct MainWindow {
     file_tree_shown: bool,
     /// In `VISUALS`' order.
     visuals: Vec<Entity<Visual>>,
+    sc55: Entity<Sc55Panel>,
+    /// The Signal Inspector's window and view, while it is open.
+    inspector: Option<(AnyWindowHandle, Entity<SignalInspector>)>,
     /// What the side pane shows, when it is open.
     side: Option<SidePage>,
     /// The tools shown in the strip, by name.
@@ -182,6 +189,20 @@ impl MainWindow {
             })
             .collect();
 
+        // A layout saved by a build that had the panel, opened by one that
+        // has not: the section is dropped rather than shown empty.
+        let tools: Vec<&'static str> =
+            tools.into_iter().filter(|name| *name != "sc55" || sc55::AVAILABLE).collect();
+        let sc55 = {
+            let player = player.clone();
+            let shown = tools.contains(&"sc55");
+            cx.new(|cx| {
+                let mut panel = Sc55Panel::new(player);
+                panel.set_active(shown, cx);
+                panel
+            })
+        };
+
         let mut subscriptions = vec![
             cx.subscribe(&file_tree, |this, _, event: &FileTreeEvent, cx| match event {
                 FileTreeEvent::Activated(paths) => {
@@ -252,6 +273,8 @@ impl MainWindow {
             file_tree,
             file_tree_shown,
             visuals,
+            sc55,
+            inspector: None,
             side,
             tools,
             menus: commands::menus(),
@@ -284,10 +307,17 @@ impl MainWindow {
                 checked;
         };
         check(ids.view_file_tree, self.file_tree_shown);
+        check(ids.view_signal_inspector, self.inspector.is_some());
         check(ids.view_info, self.side == Some(SidePage::Info));
         check(ids.view_lyrics, self.side == Some(SidePage::Lyrics));
         for (name, id) in tool_commands() {
             check(id, self.tools.contains(&name));
+        }
+        if !sc55::AVAILABLE {
+            // No emulator in this build, so no panel to show.
+            if let Some(state) = states.get_mut(&ids.view_sc55_panel) {
+                state.enabled = false;
+            }
         }
         *self.states.borrow_mut() = states;
     }
@@ -305,6 +335,11 @@ impl MainWindow {
         if let Some(ix) = VISUALS.iter().position(|(visual, _)| *visual == name) {
             // A painted tool follows the audio only while it is on screen.
             self.visuals[ix].update(cx, |visual, cx| visual.set_active(show, cx));
+        }
+        if name == "sc55" {
+            // Shown is enough: the panel explains itself when nothing is
+            // playing on a machine that has one.
+            self.sc55.update(cx, |panel, cx| panel.set_active(show, cx));
         }
         self.tools.retain(|tool| *tool != name);
         if show {
@@ -575,6 +610,8 @@ impl MainWindow {
             self.step_playlist(id == ids.view_next_playlist, cx);
         } else if id == ids.help_about {
             self.about(window, cx);
+        } else if id == ids.view_signal_inspector {
+            self.toggle_inspector(cx);
         } else if id == ids.view_file_tree {
             self.file_tree_shown = !self.file_tree_shown;
             if self.file_tree_shown {
@@ -586,6 +623,8 @@ impl MainWindow {
             self.toggle_side(SidePage::Info, cx);
         } else if id == ids.view_lyrics {
             self.toggle_side(SidePage::Lyrics, cx);
+        } else if id == ids.view_sc55_panel && !sc55::AVAILABLE {
+            // Disabled in the menu; this is the key binding's way in.
         } else if let Some((name, _)) = tool_commands().into_iter().find(|(_, tool)| *tool == id) {
             let show = !self.tools.contains(&name);
             self.show_tool(name, show, cx);
@@ -760,6 +799,54 @@ impl MainWindow {
         let next = if forward { (shown + 1) % count } else { (shown + count - 1) % count };
         let id = self.tabs[next].id;
         self.player.update(cx, |player, _| player.ffi_mut().show_playlist(id));
+    }
+
+    /// Opens the Signal Inspector, or closes it if it is open.
+    fn toggle_inspector(&mut self, cx: &mut Context<Self>) {
+        if let Some((window, _)) = self.inspector.take() {
+            window.update(cx, |_, window, _| window.remove_window()).ok();
+            return;
+        }
+        let player = self.player.clone();
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
+                None,
+                signal_inspector::default_size(),
+                cx,
+            ))),
+            window_min_size: Some(size(px(300.), px(240.))),
+            app_id: Some(ffi::desktop_id()),
+            ..TitleBar::window_options()
+        };
+        let opening = gpui_kit::open_window(options, cx, move |_, cx| {
+            cx.new(|cx| SignalInspector::new(player, cx))
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok((window, view)) = opening.await else { return };
+            this.update(cx, |this, cx| {
+                // However the window goes -- its own close button as much as
+                // the menu -- the View menu's tick goes with it.
+                let main = cx.entity().downgrade();
+                signal_inspector::on_closed(&view, cx, move |cx| {
+                    main.update(cx, |this, cx| {
+                        this.inspector = None;
+                        this.refresh_states(cx);
+                        cx.notify();
+                    })
+                    .ok();
+                });
+                this.inspector = Some((window, view));
+                this.refresh_states(cx);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
+    pub fn inspector(&self) -> Option<Entity<SignalInspector>> {
+        self.inspector.as_ref().map(|(_, view)| view.clone())
     }
 
     fn about(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -938,7 +1025,20 @@ impl MainWindow {
             .border_t_1()
             .border_color(theme.status_bar_border)
             .text_color(theme.muted_foreground)
-            .child(div().truncate().child(status))
+            .child(
+                div()
+                    .id("status-text")
+                    .truncate()
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        // The status line says what is playing and how; the
+                        // inspector is the long form of the same answer.
+                        if this.inspector.is_none() {
+                            this.run(commands::ids().view_signal_inspector, window, cx);
+                        }
+                    }))
+                    .child(status),
+            )
             .when_some(scan, |this, (done, total)| {
                 let fraction = if total > 0 { done as f32 / total as f32 * 100. } else { 0. };
                 this.child(
@@ -1032,6 +1132,7 @@ impl MainWindow {
                 let content = match name {
                     "equalizer" => self.equalizer.clone().into_any_element(),
                     "speed" => self.speed.clone().into_any_element(),
+                    "sc55" => self.sc55.clone().into_any_element(),
                     other => {
                         let ix = VISUALS.iter().position(|(visual, _)| *visual == other)?;
                         self.visuals[ix].clone().into_any_element()

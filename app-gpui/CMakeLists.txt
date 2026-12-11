@@ -31,6 +31,12 @@ set(_xpcog_gpui_features "")
 if(XPCOG_BUILD_TESTS)
     list(APPEND _xpcog_gpui_features selftest)
 endif()
+# The SC-55's front panel comes with the MIDI build: without it there is no
+# emulator to render a panel state, and no reason to carry the 776 KiB
+# photograph of the hardware that the crate embeds for it.
+if(XPCOG_WITH_MIDI)
+    list(APPEND _xpcog_gpui_features sc55)
+endif()
 
 corrosion_import_crate(
     MANIFEST_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml"
@@ -58,6 +64,11 @@ target_include_directories(xpcog-bridge PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/brid
 target_link_libraries(xpcog-bridge
     PUBLIC  xpcog-uicore xpcog-codecs
     PRIVATE XPCog::warnings)
+
+if(XPCOG_WITH_MIDI)
+    target_compile_definitions(xpcog-bridge PRIVATE XPCOG_HAVE_SC55_PANEL=1)
+    target_link_libraries(xpcog-bridge PRIVATE vendor-nuked-sc55)
+endif()
 
 # The window's app_id on Wayland, which is how a compositor finds the icon and
 # the desktop file. One spelling, the root CMakeLists.txt's.

@@ -43,6 +43,12 @@
 #include <utility>
 #include <vector>
 
+#ifdef XPCOG_HAVE_SC55_PANEL
+#include "xpcog/core/audio/PanelFeed.hpp"
+#include <api.h>
+#include <cstring>
+#endif
+
 namespace xpcog::bridge {
 
 using app::CommandId;
@@ -143,6 +149,7 @@ struct Player::Impl {
         static constexpr std::uint32_t kScope    = 2;
         static constexpr std::uint32_t kMeter    = 4;
         static constexpr std::uint32_t kEnvelope = 8;
+        static constexpr std::uint32_t kInspectorMeter = 16;
         /// One bar every this many pixels, in the mode that draws frequencies.
         static constexpr int kFrequencyBarPitch = 5;
         /// Kept clear of the tap's write head, which moves while this reads.
@@ -165,6 +172,9 @@ struct Player::Impl {
         std::vector<std::pair<float, float>> columns;
 
         LevelMeter meter;
+        /// The Signal Inspector's. Its own, because a meter is advanced by
+        /// whoever shows it and two showing one would advance it twice.
+        LevelMeter inspectorMeter;
 
         TapCursor          envelopeCursor;
         EnvelopeHistory    envelope;
@@ -191,6 +201,13 @@ struct Player::Impl {
         }
     };
     Visuals visuals;
+
+#ifdef XPCOG_HAVE_SC55_PANEL
+    /// The photograph the emulator composites onto, and the buffer it
+    /// composites into. Both are the emulator's shapes, not ours.
+    std::vector<std::uint32_t> panelBackground;
+    std::vector<std::uint32_t> panelBuffer;
+#endif
 
     /// The Lyrics pane's words. The presenter answers at once with what it has
     /// and later with what the network said; either way this is what it said.
@@ -863,6 +880,10 @@ void Player::visuals_tick(std::uint32_t which, double elapsed, bool playing, std
     if ((which & Impl::Visuals::kMeter) != 0U) {
         v.meter.update(tap, elapsed, v.sampleRate > 0.0 ? v.sampleRate : 44100.0, playing);
     }
+    if ((which & Impl::Visuals::kInspectorMeter) != 0U) {
+        v.inspectorMeter.update(tap, elapsed, v.sampleRate > 0.0 ? v.sampleRate : 44100.0,
+                                playing);
+    }
 
     if ((which & Impl::Visuals::kEnvelope) != 0U && playing && v.sampleRate > 0.0) {
         const auto count = static_cast<std::size_t>(elapsed * v.sampleRate);
@@ -964,7 +985,7 @@ ScopeFrame Player::scope_frame(std::size_t columns) {
     return frame;
 }
 
-MeterFrame Player::meter_frame() const {
+MeterFrame Player::meter_frame(bool inspector) const {
     const auto fraction = [](double decibels) {
         return static_cast<float>(
             std::clamp((decibels - LevelMeter::kFloor) / -LevelMeter::kFloor, 0.0, 1.0));
@@ -980,12 +1001,15 @@ MeterFrame Player::meter_frame() const {
         return to;
     };
     MeterFrame frame;
-    frame.left  = channel(impl_->visuals.meter.left());
-    frame.right = channel(impl_->visuals.meter.right());
+    const LevelMeter& meter = inspector ? impl_->visuals.inspectorMeter : impl_->visuals.meter;
+    frame.left  = channel(meter.left());
+    frame.right = channel(meter.right());
     return frame;
 }
 
-void Player::meter_clear_clip() { impl_->visuals.meter.clearClip(); }
+void Player::meter_clear_clip(bool inspector) {
+    (inspector ? impl_->visuals.inspectorMeter : impl_->visuals.meter).clearClip();
+}
 
 rust::Vec<float> Player::envelope_frame() const {
     const EnvelopeHistory& history = impl_->visuals.envelope;
@@ -1015,6 +1039,71 @@ SignalChain Player::signal_chain() const {
     }
     return view;
 }
+
+// --- the SC-55's front panel -----------------------------------------------------
+
+#ifdef XPCOG_HAVE_SC55_PANEL
+
+std::uint32_t sc55_width() { return lcd_background_width; }
+std::uint32_t sc55_height() { return lcd_background_height; }
+
+std::int32_t Player::sc55_render(rust::Slice<const std::uint8_t> background,
+                                 rust::Vec<std::uint8_t>&        out) {
+    Impl& impl = *impl_;
+    if (impl.panelBackground.empty()) {
+        if (background.size() != static_cast<std::size_t>(lcd_background_size) * sizeof(std::uint32_t)) {
+            return -1;
+        }
+        impl.panelBackground.resize(lcd_background_size);
+        std::memcpy(impl.panelBackground.data(), background.data(), background.size());
+        impl.panelBuffer.assign(lcd_buffer_size, 0);
+    }
+    // A lookup, not a drain: what did the panel look like at the moment now
+    // being heard. See PanelFeed::stateAt().
+    const std::optional<PanelFrame> draw =
+        PanelFeed::instance().stateAt(impl.session->playback().position());
+    if (!draw) {
+        // An empty panel has two completely different causes and they look
+        // the same, so the answer says which.
+        return PanelFeed::instance().producing() ? 1 : 0;
+    }
+    if (draw->state.size() != sc55_lcd_state_size()) {
+        return 1;
+    }
+    sc55_lcd_render_screen(impl.panelBackground.data(), impl.panelBuffer.data(),
+                           draw->state.data(), draw->state.size());
+
+    // The emulator writes R, G, B into the low bytes of each word of a buffer
+    // 1024 words wide whatever the panel's real size is. What is wanted is
+    // the visible columns, as B, G, R and an alpha that the emulator's fourth
+    // byte is not.
+    const std::size_t width  = lcd_background_width;
+    const std::size_t height = lcd_background_height;
+    out.clear();
+    out.reserve(width * height * 4);
+    for (std::size_t row = 0; row < height; ++row) {
+        const std::uint32_t* words = impl.panelBuffer.data() + (row * lcd_width_max);
+        for (std::size_t column = 0; column < width; ++column) {
+            const std::uint32_t word = words[column];
+            out.push_back(static_cast<std::uint8_t>((word >> 16U) & 0xFFU));
+            out.push_back(static_cast<std::uint8_t>((word >> 8U) & 0xFFU));
+            out.push_back(static_cast<std::uint8_t>(word & 0xFFU));
+            out.push_back(0xFF);
+        }
+    }
+    return 2;
+}
+
+#else
+
+std::uint32_t sc55_width() { return 0; }
+std::uint32_t sc55_height() { return 0; }
+
+std::int32_t Player::sc55_render(rust::Slice<const std::uint8_t>, rust::Vec<std::uint8_t>&) {
+    return -1;
+}
+
+#endif
 
 // --- the playlist on screen ------------------------------------------------------
 

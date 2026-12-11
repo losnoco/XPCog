@@ -285,7 +285,7 @@ pub mod ffi {
         fn lyrics(self: &Player) -> Lyrics;
 
         /// Advances the visualisers named in `which` (1 spectrum, 2 scope,
-        /// 4 meter, 8 envelope) by `elapsed` seconds of audio. `playing` is
+        /// 4 meter, 8 envelope, 16 the Signal Inspector's own meter) by `elapsed` seconds of audio. `playing` is
         /// whether there is audio to read; the meter falls back by itself
         /// when there is not.
         fn visuals_tick(self: Pin<&mut Player>, which: u32, elapsed: f64, playing: bool, width: i32);
@@ -293,11 +293,24 @@ pub mod ffi {
         fn visuals_reset(self: Pin<&mut Player>, which: u32);
         fn spectrum_frame(self: &Player) -> SpectrumFrame;
         fn scope_frame(self: Pin<&mut Player>, columns: usize) -> ScopeFrame;
-        fn meter_frame(self: &Player) -> MeterFrame;
-        fn meter_clear_clip(self: Pin<&mut Player>);
+        /// `inspector` picks the Signal Inspector's meter over the strip's:
+        /// two views of one meter would each advance it.
+        fn meter_frame(self: &Player, inspector: bool) -> MeterFrame;
+        fn meter_clear_clip(self: Pin<&mut Player>, inspector: bool);
         /// The envelope's history: `low, high` pairs in -1..1, oldest first.
         fn envelope_frame(self: &Player) -> Vec<f32>;
         fn signal_chain(self: &Player) -> SignalChain;
+
+        /// Renders the SC-55's front panel as it stood at the position now
+        /// being heard, onto `background` (the emulator's photograph of the
+        /// hardware), into `out` as BGRA rows of `sc55_width()` pixels.
+        /// 2 a frame was rendered; 1 a panel is being produced but has no
+        /// state for this moment yet; 0 nothing is playing on a machine
+        /// with a panel; -1 this build has no emulator.
+        fn sc55_render(self: Pin<&mut Player>, background: &[u8], out: &mut Vec<u8>) -> i32;
+
+        fn sc55_width() -> u32;
+        fn sc55_height() -> u32;
 
         fn eq_bands() -> Vec<EqBand>;
         fn eq_presets() -> Vec<String>;
