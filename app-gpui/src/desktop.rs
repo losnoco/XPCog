@@ -140,7 +140,7 @@ impl Shell {
             ))),
             window_min_size: Some(size(px(640.), px(360.))),
             app_id: Some(ffi::desktop_id()),
-            ..TitleBar::window_options()
+            ..window_chrome()
         };
         let window = gpui_kit::open_window(options, cx, move |window, cx| {
             cx.new(|cx| MainWindow::new(player, window, cx))
@@ -175,7 +175,7 @@ impl Shell {
             window_min_size: Some(size(px(380.), px(112.))),
             kind: if floating { WindowKind::Floating } else { WindowKind::Normal },
             app_id: Some(ffi::desktop_id()),
-            ..TitleBar::window_options()
+            ..window_chrome()
         };
         let window = gpui_kit::open_window(options, cx, move |window, cx| {
             cx.new(|cx| MiniPlayer::new(player, window, cx))
@@ -295,6 +295,17 @@ pub fn native_window(_: &gpui_kit::Window) -> usize {
 }
 
 /// `width,height` as the last run left it, or the size the window starts at.
+/// What every window of the player opens with: its own title bar, drawn by
+/// the kit, and no second one from the window manager around it. A request
+/// and no more -- a session that cannot grant it decorates the window itself,
+/// and the kit's bar then leaves its buttons out.
+pub fn window_chrome() -> WindowOptions {
+    WindowOptions {
+        window_decorations: Some(gpui_kit::WindowDecorations::Client),
+        ..TitleBar::window_options()
+    }
+}
+
 fn saved_size(text: &str) -> (f32, f32) {
     const DEFAULT: (f32, f32) = (1100., 680.);
     let mut parts = text.split(',').map(|part| part.trim().parse::<f32>());

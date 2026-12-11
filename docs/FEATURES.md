@@ -117,6 +117,15 @@ Preferences → Appearance → **Take the colours from the album art** tints the
 interface with the playing track's cover. It is off by default, and Cog has no
 counterpart; the setting is `themeFromAlbumArt`.
 
+The interface animates a little — a pane or a tool eases in as it opens, and
+the colours fade from one track's to the next. Preferences → Appearance →
+**Animate the interface** turns that off (`interfaceAnimations`, on by
+default), and so does the desktop's own request for reduced motion, whatever
+the setting says: Windows' *Animation effects*, the settings portal's
+`reduced-motion` on Linux, GNOME's *Reduce Animation*, or Plasma's animation
+speed at *Instant*. The spectrum, oscilloscope and meters are what the music
+looks like, not animation, and keep moving.
+
 One colour is taken from the picture: it is shrunk, its pixels are sorted into
 a handful of groups by a median cut in OKLab, and the group that is both
 colourful and common wins — colourfulness times the square root of its share,

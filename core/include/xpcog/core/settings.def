@@ -651,6 +651,17 @@ XPCOG_SETTING(WaveformUnplayedColor, std::string, "waveformUnplayedColor", "")
 /// wins for the seek bar. Preferences -> Appearance.
 XPCOG_SETTING(ThemeFromAlbumArt, bool, "themeFromAlbumArt", false)
 
+/// Let the interface move: a pane easing in as it opens, one set of colours
+/// fading to the next. Off, and everything is simply where it is going. The
+/// desktop's own switch for less motion turns the same things off whatever
+/// this says -- this can only ask for less than the system allows, never more.
+/// What the music draws (the spectrum, the oscilloscope, the meters) is not
+/// animation in this sense and is not touched.
+///
+/// **No Cog counterpart**, and nothing below the interface reads it.
+/// Preferences -> Appearance.
+XPCOG_SETTING(InterfaceAnimations, bool, "interfaceAnimations", true)
+
 // --- synthesised formats --------------------------------------------------
 //
 // Modules and game-music rips are emulated rather than decoded, so they have no

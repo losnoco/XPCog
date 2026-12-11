@@ -518,6 +518,9 @@ pub mod ffi {
         /// The desktop's accent colour as 0xRRGGBB, or -1 where it has none
         /// to give.
         fn accent_rgb(self: &Player) -> i32;
+        /// Whether the desktop asks for less animation. A few calls on the
+        /// session bus on Linux: not for every frame.
+        fn prefers_reduced_motion(self: &Player) -> bool;
 
         fn about(self: &Player) -> About;
         /// The addresses Open URL has been given, oldest first.

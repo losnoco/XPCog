@@ -14,12 +14,13 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, AppContext as _, Context, DragMoveEvent, Entity, EventEmitter, ExternalPaths, FocusHandle,
     Focusable, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement as _, Pixels, Render, Role, ScrollStrategy, SharedString,
+    ParentElement as _, Pixels, Render, Role, ScrollHandle, ScrollStrategy, SharedString,
     StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle, Window, div, px,
     uniform_list,
 };
@@ -105,6 +106,8 @@ pub struct PlaylistTable {
     player: Entity<Player>,
     focus: FocusHandle,
     scroll: UniformListScrollHandle,
+    /// Sideways, for columns wider than the window between them.
+    sideways: ScrollHandle,
     widths: [f32; 6],
     headings: [SharedString; 6],
     selected: HashSet<u64>,
@@ -154,6 +157,7 @@ impl PlaylistTable {
             player,
             focus: cx.focus_handle(),
             scroll: UniformListScrollHandle::new(),
+            sideways: ScrollHandle::new(),
             widths,
             headings: COLUMNS.map(|column| ffi::column_heading(column as i32).into()),
             selected: HashSet::new(),
@@ -603,21 +607,40 @@ impl Render for PlaylistTable {
             .key_context(PLAYLIST_CONTEXT)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
+            .relative()
             .size_full()
             .overflow_hidden()
             .bg(theme.table)
             .on_drag_move(cx.listener(|table, event: &DragMoveEvent<ResizeColumn>, _, cx| {
                 let ix = event.drag(cx).0;
                 let left: f32 = table.widths[..ix].iter().sum();
-                let pointer = f32::from(event.event.position.x - event.bounds.left());
+                // In the columns' own terms: the offset is negative once the
+                // table has been scrolled to the right.
+                let pointer = f32::from(
+                    event.event.position.x - event.bounds.left() - table.sideways.offset().x,
+                );
                 let width = (pointer - left).max(MIN_WIDTH);
                 if (table.widths[ix] - width).abs() >= 0.5 {
                     table.widths[ix] = width;
                     cx.notify();
                 }
             }))
-            .child(header)
             .child(
+                // The header and the rows scroll sideways as one, so a heading
+                // stays over its column. Up and down is the list's own.
+                div()
+                    .id("playlist-sideways")
+                    .size_full()
+                    .overflow_x_scroll()
+                    .track_scroll(&self.sideways)
+                    .child(
+                        v_flex()
+                            .h_full()
+                            .w_full()
+                            .min_w(self.total_width())
+                            .flex_shrink_0()
+                            .child(header)
+                            .child(
                 div()
                     .id("playlist-body")
                     .flex_1()
@@ -649,6 +672,9 @@ impl Render for PlaylistTable {
                             .size_full(),
                         )
                     }),
+                            ),
+                    ),
             )
+            .horizontal_scrollbar(&self.sideways)
     }
 }

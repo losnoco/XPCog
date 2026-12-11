@@ -26,6 +26,7 @@
 #   FileManager    revealing a file and moving it to the trash
 #   Foreground     AllowSetForegroundWindow, Windows only
 #   AccentColour   the desktop's accent colour; nothing to read on Linux
+#   ReducedMotion  whether the session asks for less animation
 
 add_library(xpcog-platform STATIC
     src/common/FileSettingsStore.cpp
@@ -42,6 +43,7 @@ if(WIN32)
         src/windows/WindowsSettings.cpp
         src/windows/WindowsFileManager.cpp
         src/windows/WindowsAccentColour.cpp
+        src/windows/WindowsReducedMotion.cpp
         src/windows/WindowsTrayIcon.cpp
         src/windows/AnchorWindow.cpp
         src/windows/WindowsSingleInstance.cpp
@@ -81,6 +83,7 @@ elseif(UNIX)
         src/common/NullAccentColour.cpp
         src/linux/GioFileManager.cpp
         src/linux/GioOpenUrl.cpp
+        src/linux/PortalReducedMotion.cpp
         src/linux/GDbusMediaIntegration.cpp
         src/linux/SniTrayIcon.cpp
         src/linux/DesktopIdentity.cpp
@@ -159,6 +162,7 @@ else()
         src/common/NullDesktopIdentity.cpp
         src/common/NullFileManager.cpp
         src/common/NullAccentColour.cpp
+        src/common/NullReducedMotion.cpp
         src/common/NullEventPump.cpp
         src/common/NullSingleInstance.cpp
         src/common/NullAnchorWindow.cpp

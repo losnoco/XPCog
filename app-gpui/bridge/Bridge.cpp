@@ -39,6 +39,7 @@
 #include "xpcog/core/remote/RemoteServer.hpp"
 #include "xpcog/core/scrobble/Scrobbler.hpp"
 #include "xpcog/platform/AccentColour.hpp"
+#include "xpcog/platform/ReducedMotion.hpp"
 #include "xpcog/platform/AnchorWindow.hpp"
 #include "xpcog/platform/DesktopIdentity.hpp"
 #include "xpcog/platform/EventPump.hpp"
@@ -963,6 +964,11 @@ std::int32_t Player::accent_rgb() const {
     }
     return (static_cast<std::int32_t>(accent->red) << 16) |
            (static_cast<std::int32_t>(accent->green) << 8) | static_cast<std::int32_t>(accent->blue);
+}
+
+bool Player::prefers_reduced_motion() const {
+    // Not in a rehearsal, for the reason its colours are not the desktop's.
+    return !impl_->rehearsal && platform::prefersReducedMotion();
 }
 
 bool Player::has_tray() const { return impl_->hasTray; }

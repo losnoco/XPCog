@@ -604,8 +604,9 @@ impl Render for Visual {
             .role(if self.kind.is_meter() { Role::Group } else { Role::Image })
             .aria_label(hint)
             .when(self.kind == Kind::InspectorMeter, |this| this.w_full().h(px(56.)))
-            .when(self.kind == Kind::Meter, |this| this.w(px(320.)).h(px(64.)))
-            .when(!self.kind.is_meter(), |this| this.w(px(320.)).h(px(120.)))
+            .when(self.kind == Kind::Meter, |this| this.size_full().min_w(px(320.)).min_h(px(64.)))
+            // As large as the pane it is in, and no smaller than it can be read.
+            .when(!self.kind.is_meter(), |this| this.size_full().min_w(px(320.)).min_h(px(120.)))
             .child(body)
             .context_menu(move |popup, _, cx| {
                 let entity = view.clone();

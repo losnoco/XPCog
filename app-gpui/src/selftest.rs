@@ -226,6 +226,29 @@ impl Walk {
         })
         .await;
 
+        // And again, after the window went by its own close button: the main
+        // window is told nothing then, and has to notice on its own that what
+        // it was holding is gone -- or Preferences opens once a run.
+        self.command(commands::ids().file_preferences);
+        self.until("File > Preferences opens a second time", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.preferences().is_some())
+        })
+        .await;
+        if let Some(window) = self.view.read_with(&self.cx, |view, _| view.preferences_window()) {
+            window.update(&mut self.cx, |_, window, _| window.remove_window()).ok();
+        }
+        self.settle().await;
+        self.command(commands::ids().file_preferences);
+        self.until("File > Preferences opens after its window was closed", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.preferences().is_some())
+        })
+        .await;
+        self.view.update(&mut self.cx, |view, cx| view.close_preferences(cx));
+        self.until("Preferences closes again", |walk| {
+            walk.view.read_with(&walk.cx, |view, _| view.preferences().is_none())
+        })
+        .await;
+
         // The tag editor, on the playing track. Whether a file's tags can
         // be written is the codec's to say, so a build that cannot write
         // these says so here instead of passing silently.
@@ -357,6 +380,27 @@ impl Walk {
         self.command(commands::ids().playback_stop);
         self.until("playback stops", |walk| {
             walk.player.read_with(&walk.cx, |player, _| !player.playing)
+        })
+        .await;
+
+        // Motion: on as it comes, off the moment the listener says so, and
+        // nothing GPUI animates logs an error either way.
+        let player = self.player.clone();
+        self.check("the interface animates until told not to", |walk| {
+            walk.cx.update(|cx| !cx.reduce_motion())
+        });
+        player.update(&mut self.cx, |player, _| {
+            player.set_setting_bool(crate::motion::SETTING, false);
+        });
+        self.until("turning animations off stills the interface", |walk| {
+            walk.cx.update(|cx| cx.reduce_motion())
+        })
+        .await;
+        player.update(&mut self.cx, |player, _| {
+            player.set_setting_bool(crate::motion::SETTING, true);
+        });
+        self.until("turning them on lets it move again", |walk| {
+            walk.cx.update(|cx| !cx.reduce_motion())
         })
         .await;
 

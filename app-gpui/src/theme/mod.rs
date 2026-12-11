@@ -148,6 +148,13 @@ impl ThemeDriver {
         if from == to {
             return;
         }
+        // Asked to keep still: the colours are simply the new ones.
+        if cx.reduce_motion() {
+            self._fade = None;
+            self.shown = to;
+            self.paint(cx);
+            return;
+        }
         self._fade = Some(cx.spawn(async move |this, cx| {
             for step in 1..=FADE_STEPS {
                 cx.background_executor().timer(FADE / FADE_STEPS).await;

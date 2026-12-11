@@ -102,9 +102,12 @@ pub struct MainWindow {
     visuals: Vec<Entity<Visual>>,
     sc55: Entity<Sc55Panel>,
     /// The Signal Inspector's window and view, while it is open.
-    inspector: Option<(AnyWindowHandle, Entity<SignalInspector>)>,
+    inspector: Option<(AnyWindowHandle, gpui_kit::WeakEntity<SignalInspector>)>,
     /// Preferences' window and view, while it is open.
-    preferences: Option<(AnyWindowHandle, Entity<Preferences>)>,
+    /// Weakly: the window owns the view, and a strong handle here would keep
+    /// it alive after its window closed -- so its release, which is how this
+    /// is cleared, would never come.
+    preferences: Option<(AnyWindowHandle, gpui_kit::WeakEntity<Preferences>)>,
     tag_editor: Option<gpui_kit::WeakEntity<TagEditorView>>,
     about_box: Option<gpui_kit::WeakEntity<AboutBox>>,
     /// What the side pane shows, when it is open.
@@ -260,6 +263,15 @@ impl MainWindow {
                 },
             ));
         }
+
+        // The desktop's switch for less motion can be thrown while the player
+        // runs; coming back to the window is when to ask again.
+        cx.observe_window_activation(window, |_, window, cx| {
+            if window.is_window_active() {
+                crate::motion::refresh(cx);
+            }
+        })
+        .detach();
 
         window.on_window_should_close(cx, {
             let this = cx.entity().downgrade();
@@ -904,10 +916,15 @@ impl MainWindow {
     /// Opens Preferences at `page`, or brings the open one forward and turns
     /// it there.
     fn show_preferences(&mut self, page: Page, cx: &mut Context<Self>) {
-        if let Some((window, view)) = &self.preferences {
-            view.update(cx, |view, cx| view.show(page, cx));
-            window.update(cx, |_, window, _| window.activate_window()).ok();
-            return;
+        if let Some((window, view)) = self.preferences.clone() {
+            // Open only if both are still there. A window closed by its own
+            // button is gone before the release that clears this is delivered.
+            let shown = view.update(cx, |view, cx| view.show(page, cx)).is_ok()
+                && window.update(cx, |_, window, _| window.activate_window()).is_ok();
+            if shown {
+                return;
+            }
+            self.preferences = None;
         }
         let player = self.player.clone();
         let options = WindowOptions {
@@ -918,7 +935,7 @@ impl MainWindow {
             ))),
             window_min_size: Some(size(px(360.), px(294.))),
             app_id: Some(ffi::desktop_id()),
-            ..TitleBar::window_options()
+            ..crate::desktop::window_chrome()
         };
         let has_tray = self.player.read(cx).ffi().has_tray();
         let opening = gpui_kit::open_window(options, cx, move |window, cx| {
@@ -937,7 +954,7 @@ impl MainWindow {
                     });
                 })
                 .detach();
-                this.preferences = Some((window, view));
+                this.preferences = Some((window, view.downgrade()));
             })
             .ok();
         })
@@ -946,7 +963,7 @@ impl MainWindow {
 
     #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
     pub fn preferences(&self) -> Option<Entity<Preferences>> {
-        self.preferences.as_ref().map(|(_, view)| view.clone())
+        self.preferences.as_ref().and_then(|(_, view)| view.upgrade())
     }
 
     /// The window Preferences is in, if it is open.
@@ -966,8 +983,11 @@ impl MainWindow {
     /// Opens the Signal Inspector, or closes it if it is open.
     fn toggle_inspector(&mut self, cx: &mut Context<Self>) {
         if let Some((window, _)) = self.inspector.take() {
-            window.update(cx, |_, window, _| window.remove_window()).ok();
-            return;
+            // Closed here only if it was still open; one that went by its own
+            // button is opened again instead.
+            if window.update(cx, |_, window, _| window.remove_window()).is_ok() {
+                return;
+            }
         }
         let player = self.player.clone();
         let options = WindowOptions {
@@ -978,7 +998,7 @@ impl MainWindow {
             ))),
             window_min_size: Some(size(px(300.), px(240.))),
             app_id: Some(ffi::desktop_id()),
-            ..TitleBar::window_options()
+            ..crate::desktop::window_chrome()
         };
         let opening = gpui_kit::open_window(options, cx, move |_, cx| {
             cx.new(|cx| SignalInspector::new(player, cx))
@@ -999,7 +1019,7 @@ impl MainWindow {
                         .ok();
                     });
                 });
-                this.inspector = Some((window, view));
+                this.inspector = Some((window, view.downgrade()));
                 this.refresh_states(cx);
                 cx.notify();
             })
@@ -1010,7 +1030,7 @@ impl MainWindow {
 
     #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
     pub fn inspector(&self) -> Option<Entity<SignalInspector>> {
-        self.inspector.as_ref().map(|(_, view)| view.clone())
+        self.inspector.as_ref().and_then(|(_, view)| view.upgrade())
     }
 
     fn about(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1291,10 +1311,17 @@ impl MainWindow {
                             })),
                     ),
             )
-            .child(div().flex_1().min_h_0().map(|this| match page {
-                SidePage::Info => this.child(self.info.clone()),
-                SidePage::Lyrics => this.child(self.lyrics.clone()),
-            }))
+            .child(crate::motion::arriving(
+                div().flex_1().min_h_0().map(|this| match page {
+                    SidePage::Info => this.child(self.info.clone()),
+                    SidePage::Lyrics => this.child(self.lyrics.clone()),
+                }),
+                // Named for the page, so turning to the other one arrives too.
+                match page {
+                    SidePage::Info => "side-arrives-info",
+                    SidePage::Lyrics => "side-arrives-lyrics",
+                },
+            ))
     }
 
     fn tools_strip(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
@@ -1306,6 +1333,7 @@ impl MainWindow {
             .iter()
             .filter_map(|&name| {
                 let (_, command) = tool_commands().into_iter().find(|(tool, _)| *tool == name)?;
+                let grows = VISUALS.iter().any(|(visual, _)| *visual == name);
                 let content = match name {
                     "equalizer" => self.equalizer.clone().into_any_element(),
                     "speed" => self.speed.clone().into_any_element(),
@@ -1315,7 +1343,7 @@ impl MainWindow {
                         self.visuals[ix].clone().into_any_element()
                     }
                 };
-                Some(Section { name, title: ffi::command_label(command).into(), content })
+                Some(Section { name, title: ffi::command_label(command).into(), content, grows })
             })
             .collect();
         let this = cx.entity().downgrade();

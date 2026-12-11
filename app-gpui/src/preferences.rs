@@ -522,6 +522,10 @@ impl Preferences {
                         .description(tr("The accent and a tint for the window, from the playing track's cover. A track without one gets the ordinary colours.")),
                 )
                 .item(
+                    rows.toggle(tr("Animate the interface"), crate::motion::SETTING)
+                        .description(tr("Panes ease in and colours fade from one track's to the next. Off as well whenever the system asks for reduced motion.")),
+                )
+                .item(
                     rows.toggle(tr("Show the waveform in the seek bar"), "waveformSeekBar")
                         .description(tr("The track's shape behind the playhead, analysed the first time it plays and kept for every play after.")),
                 )

@@ -15,6 +15,7 @@ mod ffi;
 mod logging;
 mod main_window;
 mod mini_player;
+mod motion;
 mod paint;
 mod panes;
 mod player;
