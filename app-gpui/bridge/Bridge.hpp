@@ -309,6 +309,9 @@ private:
 
 /// The reverse-DNS application ID the window is published under on Linux.
 [[nodiscard]] rust::String desktop_id();
+/// Claims being the one running player. True when another process already is
+/// and has been given `arguments`: the caller exits.
+[[nodiscard]] bool hand_over(rust::Slice<const rust::String> arguments);
 [[nodiscard]] rust::String version_string();
 [[nodiscard]] rust::String version_banner();
 

@@ -13,7 +13,7 @@ public:
 
 std::unique_ptr<Notifier> makeNullNotifier() { return std::make_unique<NullNotifier>(); }
 
-#if !defined(XPCOG_HAS_GIO)
+#if !defined(XPCOG_HAS_GIO) && !defined(XPCOG_HAS_TRAY_NOTIFIER)
 // Windows and macOS, for now. wxNotificationMessage still covers them in the wx
 // build, so nothing regresses there; the GTK frontend is Linux only, so nothing
 // there asks this for a notification it cannot show.

@@ -20,7 +20,8 @@
 # Occupants:
 #   Settings       registry / CFPreferences / a file, and the paths around them
 #   MediaIntegration  MPNowPlayingInfoCenter / SMTC / MPRIS
-#   TrayIcon       StatusNotifierItem on Linux; the WinUI player draws its own
+#   TrayIcon       StatusNotifierItem on Linux, Shell_NotifyIcon on Windows
+#   SingleInstance the session bus name on Linux, a named pipe on Windows
 #   TaskbarIntegration ITaskbarList3 done; NSDockTile outstanding
 #   FileManager    revealing a file and moving it to the trash
 #   Foreground     AllowSetForegroundWindow, Windows only
@@ -41,7 +42,8 @@ if(WIN32)
         src/windows/WindowsSettings.cpp
         src/windows/WindowsFileManager.cpp
         src/windows/WindowsAccentColour.cpp
-        src/common/NullTrayIcon.cpp
+        src/windows/WindowsTrayIcon.cpp
+        src/windows/WindowsSingleInstance.cpp
         src/common/NullDesktopIdentity.cpp
         src/windows/WindowsTaskbarIntegration.cpp
         src/windows/WindowsMediaIntegration.cpp
@@ -50,6 +52,10 @@ if(WIN32)
         src/common/NullEventPump.cpp
         src/common/NullSecretStore.cpp
         src/common/NullNotifier.cpp)
+    # The notifier is the tray icon's balloons, in WindowsTrayIcon.cpp; this
+    # keeps NullNotifier.cpp from defining Notifier::create() as well, the way
+    # XPCOG_HAS_GIO does on Linux.
+    target_compile_definitions(xpcog-platform PRIVATE XPCOG_HAS_TRAY_NOTIFIER=1)
 
     # Shell32 for SHChangeNotify and SHGetKnownFolderPath; Ole32 for the COM
     # apartment calls and CoTaskMemFree; Advapi32 for the registry. WindowsApp is
@@ -78,6 +84,7 @@ elseif(UNIX)
         src/linux/SniTrayIcon.cpp
         src/linux/DesktopIdentity.cpp
         src/linux/GDbusNotifier.cpp
+        src/linux/GDbusSingleInstance.cpp
         src/linux/GlibEventPump.cpp
         src/common/NullSecretStore.cpp
         src/common/NullNotifier.cpp)
@@ -151,6 +158,7 @@ else()
         src/common/NullFileManager.cpp
         src/common/NullAccentColour.cpp
         src/common/NullEventPump.cpp
+        src/common/NullSingleInstance.cpp
         src/common/CommonSettings.cpp)
 endif()
 

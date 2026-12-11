@@ -544,6 +544,10 @@ pub mod ffi {
 
         /// `co.losno.XPCog`: what the desktop file is named for.
         fn desktop_id() -> String;
+        /// Claims being the one running player, before a `Player` is made.
+        /// True when another process already is one and has been handed
+        /// `arguments` -- absolute paths and URLs -- and this one should exit.
+        fn hand_over(arguments: &[String]) -> bool;
         fn version_string() -> String;
         fn version_banner() -> String;
         fn tr(msgid: &str) -> String;

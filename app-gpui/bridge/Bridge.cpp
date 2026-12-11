@@ -42,6 +42,7 @@
 #include "xpcog/platform/EventPump.hpp"
 #include "xpcog/platform/Notifier.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
+#include "xpcog/platform/SingleInstance.hpp"
 
 #include <algorithm>
 #include <array>
@@ -365,6 +366,27 @@ void Player::Impl::wire() {
     });
 }
 
+namespace {
+
+/// The claim on being the one running player. Made before there is a Player
+/// -- that is the point of it -- and kept for the life of the process.
+std::unique_ptr<platform::SingleInstance>& instance() {
+    static std::unique_ptr<platform::SingleInstance> held;
+    return held;
+}
+
+}  // namespace
+
+bool hand_over(rust::Slice<const rust::String> arguments) {
+    std::vector<std::string> launch;
+    launch.reserve(arguments.size());
+    for (const rust::String& argument : arguments) {
+        launch.emplace_back(std::string(argument));
+    }
+    instance() = platform::SingleInstance::claim(XPCOG_DESKTOP_ID, launch);
+    return !instance()->isPrimary();
+}
+
 void Player::Impl::makePresence() {
     Sink*                  to   = &*sink;
     const platform::Dispatcher post = [to](std::function<void()> work) {
@@ -458,6 +480,9 @@ Player::Player(rust::Box<Sink> sink, bool rehearsal)
 }
 
 Player::~Player() {
+    if (instance()) {
+        instance()->setHandler(nullptr);
+    }
     // The subscriptions first: each captures the sink, and the session's
     // destructor is entitled to publish on its way out.
     impl_->subscriptions.clear();
@@ -474,6 +499,32 @@ void Player::start(std::size_t nativeWindow) {
     if (!impl_->rehearsal) {
         impl_->session->attachDesktop(reinterpret_cast<void*>(nativeWindow));
         impl_->makePresence();
+        if (instance()) {
+            // A later launch: take what it brought, and come forward whether
+            // it brought anything or not -- running the player again while it
+            // is out of sight is asking for the window. Posted, because on
+            // Windows this arrives on the pipe's thread.
+            Sink*         to      = &*impl_->sink;
+            app::Session* session = impl_->session.get();
+            instance()->setHandler([to, session](std::vector<std::string> launch) {
+                to->post(std::make_unique<Task>([to, session, launch = std::move(launch)] {
+                    std::vector<Url> urls;
+                    for (const std::string& argument : launch) {
+                        if (argument.find("://") != std::string::npos) {
+                            if (std::optional<Url> url = Url::parse(argument)) {
+                                urls.push_back(std::move(*url));
+                            }
+                        } else {
+                            urls.push_back(Url::fromLocalPath(pathFromUtf8(argument)));
+                        }
+                    }
+                    if (!urls.empty()) {
+                        session->addUrls(urls);
+                    }
+                    to->show_requested();
+                }));
+            });
+        }
     }
     impl_->session->start();
 }
