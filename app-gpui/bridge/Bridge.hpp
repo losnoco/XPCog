@@ -49,6 +49,10 @@ struct Waveform;
 struct InfoField;
 struct Lyrics;
 struct EqBand;
+struct SpectrumFrame;
+struct ScopeFrame;
+struct MeterFrame;
+struct SignalChain;
 
 /// A callable on its way to the interface's thread. The session's Dispatcher
 /// hands these to Sink::post, and the Rust side runs each exactly once.
@@ -116,6 +120,16 @@ public:
     void eq_select_preset(std::int32_t index);
     void eq_flatten();
     void speed_set(rust::Str key, double ratio);
+
+    // --- the visualisers ---------------------------------------------------
+    void visuals_tick(std::uint32_t which, double elapsed, bool playing, std::int32_t width);
+    void visuals_reset(std::uint32_t which);
+    [[nodiscard]] SpectrumFrame spectrum_frame() const;
+    [[nodiscard]] ScopeFrame    scope_frame(std::size_t columns);
+    [[nodiscard]] MeterFrame    meter_frame() const;
+    void                        meter_clear_clip();
+    [[nodiscard]] rust::Vec<float> envelope_frame() const;
+    [[nodiscard]] SignalChain   signal_chain() const;
 
     // --- the playlist on screen ----------------------------------------------
 

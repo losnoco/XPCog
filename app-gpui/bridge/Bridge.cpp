@@ -6,8 +6,10 @@
 #include "LyricsText.hpp"
 #include "PlaybackController.hpp"
 #include "Session.hpp"
+#include "SignalChain.hpp"
 #include "SpeedCurve.hpp"
 #include "TrackText.hpp"
+#include "VisualizerChannels.hpp"
 #include "Translations.hpp"
 
 #include "xpcog/core/FilePath.hpp"
@@ -15,15 +17,23 @@
 #include "xpcog/core/Settings.hpp"
 #include "xpcog/core/UndoStack.hpp"
 #include "xpcog/core/Version.hpp"
+#include "xpcog/core/audio/AudioTap.hpp"
+#include "xpcog/core/audio/EnvelopeHistory.hpp"
 #include "xpcog/core/audio/Equalizer.hpp"
 #include "xpcog/core/audio/EqualizerPresets.hpp"
+#include "xpcog/core/audio/LevelMeter.hpp"
 #include "xpcog/core/audio/OfflineOutput.hpp"
+#include "xpcog/core/audio/Oscilloscope.hpp"
+#include "xpcog/core/audio/SpectrumAnalyzer.hpp"
 #include "xpcog/core/library/Library.hpp"
 #include "xpcog/platform/DesktopIdentity.hpp"
 #include "xpcog/platform/EventPump.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <span>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -123,6 +133,64 @@ struct Player::Impl {
     /// What Session::waveformUpdated last carried. Kept because the event that
     /// announces it is read later, from the queue, and has to find it.
     std::shared_ptr<const WaveformSummary> waveform;
+
+    /// The visualisers' analysis: everything between the tap the engine writes
+    /// and the numbers a frame is painted from. It is here, not in Rust,
+    /// because every piece of it is core's and already tested there; what
+    /// crosses the bridge is the finished frame.
+    struct Visuals {
+        static constexpr std::uint32_t kSpectrum = 1;
+        static constexpr std::uint32_t kScope    = 2;
+        static constexpr std::uint32_t kMeter    = 4;
+        static constexpr std::uint32_t kEnvelope = 8;
+        /// One bar every this many pixels, in the mode that draws frequencies.
+        static constexpr int kFrequencyBarPitch = 5;
+        /// Kept clear of the tap's write head, which moves while this reads.
+        static constexpr std::size_t kTapMargin = 1024;
+
+        double sampleRate = 0.0;
+
+        TapCursor                         spectrumCursor;
+        std::array<SpectrumAnalyzer, 2>   analyzers;
+        std::array<std::vector<float>, 2> windows;
+        app::SpectrumChannels             spectrumChannels = app::SpectrumChannels::Mono;
+
+        TapCursor          scopeCursor;
+        std::vector<float> mono;
+        std::vector<float> left;
+        std::vector<float> right;
+        std::size_t        traceStart  = 0;
+        std::size_t        traceFrames = 0;
+        bool               haveTrace   = false;
+        std::vector<std::pair<float, float>> columns;
+
+        LevelMeter meter;
+
+        TapCursor          envelopeCursor;
+        EnvelopeHistory    envelope;
+        std::vector<float> scratch;
+
+        Visuals() {
+            for (std::vector<float>& window : windows) {
+                window.assign(SpectrumAnalyzer::kWindowFrames, 0.0F);
+            }
+        }
+
+        void setSampleRate(double rate) {
+            if (rate == sampleRate) {
+                return;
+            }
+            sampleRate = rate;
+            for (SpectrumAnalyzer& analyzer : analyzers) {
+                analyzer.prepare(rate);
+            }
+            spectrumCursor.setSampleRate(rate);
+            scopeCursor.setSampleRate(rate > 0.0 ? rate : 0.0);
+            envelopeCursor.setSampleRate(rate);
+            envelope.setSampleRate(rate);
+        }
+    };
+    Visuals visuals;
 
     /// The Lyrics pane's words. The presenter answers at once with what it has
     /// and later with what the network said; either way this is what it said.
@@ -711,6 +779,242 @@ void Player::speed_set(rust::Str key, double ratio) {
 std::int32_t speed_slider_max() { return app::kSpeedSliderMax; }
 double       speed_from_slider(std::int32_t position) { return app::speedFromSlider(position); }
 std::int32_t slider_from_speed(double ratio) { return app::sliderFromSpeed(ratio); }
+
+// --- the visualisers -------------------------------------------------------------
+
+void Player::visuals_tick(std::uint32_t which, double elapsed, bool playing, std::int32_t width) {
+    Impl::Visuals&  v        = impl_->visuals;
+    const Settings& settings = *impl_->settings;
+    AudioTap&       tap      = impl_->session->playback().tap();
+    // The rate is the device's, and it is not known until one has been
+    // negotiated -- which happens when a track starts.
+    v.setSampleRate(impl_->session->playback().sampleRate());
+
+    if ((which & Impl::Visuals::kSpectrum) != 0U) {
+        const app::SpectrumChannels channels =
+            app::spectrumChannelsFromKey(settings.SpectrumChannels());
+        if (channels != v.spectrumChannels) {
+            v.spectrumChannels = channels;
+            for (SpectrumAnalyzer& analyzer : v.analyzers) {
+                analyzer.reset();
+            }
+        }
+        const SpectrumAnalyzer::Mode mode = settings.SpectrumFreqMode()
+                                                ? SpectrumAnalyzer::Mode::Frequencies
+                                                : SpectrumAnalyzer::Mode::NoteBands;
+        const double floorDb = settings.SpectrumFloorDb();
+        for (SpectrumAnalyzer& analyzer : v.analyzers) {
+            if (analyzer.floorDb() != floorDb) {
+                analyzer.setFloorDb(floorDb);
+            }
+            if (analyzer.mode() != mode) {
+                analyzer.setMode(mode);
+            }
+            if (mode == SpectrumAnalyzer::Mode::Frequencies) {
+                analyzer.setFrequencyBandCount(static_cast<std::size_t>(
+                    std::max(1, width / Impl::Visuals::kFrequencyBarPitch)));
+            }
+        }
+        if (playing) {
+            const bool    both  = app::stereo(channels);
+            const TapLane first = (channels == app::SpectrumChannels::Mono)    ? TapLane::Mono
+                                  : (channels == app::SpectrumChannels::Right) ? TapLane::Right
+                                                                               : TapLane::Left;
+            if (v.spectrumCursor.read(tap, elapsed, v.windows[0].data(), v.windows[0].size(),
+                                      first) &&
+                (!both || v.spectrumCursor.readAgain(tap, v.windows[1].data(),
+                                                     v.windows[1].size(), TapLane::Right))) {
+                v.analyzers[0].analyze(v.windows[0].data(), v.windows[0].size());
+                if (both) {
+                    v.analyzers[1].analyze(v.windows[1].data(), v.windows[1].size());
+                }
+            }
+        }
+    }
+
+    if ((which & Impl::Visuals::kScope) != 0U && playing && v.sampleRate > 0.0) {
+        const int         windowMs = std::clamp(settings.ScopeWindowMs(), 5, 100);
+        const auto        window   = static_cast<std::size_t>(std::lround(v.sampleRate * windowMs / 1000.0));
+        const std::size_t granularity = tap.writeGranularity();
+        const std::size_t room =
+            tap.capacity() > granularity + Impl::Visuals::kTapMargin
+                ? tap.capacity() - granularity - Impl::Visuals::kTapMargin
+                : tap.capacity() / 2;
+        // Twice the window, so that the trigger has somewhere to look for a
+        // crossing and still leave a whole window after it.
+        const std::size_t fetch = std::min(2 * window, room);
+        if (fetch >= 2) {
+            v.mono.resize(fetch);
+            v.left.resize(fetch);
+            v.right.resize(fetch);
+            if (v.scopeCursor.read(tap, elapsed, v.mono.data(), fetch, TapLane::Mono) &&
+                v.scopeCursor.readAgain(tap, v.left.data(), fetch, TapLane::Left) &&
+                v.scopeCursor.readAgain(tap, v.right.data(), fetch, TapLane::Right)) {
+                const std::size_t shown = std::min(window, fetch / 2);
+                v.traceFrames           = shown;
+                v.traceStart = settings.ScopeTrigger()
+                                   ? triggerOffset(std::span<const float>{v.mono}, shown)
+                                   : fetch - shown;
+                v.haveTrace = shown > 0;
+            }
+        }
+    }
+
+    if ((which & Impl::Visuals::kMeter) != 0U) {
+        v.meter.update(tap, elapsed, v.sampleRate > 0.0 ? v.sampleRate : 44100.0, playing);
+    }
+
+    if ((which & Impl::Visuals::kEnvelope) != 0U && playing && v.sampleRate > 0.0) {
+        const auto count = static_cast<std::size_t>(elapsed * v.sampleRate);
+        if (count > 0) {
+            v.scratch.resize(count);
+            if (v.envelopeCursor.read(tap, elapsed, v.scratch.data(), count, TapLane::Mono)) {
+                v.envelope.push(v.scratch.data(), count);
+            } else {
+                v.envelope.pushSilence(count);
+            }
+        }
+    }
+}
+
+void Player::visuals_reset(std::uint32_t which) {
+    Impl::Visuals& v = impl_->visuals;
+    if ((which & Impl::Visuals::kSpectrum) != 0U) {
+        for (SpectrumAnalyzer& analyzer : v.analyzers) {
+            analyzer.reset();
+        }
+        v.spectrumCursor.reset();
+    }
+    if ((which & Impl::Visuals::kScope) != 0U) {
+        v.haveTrace = false;
+        v.scopeCursor.reset();
+    }
+    if ((which & Impl::Visuals::kEnvelope) != 0U) {
+        v.envelopeCursor.reset();
+    }
+}
+
+SpectrumFrame Player::spectrum_frame() const {
+    const Impl::Visuals& v        = impl_->visuals;
+    const Settings&      settings = *impl_->settings;
+    SpectrumFrame        frame;
+    frame.channels    = static_cast<std::int32_t>(v.spectrumChannels);
+    frame.floor_db    = v.analyzers[0].floorDb();
+    frame.show_peaks  = settings.SpectrumShowPeaks();
+    frame.bar_colour  = out(settings.SpectrumBarColor());
+    frame.peak_colour = out(settings.SpectrumDotColor());
+    const auto copy = [](const std::vector<float>& from, rust::Vec<float>& to) {
+        to.reserve(from.size());
+        for (const float value : from) {
+            to.push_back(value);
+        }
+    };
+    copy(v.analyzers[0].bands(), frame.bands);
+    copy(v.analyzers[0].peaks(), frame.peaks);
+    if (app::stereo(v.spectrumChannels)) {
+        copy(v.analyzers[1].bands(), frame.right_bands);
+        copy(v.analyzers[1].peaks(), frame.right_peaks);
+    }
+    return frame;
+}
+
+ScopeFrame Player::scope_frame(std::size_t columns) {
+    Impl::Visuals&  v        = impl_->visuals;
+    const Settings& settings = *impl_->settings;
+    ScopeFrame      frame;
+    const app::ScopeChannels channels = app::scopeChannelsFromKey(settings.ScopeChannels());
+    frame.channels   = static_cast<std::int32_t>(channels);
+    frame.colour     = out(settings.ScopeColor());
+    frame.background = out(settings.ScopeBackgroundColor());
+    frame.stroke     = std::clamp(settings.ScopeStrokeWidth(), 0.5, 6.0);
+    frame.fill       = settings.ScopeFill();
+    frame.frame_rate = std::clamp(settings.ScopeFrameRate(), 15, 120);
+    if (!v.haveTrace || columns == 0) {
+        return frame;
+    }
+    frame.frames = v.traceFrames;
+    const auto gain  = static_cast<float>(std::clamp(settings.ScopeGain(), 0.25, 8.0));
+    const auto scale = settings.ScopeLogScale() ? ScopeScale::Logarithmic : ScopeScale::Linear;
+    const auto fold  = [&](const std::vector<float>& lane, rust::Vec<float>& to) {
+        v.columns.resize(columns);
+        foldForDisplay(std::span<const float>{lane.data() + v.traceStart, v.traceFrames}, gain,
+                       scale, v.columns);
+        to.reserve(columns * 2);
+        for (const auto& [low, high] : v.columns) {
+            to.push_back(low);
+            to.push_back(high);
+        }
+    };
+    switch (channels) {
+        case app::ScopeChannels::Mono:
+            fold(v.mono, frame.trace);
+            break;
+        case app::ScopeChannels::Left:
+            fold(v.left, frame.trace);
+            break;
+        case app::ScopeChannels::Right:
+            fold(v.right, frame.trace);
+            break;
+        case app::ScopeChannels::Stacked:
+        case app::ScopeChannels::Overlaid:
+            fold(v.left, frame.trace);
+            fold(v.right, frame.second);
+            break;
+    }
+    return frame;
+}
+
+MeterFrame Player::meter_frame() const {
+    const auto fraction = [](double decibels) {
+        return static_cast<float>(
+            std::clamp((decibels - LevelMeter::kFloor) / -LevelMeter::kFloor, 0.0, 1.0));
+    };
+    const auto channel = [&](const LevelMeter::Channel& from) {
+        MeterChannel to;
+        to.peak    = fraction(from.peak);
+        to.rms     = fraction(from.rms);
+        to.hold    = fraction(from.hold);
+        to.holding = from.hold > LevelMeter::kFloor;
+        to.clipped = from.clipped;
+        to.peak_db = from.peak;
+        return to;
+    };
+    MeterFrame frame;
+    frame.left  = channel(impl_->visuals.meter.left());
+    frame.right = channel(impl_->visuals.meter.right());
+    return frame;
+}
+
+void Player::meter_clear_clip() { impl_->visuals.meter.clearClip(); }
+
+rust::Vec<float> Player::envelope_frame() const {
+    const EnvelopeHistory& history = impl_->visuals.envelope;
+    rust::Vec<float>       columns;
+    columns.reserve(history.size() * 2);
+    for (std::size_t i = 0; i < history.size(); ++i) {
+        const EnvelopeHistory::Column& column = history.at(i);
+        columns.push_back(std::clamp(column.low, -1.0F, 1.0F));
+        columns.push_back(std::clamp(column.high, -1.0F, 1.0F));
+    }
+    return columns;
+}
+
+SignalChain Player::signal_chain() const {
+    const SignalReport     report = impl_->session->playback().signalReport();
+    const app::SignalChain chain  = app::describeSignal(report);
+    SignalChain            view;
+    view.active  = chain.active;
+    view.paused  = report.paused;
+    view.summary = out(chain.summary);
+    for (const std::string& line : chain.live) {
+        view.live.push_back(out(line));
+    }
+    for (const app::SignalStage& stage : chain.stages) {
+        view.stages.push_back(SignalStage{out(stage.name), out(stage.detail),
+                                          static_cast<std::int32_t>(stage.state)});
+    }
+    return view;
+}
 
 // --- the playlist on screen ------------------------------------------------------
 

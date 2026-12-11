@@ -139,6 +139,79 @@ pub mod ffi {
         key: String,
     }
 
+    /// What the spectrum shows this frame. Levels are 0..1 of the height.
+    #[derive(Clone, Debug, Default)]
+    struct SpectrumFrame {
+        /// `SpectrumChannels`, in its order: mono, left, right, mirrored,
+        /// stacked, overlaid.
+        channels: i32,
+        floor_db: f64,
+        show_peaks: bool,
+        bar_colour: String,
+        peak_colour: String,
+        bands: Vec<f32>,
+        peaks: Vec<f32>,
+        /// The right channel's, in the three stereo layouts; empty otherwise.
+        right_bands: Vec<f32>,
+        right_peaks: Vec<f32>,
+    }
+
+    /// What the oscilloscope shows this frame, already folded to one column
+    /// per pixel: each trace is `low, high` pairs in -1..1.
+    #[derive(Clone, Debug, Default)]
+    struct ScopeFrame {
+        /// `ScopeChannels`, in its order: mono, left, right, stacked, overlaid.
+        channels: i32,
+        /// How many samples the window holds; fewer than the columns means a
+        /// line can be drawn through them, more means an envelope.
+        frames: usize,
+        colour: String,
+        background: String,
+        stroke: f64,
+        fill: bool,
+        frame_rate: i32,
+        trace: Vec<f32>,
+        /// The second trace of the stacked and overlaid layouts: the right channel.
+        second: Vec<f32>,
+    }
+
+    /// One channel of the level meter, each level as 0..1 of the scale.
+    #[derive(Clone, Copy, Debug, Default)]
+    struct MeterChannel {
+        peak: f32,
+        rms: f32,
+        hold: f32,
+        /// The held peak is above the floor, so it is worth a mark.
+        holding: bool,
+        clipped: bool,
+        /// The peak in dBFS, for whoever reads the meter rather than sees it.
+        peak_db: f64,
+    }
+
+    #[derive(Clone, Copy, Debug, Default)]
+    struct MeterFrame {
+        left: MeterChannel,
+        right: MeterChannel,
+    }
+
+    /// One stage of the signal path, as the Signal Inspector lists it.
+    #[derive(Clone, Debug)]
+    struct SignalStage {
+        name: String,
+        detail: String,
+        /// 0 passing, 1 changing, 2 off.
+        state: i32,
+    }
+
+    #[derive(Clone, Debug, Default)]
+    struct SignalChain {
+        active: bool,
+        paused: bool,
+        summary: String,
+        live: Vec<String>,
+        stages: Vec<SignalStage>,
+    }
+
     extern "Rust" {
         type Sink;
 
@@ -210,6 +283,21 @@ pub mod ffi {
         /// returns; an answer from the network arrives as `lyrics_changed`.
         fn show_lyrics(self: Pin<&mut Player>, track: u64);
         fn lyrics(self: &Player) -> Lyrics;
+
+        /// Advances the visualisers named in `which` (1 spectrum, 2 scope,
+        /// 4 meter, 8 envelope) by `elapsed` seconds of audio. `playing` is
+        /// whether there is audio to read; the meter falls back by itself
+        /// when there is not.
+        fn visuals_tick(self: Pin<&mut Player>, which: u32, elapsed: f64, playing: bool, width: i32);
+        /// Forgets what the named visualisers were showing.
+        fn visuals_reset(self: Pin<&mut Player>, which: u32);
+        fn spectrum_frame(self: &Player) -> SpectrumFrame;
+        fn scope_frame(self: Pin<&mut Player>, columns: usize) -> ScopeFrame;
+        fn meter_frame(self: &Player) -> MeterFrame;
+        fn meter_clear_clip(self: Pin<&mut Player>);
+        /// The envelope's history: `low, high` pairs in -1..1, oldest first.
+        fn envelope_frame(self: &Player) -> Vec<f32>;
+        fn signal_chain(self: &Player) -> SignalChain;
 
         fn eq_bands() -> Vec<EqBand>;
         fn eq_presets() -> Vec<String>;

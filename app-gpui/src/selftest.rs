@@ -151,12 +151,22 @@ impl Walk {
         })
         .await;
         for (name, command) in [
+            ("spectrum", commands::ids().view_spectrum),
+            ("scope", commands::ids().view_oscilloscope),
+            ("meter", commands::ids().view_vu_meter),
+            ("envelope", commands::ids().view_envelope),
             ("equalizer", commands::ids().view_equalizer),
             ("speed", commands::ids().view_speed),
         ] {
             self.command(command);
             self.until(&format!("the {name} tool opens"), |walk| {
                 walk.view.read_with(&walk.cx, |view, _| view.tool_shown(name))
+            })
+            .await;
+        }
+        for name in ["spectrum", "scope", "meter", "envelope"] {
+            self.until(&format!("the {name} shows the music"), |walk| {
+                walk.view.read_with(&walk.cx, |view, cx| view.visual_has_signal(name, cx))
             })
             .await;
         }

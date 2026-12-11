@@ -20,6 +20,7 @@ mod seek_bar;
 #[cfg(feature = "selftest")]
 mod selftest;
 mod tr;
+mod visualizers;
 
 use std::ffi::{CStr, c_char, c_int};
 

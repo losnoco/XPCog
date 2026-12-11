@@ -33,6 +33,7 @@ use crate::ffi::ffi::{self, CommandState, MenuEntry, PlaylistTab};
 use crate::panes::equalizer::EqualizerPane;
 use crate::panes::file_tree::{FileTreeEvent, FileTreePane};
 use crate::panes::info::InfoPane;
+use crate::visualizers::{self, Kind, Visual};
 use crate::panes::lyrics::LyricsPane;
 use crate::panes::speed::{SettingsRequested, SpeedPane};
 use crate::panes::tools::{self, Section};
@@ -51,10 +52,25 @@ const FILE_TREE_ROOT_KEY: &str = "xpcog.fileTree.root";
 
 /// The tools the strip can hold, in the order it holds them, each with the
 /// command that shows it.
-fn tool_commands() -> [(&'static str, i32); 2] {
+fn tool_commands() -> [(&'static str, i32); 6] {
     let ids = commands::ids();
-    [("equalizer", ids.view_equalizer), ("speed", ids.view_speed)]
+    [
+        ("spectrum", ids.view_spectrum),
+        ("scope", ids.view_oscilloscope),
+        ("meter", ids.view_vu_meter),
+        ("envelope", ids.view_envelope),
+        ("equalizer", ids.view_equalizer),
+        ("speed", ids.view_speed),
+    ]
 }
+
+/// The painted tools, by the name the strip knows each by.
+const VISUALS: [(&str, Kind); 4] = [
+    ("spectrum", Kind::Spectrum),
+    ("scope", Kind::Scope),
+    ("meter", Kind::Meter),
+    ("envelope", Kind::Envelope),
+];
 
 /// Enabled and checked for every command, as last asked. Shared with the menus,
 /// which are built when opened and must not reach back into the window to ask.
@@ -73,6 +89,8 @@ pub struct MainWindow {
     speed: Entity<SpeedPane>,
     file_tree: Entity<FileTreePane>,
     file_tree_shown: bool,
+    /// In `VISUALS`' order.
+    visuals: Vec<Entity<Visual>>,
     /// What the side pane shows, when it is open.
     side: Option<SidePage>,
     /// The tools shown in the strip, by name.
@@ -151,7 +169,20 @@ impl MainWindow {
 
         let file_tree_shown = was_open("files");
 
-        let subscriptions = vec![
+        let visuals: Vec<Entity<Visual>> = VISUALS
+            .iter()
+            .map(|&(name, kind)| {
+                let player = player.clone();
+                let shown = tools.contains(&name);
+                cx.new(|cx| {
+                    let mut visual = Visual::new(player, kind);
+                    visual.set_active(shown, cx);
+                    visual
+                })
+            })
+            .collect();
+
+        let mut subscriptions = vec![
             cx.subscribe(&file_tree, |this, _, event: &FileTreeEvent, cx| match event {
                 FileTreeEvent::Activated(paths) => {
                     this.player.update(cx, |player, _| player.ffi_mut().add_paths(paths, -1));
@@ -185,6 +216,15 @@ impl MainWindow {
                 }
             }),
         ];
+        for visual in &visuals {
+            subscriptions.push(cx.subscribe_in(
+                visual,
+                window,
+                |this, _, _: &visualizers::SettingsRequested, window, cx| {
+                    this.run(commands::ids().file_preferences, window, cx);
+                },
+            ));
+        }
 
         window.on_window_should_close(cx, {
             let this = cx.entity().downgrade();
@@ -211,6 +251,7 @@ impl MainWindow {
             speed,
             file_tree,
             file_tree_shown,
+            visuals,
             side,
             tools,
             menus: commands::menus(),
@@ -260,7 +301,11 @@ impl MainWindow {
         self.refresh_panels(cx);
     }
 
-    fn show_tool(&mut self, name: &'static str, show: bool) {
+    fn show_tool(&mut self, name: &'static str, show: bool, cx: &mut Context<Self>) {
+        if let Some(ix) = VISUALS.iter().position(|(visual, _)| *visual == name) {
+            // A painted tool follows the audio only while it is on screen.
+            self.visuals[ix].update(cx, |visual, cx| visual.set_active(show, cx));
+        }
         self.tools.retain(|tool| *tool != name);
         if show {
             // Kept in the strip's own order, whatever order they were opened in.
@@ -289,6 +334,15 @@ impl MainWindow {
             pane.set_root(folder, cx);
             pane.row_count()
         })
+    }
+
+    /// Whether the painted tool `name` has anything to show.
+    #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
+    pub fn visual_has_signal(&self, name: &str, cx: &App) -> bool {
+        VISUALS
+            .iter()
+            .position(|(visual, _)| *visual == name)
+            .is_some_and(|ix| self.visuals[ix].read(cx).has_signal())
     }
 
     pub fn file_tree_shown(&self) -> bool {
@@ -534,7 +588,7 @@ impl MainWindow {
             self.toggle_side(SidePage::Lyrics, cx);
         } else if let Some((name, _)) = tool_commands().into_iter().find(|(_, tool)| *tool == id) {
             let show = !self.tools.contains(&name);
-            self.show_tool(name, show);
+            self.show_tool(name, show, cx);
         }
     }
 
@@ -978,7 +1032,10 @@ impl MainWindow {
                 let content = match name {
                     "equalizer" => self.equalizer.clone().into_any_element(),
                     "speed" => self.speed.clone().into_any_element(),
-                    _ => return None,
+                    other => {
+                        let ix = VISUALS.iter().position(|(visual, _)| *visual == other)?;
+                        self.visuals[ix].clone().into_any_element()
+                    }
                 };
                 Some(Section { name, title: ffi::command_label(command).into(), content })
             })
@@ -988,7 +1045,7 @@ impl MainWindow {
             sections,
             move |name, _, cx| {
                 this.update(cx, |this, cx| {
-                    this.show_tool(name, false);
+                    this.show_tool(name, false, cx);
                     this.refresh_states(cx);
                     cx.notify();
                 })
