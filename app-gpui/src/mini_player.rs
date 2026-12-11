@@ -208,7 +208,17 @@ impl Render for MiniPlayer {
             .bg(theme.background)
             .text_color(theme.foreground)
             .child(
-                TitleBar::new().child(
+                TitleBar::new()
+                    // The bar's own close button removes the window without
+                    // asking it; see the main window's.
+                    .on_close_window(|_, window, cx| {
+                        cx.defer(|cx| {
+                            let shell = Shell::get(cx);
+                            shell.update(cx, |shell, cx| shell.mini_closed(cx));
+                        });
+                        window.remove_window();
+                    })
+                    .child(
                     div()
                         .id("mini-title")
                         .role(Role::Label)

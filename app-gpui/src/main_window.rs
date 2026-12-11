@@ -1405,6 +1405,21 @@ impl Render for MainWindow {
             .text_color(theme.foreground)
             .child(
                 TitleBar::new()
+                    // The bar's own close button, on Linux, removes the window
+                    // without asking it -- so nothing was saved and nobody was
+                    // told, and the player neither quit nor went to the tray
+                    // by choice. It is put through the same door as every
+                    // other way of closing.
+                    .on_close_window(cx.listener(|this, _, window, cx| {
+                        this.persist(window, cx);
+                        // Afterwards: quitting reaches back into this window,
+                        // which cannot be done while it is the one talking.
+                        cx.defer(|cx| {
+                            let shell = Shell::get(cx);
+                            shell.update(cx, |shell, cx| shell.main_closed(cx));
+                        });
+                        window.remove_window();
+                    }))
                     // The player's name, where a title bar has one. The track
                     // is in the window's title, which is what a taskbar shows.
                     // One child, so the bar keeps the two together at its
