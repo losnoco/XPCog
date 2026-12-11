@@ -3531,7 +3531,7 @@ Six things left behind, none of them blocking:
   right answer, but it means a damaged `.shn` ends early rather than at its
   stated end.
 - **libjaytrax is GPL-3.0-only**, melonDS behind 2SF is GPL-3.0-or-later, and SpessaSynth
-  and the bundled swagger-ui are Apache-2.0, which GPL-2 cannot take. The
+  is Apache-2.0, as the Swagger UI bundled until 6.0.0 was, which GPL-2 cannot take. The
   project was GPL-2.0-or-later until 1.13.0 and the "or later" is what made
   every one of those combinations legal -- but it meant a shipped build was
   GPL-3 while every licence statement said 2. The project is
@@ -3748,7 +3748,17 @@ belongs; this is the index, not the detail.
   a stereo one would be fitted to the two channels already open.
 - **The remote control addresses the playlist on screen.** Its reads and edits go
   through the window's view and commands, so they follow the tab; the transport
-  follows what is playing. There are no routes for choosing a playlist.
+  follows what is playing. `GET /v1/playlists` lists them and
+  `POST /v1/playlists/{id}/show` chooses one, as in Cog.
+- **The remote control is Cog's API, with three routes answering 501.** Since
+  6.0.0 its routes, shapes and status codes are those of Cog's
+  `CogRemoteControl/openapi.yaml`. Cog's event stream (`/v1/events`) and web
+  remote (`/`, `/web/*`) are not built and say so with 501 rather than 404;
+  playlist ids are numbers where Cog's are UUIDs; the signal path's verdict
+  covers what the player did and not the system's mixer; and the default port
+  stays 7799. Edits by track id, undo, scan jobs, settings and the equaliser are
+  this player's additions under the same prefix. `docs/REST.md` has the table,
+  including what changed from the `/api/v1` API it replaced.
 
 All of these are also documented at the call site.
 

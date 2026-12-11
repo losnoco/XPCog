@@ -70,8 +70,13 @@ public:
                              std::optional<std::string> shuffle,
                              std::optional<bool>        stopAfterCurrent) override;
 
+    std::vector<remote::PlaylistInfo> playlists() override;
+    remote::Outcome showPlaylist(std::string_view id) override;
     remote::TrackPage tracks(std::size_t offset, std::size_t limit,
-                             std::string_view query) override;
+                             std::string_view query,
+                             std::string_view playlist) override;
+    std::optional<TrackId> trackAt(std::size_t index) override;
+    remote::Outcome signalPath(remote::SignalPath& path) override;
     std::optional<remote::TrackDetail> track(TrackId id) override;
 
     std::string addUrls(std::vector<std::string>   urls,
@@ -100,6 +105,7 @@ public:
     std::vector<std::string> equalizerPresets() override;
     remote::Outcome applyEqualizerPreset(std::string_view name) override;
 
+    bool servesArtwork() override;
     std::shared_ptr<const std::vector<std::byte>> artwork(TrackId id) override;
     std::optional<remote::JobStatus> job(std::string_view id) override;
 

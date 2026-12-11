@@ -45,19 +45,36 @@ nlohmann::json errorResponse(std::string_view description) {
 /// The failures every route can produce, added once rather than restated
 /// thirty times. A generated client that handles 401 and 503 for one endpoint
 /// handles them for all of them, which is true and worth saying.
-void addCommonErrors(nlohmann::json& responses, bool writes, bool hasPath) {
-    responses["400"] = errorResponse("The request was malformed.");
-    responses["401"] = errorResponse("No bearer token, or the wrong one.");
-    if (writes) {
-        responses["403"] = errorResponse("This server is configured read-only.");
-        responses["409"] =
-            errorResponse("A track is starting or stopping; try again shortly.");
+void addCommonErrors(nlohmann::json& responses, const Route& route) {
+    const bool hasPath = route.path.find('{') != std::string_view::npos;
+    if (!route.params.empty() || !route.requestSchema.empty()) {
+        responses["400"] = errorResponse(
+            "The arguments are missing or out of range, or the body isn't a JSON "
+            "object.");
     }
+    if (!route.open) {
+        responses["401"] = errorResponse("The bearer token is missing or wrong.");
+    }
+    responses["403"] = errorResponse(
+        route.writes ? "The Host or Origin header shows a request from a web page, "
+                       "or this server is configured read-only."
+                     : "The Host or Origin header shows a request from a web page.");
     if (hasPath) {
-        responses["404"] = errorResponse("No such track, key, preset or job.");
+        responses["404"] = errorResponse("No such playlist, entry, track, key or job.");
     }
-    responses["405"] = errorResponse("That endpoint does not take this method.");
-    responses["413"] = errorResponse("The request body is too large.");
+    if (route.writes || route.tag == "Playback" || route.tag == "Status") {
+        responses["409"] = errorResponse(
+            "Not possible now, for example because nothing is playing, the track "
+            "isn't seekable, or a track is starting or stopping.");
+    }
+    if (!route.requestSchema.empty()) {
+        responses["415"] = errorResponse("The body wasn't sent as `application/json`.");
+    }
+    if (route.success != 501) {
+        responses["501"] = errorResponse(
+            "This player cannot do that. `xpcog-cli serve` answers it for what "
+            "only the window can do.");
+    }
     responses["503"] =
         errorResponse("The player did not answer in time. Retry-After says when.");
 }
@@ -68,26 +85,62 @@ std::string RemoteServer::openApiDocument() {
     nlohmann::json document;
     document["openapi"] = "3.1.0";
 
-    document["info"]["title"]   = "XPCog";
+    document["info"]["title"]   = "XPCog Remote Control API";
     document["info"]["version"] = kVersionString;
     document["info"]["description"] =
-        "Remote control for the XPCog audio player.\n\n"
-        "Every request needs `Authorization: Bearer <token>`, including this "
-        "document; the token is in the player's Preferences under Remote. There "
-        "is no exemption for loopback.\n\n"
-        "Track ids are scoped to a session. `Status.sessionId` and "
-        "`Status.playlistRevision` are how a client notices that what it cached "
-        "no longer means what it meant.\n\n"
-        "Writes that change the DSP report `appliesFrom`, because not all of "
-        "them are audible at once: the equaliser moves what is already playing, "
-        "and a ReplayGain mode is read when the next track opens.";
+        "Controls the XPCog audio player over HTTP: transport, volume, seeking, "
+        "shuffle and repeat, ratings, artwork and playlists.\n\n"
+        "The routes are those of Cog's remote control, with the same requests "
+        "and answers, so a client written for one drives the other. What Cog "
+        "has and this player does not answers **501**: the event stream at "
+        "`/v1/events` and the web remote at `/`. What this player has and Cog "
+        "does not is tagged **XPCog** below -- edits by track id, undo, scan "
+        "jobs, the settings and the equaliser -- and fields it adds to Cog's "
+        "objects are described as *Not Cog's*.\n\n"
+        "## Authentication\n\n"
+        "Requests carry the token shown in Preferences, under Remote, as a "
+        "bearer token: `Authorization: Bearer <token>`. When programs on this "
+        "computer are let in without one, requests from loopback need none; "
+        "requests from other devices always do. This document and the "
+        "reference page at `/v1/docs` need no token.\n\n"
+        "## Browsers\n\n"
+        "The API sends no CORS headers. A request is refused with 403 when its "
+        "`Host` is not `localhost`, an IP address, or (bound beyond loopback) a "
+        "`.local` name, or when it carries an `Origin` other than the server "
+        "itself. A request body must be sent as `application/json`.\n\n"
+        "## Playlists\n\n"
+        "Entry indices are zero-based positions in the *shown* playlist, in the "
+        "order its table shows them. To act on another playlist's entries, show "
+        "it first with `POST /v1/playlists/{id}/show`.\n\n"
+        "Each entry also carries an `id`, which the XPCog routes take. Ids are "
+        "scoped to a session: `Status.session_id` and "
+        "`Status.playlist_revision` are how a client notices that what it "
+        "cached no longer means what it meant.";
+    document["info"]["license"] = {{"name", "GPL-2.0-or-later"},
+                                   {"identifier", "GPL-2.0-or-later"}};
 
-    // Named as a scheme so a generated client asks for one, and applied globally
-    // rather than per route -- the exceptions are the docs page and its two
-    // assets, which are not in this document at all.
     document["components"]["securitySchemes"]["bearerAuth"] = {
         {"type", "http"}, {"scheme", "bearer"}};
-    document["security"] = nlohmann::json::array({{{"bearerAuth", nlohmann::json::array()}}});
+    // The token, or nothing: a request from this computer may go without one
+    // when the listener has said so.
+    document["security"] = nlohmann::json::array(
+        {{{"bearerAuth", nlohmann::json::array()}}, nlohmann::json::object()});
+
+    document["tags"] = nlohmann::json::array({
+        {{"name", "Status"}, {"description", "What is playing, and the player's state."}},
+        {{"name", "Transport"}, {"description", "Play, pause, stop and skip."}},
+        {{"name", "Playback"},
+         {"description", "Volume, position, shuffle, repeat and rating."}},
+        {{"name", "Playlists"}, {"description", "The playlists and their entries."}},
+        {{"name", "Events"},
+         {"description", "Cog's event stream, which this player does not have."}},
+        {{"name", "Documentation"},
+         {"description", "This document, and the interactive reference that renders it."}},
+        {{"name", "XPCog"},
+         {"description",
+          "What this player adds to Cog's API: edits by track id, undo, scan "
+          "jobs, the settings and the equaliser."}},
+    });
 
     for (const Schema& schema : schemas()) {
         document["components"]["schemas"][std::string{schema.name}] = schema.build();
@@ -120,10 +173,20 @@ std::string RemoteServer::openApiDocument() {
                  {{"application/json", {{"schema", ref(route.requestSchema)}}}}}};
         }
 
-        nlohmann::json responses;
-        const std::string ok = route.deferred ? "202" : "200";
-        if (route.responseSchema.empty()) {
-            // Artwork: bytes, and the media type says which kind.
+        if (!route.tag.empty()) {
+            operation["tags"] = nlohmann::json::array({route.tag});
+        }
+        if (route.open) {
+            operation["security"] = nlohmann::json::array();
+        }
+
+        nlohmann::json    responses;
+        const std::string ok = std::to_string(route.success);
+        if (route.success == 501) {
+            responses[ok] = errorResponse("Not implemented by this player.");
+        } else if (route.success == 204) {
+            responses[ok] = {{"description", "Done."}};
+        } else if (route.responseSchema.empty()) {
             responses[ok] = {
                 {"description", "Success."},
                 {"content",
@@ -131,14 +194,14 @@ std::string RemoteServer::openApiDocument() {
                    {{"schema", {{"type", "string"}, {"format", "binary"}}}}}}}};
         } else {
             responses[ok] = {
-                {"description", route.deferred ? "Accepted; follow the job."
-                                               : "Success."},
+                {"description", route.success == 202 ? "Accepted; loading goes on in "
+                                                       "the background."
+                                                     : "Success."},
                 {"content",
                  {{std::string{route.responseMedia},
                    {{"schema", ref(route.responseSchema)}}}}}};
         }
-        addCommonErrors(responses, route.writes,
-                        route.path.find('{') != std::string_view::npos);
+        addCommonErrors(responses, route);
         operation["responses"] = std::move(responses);
 
         paths[std::string{route.path}][lowerMethod(route.method)] = std::move(operation);

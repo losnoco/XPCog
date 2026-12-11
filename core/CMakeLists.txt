@@ -201,20 +201,19 @@ if(XPCOG_WITH_REST)
     find_package(ZLIB REQUIRED)
     target_link_libraries(xpcog-core PRIVATE httplib::httplib ZLIB::ZLIB)
 
-    # The /docs page. Compiled in rather than staged beside the binary, on
+    # The /v1/docs page. Compiled in rather than staged beside the binary, on
     # assets/CMakeLists.txt's own rule: this is part of the program, not
-    # configuration a listener might replace. The two vendored files are
-    # committed gzipped and served that way; index.html is ours and stays
-    # readable in the tree.
+    # configuration a listener might replace. The vendored bundle is committed
+    # gzipped and served that way; the page and its configuration are ours and
+    # stay readable in the tree.
     xpcog_embed_resources(
         TARGET xpcog-core
-        NAME   swagger
-        BASE   "${CMAKE_SOURCE_DIR}/assets/swagger-ui"
+        NAME   scalar
+        BASE   "${CMAKE_SOURCE_DIR}/assets/scalar"
         FILES
-            "${CMAKE_SOURCE_DIR}/assets/swagger-ui/index.html"
-            "${CMAKE_SOURCE_DIR}/assets/swagger-ui/docs.js"
-            "${CMAKE_SOURCE_DIR}/assets/swagger-ui/swagger-ui.css.gz"
-            "${CMAKE_SOURCE_DIR}/assets/swagger-ui/swagger-ui-bundle.js.gz")
+            "${CMAKE_SOURCE_DIR}/assets/scalar/index.html"
+            "${CMAKE_SOURCE_DIR}/assets/scalar/api-docs.js"
+            "${CMAKE_SOURCE_DIR}/assets/scalar/standalone.js.gz")
 else()
     target_sources(xpcog-core PRIVATE src/remote/NullRemoteServer.cpp)
 endif()

@@ -76,7 +76,7 @@ if(XPCOG_WITH_REST)
     # when the file and the embedded bytes disagree rather than when someone
     # remembers to update a constant.
     target_compile_definitions(xpcog-tests PRIVATE
-        XPCOG_SWAGGER_DIR="${CMAKE_SOURCE_DIR}/assets/swagger-ui")
+        XPCOG_SCALAR_DIR="${CMAKE_SOURCE_DIR}/assets/scalar")
     target_include_directories(xpcog-tests PRIVATE "${CMAKE_SOURCE_DIR}/core/src/remote")
 endif()
 

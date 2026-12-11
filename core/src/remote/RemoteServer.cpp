@@ -40,11 +40,14 @@ RawResponse jsonResponse(const nlohmann::json& body, int status) {
 
 RawResponse jsonError(int status, std::string_view code, std::string_view message,
                       std::string_view field) {
+    // Cog's shape: `error` is the sentence. The code and the field are this
+    // player's, beside it, so a client written against Cog reads what it
+    // expects and one written against this can still branch on a name.
     nlohmann::json body;
-    body["error"]["code"]    = code;
-    body["error"]["message"] = message;
+    body["error"] = message;
+    body["code"]  = code;
     if (!field.empty()) {
-        body["error"]["field"] = field;
+        body["field"] = field;
     }
     return jsonResponse(body, status);
 }
@@ -59,7 +62,15 @@ RawResponse interfaceBusy() {
 RawResponse outcomeResponse(Outcome outcome, const nlohmann::json& body) {
     switch (outcome) {
         case Outcome::Ok:
-            return jsonResponse(body.is_null() ? nlohmann::json::object() : body);
+            if (body.is_null()) {
+                // A command that worked and has nothing to say, as Cog answers
+                // one.
+                RawResponse done;
+                done.status = 204;
+                done.contentType.clear();
+                return done;
+            }
+            return jsonResponse(body);
         case Outcome::Busy: {
             // A start or stop is in flight and the player would silently decline.
             // Saying so is the difference between an API that reports what
@@ -72,12 +83,12 @@ RawResponse outcomeResponse(Outcome outcome, const nlohmann::json& body) {
         case Outcome::NotFound:
             return jsonError(404, "not_found", "No such track, key or preset.");
         case Outcome::Rejected:
-            return jsonError(400, "rejected", "The player refused that value.");
+            return jsonError(400, "bad_request", "The player refused that value.");
         case Outcome::ReadOnly:
             return jsonError(403, "read_only",
                              "That is session state rather than a setting.");
         case Outcome::Unsupported:
-            return jsonError(501, "unsupported", "This host cannot do that.");
+            return jsonError(501, "not_implemented", "This player cannot do that.");
     }
     return jsonError(500, "internal", "Unreachable.");
 }
@@ -173,6 +184,183 @@ bool isLoopbackPeer(std::string_view peer) {
     return peer == "::1" || isLoopbackIPv4(peer);
 }
 
+// --- Host and Origin --------------------------------------------------------
+//
+// Cog's two checks, for Cog's reason: a page in any browser on this machine can
+// reach localhost, and the token is not what stops it when the listener has
+// switched the token off for local programs. What only a browser would send is
+// refused instead -- a host name that DNS could have rebound to this address,
+// or an Origin that is not this server.
+
+/// The host of a Host header, without its port or the brackets of an IPv6
+/// literal, and whether it was bracketed.
+struct HostHeader {
+    std::string host;
+    std::string port;
+    bool        bracketed = false;
+    bool        valid     = false;
+};
+
+HostHeader parseHost(std::string_view header) {
+    while (!header.empty() && (header.front() == ' ' || header.front() == '\t')) {
+        header.remove_prefix(1);
+    }
+    while (!header.empty() && (header.back() == ' ' || header.back() == '\t')) {
+        header.remove_suffix(1);
+    }
+    HostHeader parsed;
+    if (header.empty()) {
+        return parsed;
+    }
+    std::string_view rest;
+    if (header.front() == '[') {
+        const std::size_t end = header.find(']');
+        if (end == std::string_view::npos) {
+            return parsed;
+        }
+        parsed.host      = std::string{header.substr(1, end - 1)};
+        parsed.bracketed = true;
+        rest             = header.substr(end + 1);
+    } else {
+        const std::size_t colon = header.rfind(':');
+        parsed.host = std::string{header.substr(0, colon)};
+        rest = colon == std::string_view::npos ? std::string_view{} : header.substr(colon);
+    }
+    if (!rest.empty()) {
+        if (rest.front() != ':') {
+            return parsed;
+        }
+        parsed.port = std::string{rest.substr(1)};
+    }
+    for (char& c : parsed.host) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    parsed.valid = !parsed.host.empty();
+    return parsed;
+}
+
+bool isIPv4Literal(std::string_view text) {
+    int         octets = 0;
+    std::size_t at     = 0;
+    while (at < text.size()) {
+        const std::size_t start = at;
+        unsigned          value = 0;
+        while (at < text.size() && text[at] >= '0' && text[at] <= '9') {
+            value = value * 10 + static_cast<unsigned>(text[at] - '0');
+            if (value > 255) {
+                return false;
+            }
+            ++at;
+        }
+        if (at == start || at - start > 3) {
+            return false;
+        }
+        ++octets;
+        if (at == text.size()) {
+            break;
+        }
+        if (text[at] != '.') {
+            return false;
+        }
+        ++at;
+        if (at == text.size()) {
+            return false;
+        }
+    }
+    return octets == 4;
+}
+
+/// Loose on purpose: hex digits, colons and dots, with a zone allowed after a
+/// percent sign. A DNS name cannot contain a colon, so nothing that could be
+/// rebound passes for one of these.
+bool isIPv6Literal(std::string_view text) {
+    const std::size_t zone = text.find('%');
+    if (zone != std::string_view::npos) {
+        text = text.substr(0, zone);
+    }
+    if (text.find(':') == std::string_view::npos) {
+        return false;
+    }
+    for (const char c : text) {
+        const bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+        if (!hex && c != ':' && c != '.') {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool endsWith(std::string_view text, std::string_view suffix) {
+    return text.size() >= suffix.size() &&
+           text.substr(text.size() - suffix.size()) == suffix;
+}
+
+/// An address cannot be rebound to another server, and localhost is this
+/// machine. Bound wider than loopback, names on the local network's own
+/// `.local` are allowed too: they resolve nowhere else.
+bool isAllowedHost(const HostHeader& host, bool beyondLoopback) {
+    if (host.host == "localhost" || isIPv4Literal(host.host) ||
+        isIPv6Literal(host.host)) {
+        return true;
+    }
+    return beyondLoopback &&
+           (endsWith(host.host, ".local") || endsWith(host.host, ".local."));
+}
+
+/// Is `origin` this very server? Only a browser sends the header, and the only
+/// pages served here are this server's own.
+bool isOwnOrigin(std::string_view origin, const HostHeader& host) {
+    const std::size_t scheme = origin.find("://");
+    if (scheme == std::string_view::npos) {
+        return false;
+    }
+    const bool       secure = origin.substr(0, scheme) == "https";
+    std::string_view rest   = origin.substr(scheme + 3);
+    const std::size_t slash = rest.find('/');
+    if (slash != std::string_view::npos) {
+        rest = rest.substr(0, slash);
+    }
+    const HostHeader from = parseHost(rest);
+    if (!from.valid || from.host != host.host) {
+        return false;
+    }
+    const std::string fallback = secure ? "443" : "80";
+    return (from.port.empty() ? fallback : from.port) ==
+           (host.port.empty() ? std::string{"80"} : host.port);
+}
+
+bool isLoopbackAddress(std::string_view address) {
+    return address == "localhost" || address == "::1" || isLoopbackIPv4(address);
+}
+
+/// The media type of a Content-Type, lower-cased and without its parameters.
+std::string mediaType(std::string_view contentType) {
+    const std::size_t end = contentType.find(';');
+    if (end != std::string_view::npos) {
+        contentType = contentType.substr(0, end);
+    }
+    while (!contentType.empty() && contentType.front() == ' ') {
+        contentType.remove_prefix(1);
+    }
+    while (!contentType.empty() && contentType.back() == ' ') {
+        contentType.remove_suffix(1);
+    }
+    std::string type{contentType};
+    for (char& c : type) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    return type;
+}
+
+bool isBlank(std::string_view body) {
+    for (const char c : body) {
+        if (c != ' ' && c != '\n' && c != '\r' && c != '\t') {
+            return false;
+        }
+    }
+    return true;
+}
+
 /// The one answer for every way a request can fail to authenticate.
 ///
 /// Missing, malformed and wrong are the same response down to the byte. A client
@@ -247,6 +435,8 @@ bool RemoteServer::start(std::string* error) {
         request.contentType   = in.get_header_value("Content-Type");
         request.authorization  = in.get_header_value("Authorization");
         request.acceptEncoding = in.get_header_value("Accept-Encoding");
+        request.host          = in.get_header_value("Host");
+        request.origin        = in.get_header_value("Origin");
         request.peer          = in.remote_addr;
 
         const RawResponse answer = handle(request);
@@ -254,7 +444,11 @@ bool RemoteServer::start(std::string* error) {
             out.set_header(name, value);
         }
         out.status = answer.status;
-        out.set_content(answer.body, answer.contentType);
+        // A 204 has no body and so no type, and httplib would otherwise send
+        // "Content-Length: 0" with a Content-Type describing nothing.
+        if (!answer.contentType.empty()) {
+            out.set_content(answer.body, answer.contentType);
+        }
     };
 
     impl_->server.Get(".*", serve);
@@ -353,24 +547,46 @@ void RemoteServer::stop() {
 
 int RemoteServer::boundPort() const { return impl_ == nullptr ? 0 : impl_->port; }
 
-/// The docs page and its two assets, which are served without a token.
-///
-/// Not an exemption granted on principle -- a browser cannot put an
-/// Authorization header on a top-level navigation, so a token-gated /docs is a
-/// page nobody can open. The three files describe the page's own chrome and
-/// nothing about this player; the specification behind them, and every endpoint,
-/// still need the token.
-bool isDocsAsset(std::string_view path) {
-    return path == "/docs" || path == "/docs/" ||
-           path == "/docs/swagger-ui.css" || path == "/docs/swagger-ui-bundle.js" ||
-           path == "/docs/docs.js";
+RawResponse RemoteServer::handle(const RawRequest& request) {
+    RawResponse response = answer(request);
+    if (request.method == "HEAD") {
+        response.body.clear();
+    }
+    // On everything, the refusals included, and cheap. nosniff is what stops a
+    // JSON error body being read as something executable by a browser that went
+    // looking.
+    response.headers.emplace_back("X-Content-Type-Options", "nosniff");
+    response.headers.emplace_back("Cache-Control", "no-store");
+    // Deliberately no CORS headers at all. A page on another origin cannot reach
+    // this even holding a stolen token, and there is nothing to preflight past.
+    return response;
 }
 
-RawResponse RemoteServer::handle(const RawRequest& request) {
-    // Before anything else. The exemption for a connection from this machine is
-    // off unless it was asked for -- granted by default it would mean every
-    // process on the machine holds the transport, which is not the promise the
-    // preferences pane makes.
+RawResponse RemoteServer::answer(const RawRequest& request) {
+    // HEAD is GET without the body, on every route that has a GET.
+    const std::string_view method = request.method == "HEAD" ? "GET" : request.method;
+
+    // Matched first, and not yet acted on: whether a token is needed depends on
+    // the route, and an unknown path must still be answered 401 rather than 404
+    // to somebody who has not shown one.
+    const Router::Match match = impl_->router.find(method, request.path);
+    const bool          open  = match.route != nullptr && match.route->open;
+
+    // Host and Origin before the token, and for every route, the open ones
+    // included: these are what stop a page in a browser, and the pages a browser
+    // can be talked into fetching are exactly the ones that need no token.
+    const HostHeader host = parseHost(request.host);
+    if (!host.valid || !isAllowedHost(host, !isLoopbackAddress(impl_->config.address))) {
+        return jsonError(403, "forbidden", "Host not allowed.");
+    }
+    if (!request.origin.empty() && !isOwnOrigin(request.origin, host)) {
+        return jsonError(403, "forbidden", "Cross-origin requests are not allowed.");
+    }
+
+    // The exemption for a connection from this machine is off unless it was
+    // asked for -- granted by default it would mean every process on the
+    // machine holds the transport, which is not the promise the preferences
+    // pane makes.
     //
     // Checked after the token rather than before it, so a request that carries
     // the right one is not answered differently depending on where it came from,
@@ -380,16 +596,17 @@ RawResponse RemoteServer::handle(const RawRequest& request) {
         constantTimeEquals(bearerToken(request.authorization), impl_->config.token) ||
         (impl_->config.allowLoopbackWithoutToken && isLoopbackPeer(request.peer));
 
-    if (!isDocsAsset(request.path) && !authenticated) {
+    if (!open && !authenticated) {
         const std::chrono::milliseconds penalty = impl_->rateLimit.noteFailure(request.peer);
         if (penalty.count() > 0) {
             std::this_thread::sleep_for(penalty);
         }
         return unauthorized();
     }
-    impl_->rateLimit.noteSuccess(request.peer);
+    if (authenticated) {
+        impl_->rateLimit.noteSuccess(request.peer);
+    }
 
-    const Router::Match match = impl_->router.find(request.method, request.path);
     if (match.route == nullptr) {
         if (match.allowed.empty()) {
             return jsonError(404, "not_found", "No such endpoint.");
@@ -397,14 +614,13 @@ RawResponse RemoteServer::handle(const RawRequest& request) {
         // The path exists under other methods, which is a different mistake from
         // a wrong path and worth saying so -- otherwise the reader goes looking
         // for a typo in a URL that is correct.
-        RawResponse response = jsonError(
-            405, "method_not_allowed", "That endpoint does not take this method.");
+        RawResponse response = jsonError(405, "method_not_allowed", "Method not allowed.");
         std::string allow;
-        for (const std::string_view method : match.allowed) {
+        for (const std::string_view allowed : match.allowed) {
             if (!allow.empty()) {
                 allow += ", ";
             }
-            allow += method;
+            allow += allowed;
         }
         response.headers.emplace_back("Allow", allow);
         return response;
@@ -415,31 +631,29 @@ RawResponse RemoteServer::handle(const RawRequest& request) {
                          "This server is configured to allow reads only.");
     }
 
+    // An empty body is no arguments. Anything else has to say it is JSON --
+    // which a form on somebody else's page cannot do without a preflight this
+    // server never answers -- and has to be an object.
+    //
     // Parsed non-throwing, because this is bytes off a socket and an exception
     // escaping into httplib's worker is not a way to answer 400.
     nlohmann::json body = nlohmann::json::object();
-    if (!request.body.empty()) {
-        body = nlohmann::json::parse(request.body, nullptr, false);
-        if (body.is_discarded()) {
-            return jsonError(400, "bad_json", "The request body is not valid JSON.");
+    if (!isBlank(request.body)) {
+        if (mediaType(request.contentType) != "application/json") {
+            return jsonError(415, "unsupported_media_type",
+                             "Send the request body as application/json.");
         }
-        if (!body.is_object()) {
-            return jsonError(400, "bad_json", "The request body must be a JSON object.");
+        body = nlohmann::json::parse(request.body, nullptr, false);
+        if (body.is_discarded() || !body.is_object()) {
+            return jsonError(400, "bad_request",
+                             "The request body must be a JSON object.");
         }
     }
 
     const Query query{request.query};
     const Ctx   ctx{impl_->gate, request, query, match.path, body};
 
-    RawResponse response = match.route->handler(ctx);
-
-    // On everything, and cheap. nosniff is what stops a JSON error body being
-    // read as something executable by a browser that went looking.
-    response.headers.emplace_back("X-Content-Type-Options", "nosniff");
-    response.headers.emplace_back("Cache-Control", "no-store");
-    // Deliberately no CORS headers at all. A page on another origin cannot reach
-    // this even holding a stolen token, and there is nothing to preflight past.
-    return response;
+    return match.route->handler(ctx);
 }
 
 

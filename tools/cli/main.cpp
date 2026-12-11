@@ -81,8 +81,9 @@ int usage() {
               "    --local-no-token  answer connections from this machine with no\n"
               "                      token at all (127.0.0.0/8 and ::1 only)\n"
               "\n"
-              "  What `serve` cannot do, and answers 501 for: skipping a track that\n"
-              "  will not open, cover art, ratings, and any desktop integration. It\n"
+              "  The routes are those of Cog's remote control, under /v1. What\n"
+              "  `serve` cannot do, and answers 501 for: cover art, ratings and the\n"
+              "  signal path. It does not skip a track that will not open. It\n"
               "  has no 409 either -- a slow track holds its queue and requests time\n"
               "  out as 503 instead. See docs/REST.md.");
     return 2;
@@ -520,7 +521,7 @@ int serve(const std::vector<std::string>& args) {
 
     std::printf("listening on http://%s:%d%s\n", address.c_str(), server.boundPort(),
                 readOnly ? "  (read-only)" : "");
-    std::printf("  docs: http://%s:%d/docs\n", address.c_str(), server.boundPort());
+    std::printf("  docs: http://%s:%d/v1/docs\n", address.c_str(), server.boundPort());
     if (localFree) {
         // Worth a line of its own: it is the one flag here that gives something
         // away, and a token printed above it would otherwise read as the thing

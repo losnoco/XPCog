@@ -1531,7 +1531,7 @@ RemoteState Player::remote_state() const {
             const std::string where =
                 "http://" + (address == "0.0.0.0" ? std::string("<this computer>") : address) + ":" +
                 settings.rawValue("remotePort");
-            words = app::trf("Listening on %s -- open %s/docs in a browser to try it.", where, where);
+            words = app::trf("Listening on %s -- open %s/v1/docs in a browser to try it.", where, where);
             if (settings.rawValue("remoteLoopbackNoToken") == "true") {
                 words += "\n\n";
                 words += app::tr("Programs on this computer are connecting without the token.");

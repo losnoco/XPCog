@@ -133,7 +133,11 @@ TEST_CASE("no schema is defined and never referenced", "[remote]") {
     }
     // Reached only through another schema's $ref, not from a route directly.
     referenced.insert("Error");
-    referenced.insert("Track");
+    referenced.insert("NowPlaying");
+    referenced.insert("Playlist");
+    referenced.insert("Entry");
+    referenced.insert("SignalStage");
+    referenced.insert("Setting");
 
     for (const Schema& schema : schemas()) {
         INFO("schema: " << schema.name);
@@ -201,20 +205,139 @@ TEST_CASE("a write route documents the answers only a write can give",
     // 409 is the one worth pinning: it is what a silently-declining command
     // becomes, and a client that does not know to expect it will read a decline
     // as a success.
-    const nlohmann::json& stop =
-        parsed.at("paths").at("/api/v1/transport/stop").at("post");
+    const nlohmann::json& stop = parsed.at("paths").at("/v1/stop").at("post");
     CHECK(stop.at("responses").contains("409"));
     CHECK(stop.at("responses").contains("403"));
+    // A command: done, and nothing to say.
+    CHECK(stop.at("responses").contains("204"));
+    CHECK_FALSE(stop.at("responses").contains("200"));
 
-    const nlohmann::json& status = parsed.at("paths").at("/api/v1/status").at("get");
-    CHECK_FALSE(status.at("responses").contains("409"));
+    const nlohmann::json& version = parsed.at("paths").at("/v1/version").at("get");
+    CHECK_FALSE(version.at("responses").contains("409"));
 }
 
-TEST_CASE("a deferred route documents 202 rather than 200", "[remote]") {
+TEST_CASE("adding entries documents 202 rather than 200", "[remote]") {
     const nlohmann::json parsed = document();
-    const nlohmann::json& add =
-        parsed.at("paths").at("/api/v1/playlist/tracks").at("post");
+    const nlohmann::json& add = parsed.at("paths").at("/v1/playlist/entries").at("post");
 
     CHECK(add.at("responses").contains("202"));
     CHECK_FALSE(add.at("responses").contains("200"));
+}
+
+TEST_CASE("every operation of Cog's API is a route here", "[remote]") {
+    // Cog's CogRemoteControl/openapi.yaml, operation by operation. Written out
+    // rather than read from a checkout, because there is none where this runs:
+    // when Cog gains a route this list is where it is added, and the test then
+    // fails until the table has it -- answering 501 if it must.
+    struct Operation {
+        std::string_view method;
+        std::string_view path;
+    };
+    static constexpr Operation kCog[] = {
+        {"GET", "/v1/status"},
+        {"GET", "/v1/now-playing"},
+        {"GET", "/v1/now-playing/artwork"},
+        {"GET", "/v1/now-playing/info"},
+        {"PUT", "/v1/now-playing/rating"},
+        {"GET", "/v1/signal"},
+        {"POST", "/v1/play"},
+        {"POST", "/v1/pause"},
+        {"POST", "/v1/resume"},
+        {"POST", "/v1/stop"},
+        {"POST", "/v1/next"},
+        {"POST", "/v1/previous"},
+        {"GET", "/v1/volume"},
+        {"PUT", "/v1/volume"},
+        {"GET", "/v1/position"},
+        {"PUT", "/v1/position"},
+        {"GET", "/v1/shuffle"},
+        {"PUT", "/v1/shuffle"},
+        {"GET", "/v1/repeat"},
+        {"PUT", "/v1/repeat"},
+        {"GET", "/v1/playlists"},
+        {"GET", "/v1/playlists/{id}/entries"},
+        {"POST", "/v1/playlists/{id}/show"},
+        {"GET", "/v1/playlist"},
+        {"POST", "/v1/playlist/entries"},
+        {"DELETE", "/v1/playlist/entries/{index}"},
+        {"POST", "/v1/playlist/entries/{index}/play"},
+        {"POST", "/v1/playlist/entries/{index}/queue"},
+        {"PUT", "/v1/playlist/entries/{index}/rating"},
+        {"GET", "/v1/playlist/entries/{index}/info"},
+        {"GET", "/v1/events"},
+        {"GET", "/v1/openapi.yaml"},
+        {"GET", "/v1/docs"},
+        {"GET", "/v1/docs/api-docs.js"},
+        {"GET", "/v1/docs/scalar.js"},
+        // Not in Cog's document, and served by Cog all the same: the web remote.
+        {"GET", "/"},
+        {"GET", "/web/{file}"},
+    };
+
+    for (const Operation& operation : kCog) {
+        INFO(operation.method << " " << operation.path);
+        bool found = false;
+        for (const Route& route : routes()) {
+            if (route.path == operation.path && methodName(route.method) == operation.method) {
+                found = true;
+            }
+        }
+        CHECK(found);
+    }
+}
+
+TEST_CASE("what is not built documents 501 as its answer", "[remote]") {
+    const nlohmann::json parsed = document();
+
+    for (const Route& route : routes()) {
+        if (route.success != 501) {
+            continue;
+        }
+        const std::string path{route.path};
+        INFO("route: " << path);
+        const nlohmann::json& responses = parsed.at("paths").at(path).at("get").at("responses");
+        CHECK(responses.contains("501"));
+        CHECK_FALSE(responses.contains("200"));
+    }
+    // And they are the three: the event stream and the web remote's two.
+    std::size_t missing = 0;
+    for (const Route& route : routes()) {
+        missing += route.success == 501 ? 1 : 0;
+    }
+    CHECK(missing == 3);
+}
+
+TEST_CASE("an open route says it needs no token, and only those do", "[remote]") {
+    const nlohmann::json parsed = document();
+
+    for (const Route& route : routes()) {
+        const std::string path{route.path};
+        std::string       method{methodName(route.method)};
+        for (char& c : method) {
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        INFO("route: " << method << " " << path);
+        const nlohmann::json& operation = parsed.at("paths").at(path).at(method);
+        // An empty `security` overrides the document's bearer requirement.
+        CHECK(operation.contains("security") == route.open);
+        CHECK(operation.at("responses").contains("401") == !route.open);
+        // Nothing that changes the player is open.
+        if (route.open) {
+            CHECK_FALSE(route.writes);
+            CHECK(route.method == Method::Get);
+        }
+    }
+}
+
+TEST_CASE("every route is listed under a tag the document defines", "[remote]") {
+    const nlohmann::json parsed = document();
+
+    std::set<std::string> defined;
+    for (const nlohmann::json& tag : parsed.at("tags")) {
+        defined.insert(tag.at("name").get<std::string>());
+    }
+    for (const Route& route : routes()) {
+        INFO("route: " << route.path);
+        CHECK(defined.contains(std::string{route.tag}));
+    }
 }

@@ -160,7 +160,8 @@ lyrics — in the tag, in a `.lrc` beside the file, or from LRCLIB — are follo
 line by line while the track plays.
 
 **Remote control.** A REST API over the transport, playlist, equaliser, settings
-and cover art, with a generated OpenAPI document and a Swagger page. Off until
+and cover art, on the same routes as Cog's remote control, with a generated
+OpenAPI document and a page for trying it. Off until
 Preferences → Remote turns it on, loopback by default, a bearer token on every
 request, no TLS. [`docs/REST.md`](docs/REST.md) is the reference; `xpcog-cli
 serve` runs the same API with no toolkit.

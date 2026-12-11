@@ -1522,7 +1522,7 @@ msgid "Off. Nothing is listening."
 msgstr ""
 
 #: app-gpui/bridge/Bridge.cpp:1534
-msgid "Listening on %s -- open %s/docs in a browser to try it."
+msgid "Listening on %s -- open %s/v1/docs in a browser to try it."
 msgstr ""
 
 #: app-gpui/bridge/Bridge.cpp:1537

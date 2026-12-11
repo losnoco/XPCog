@@ -22,6 +22,9 @@ namespace {
 
 using remote::Outcome;
 
+/// The one playlist this host has, under the name the API gives it.
+constexpr std::string_view kPlaylistId = "1";
+
 std::string nameOfRepeat(RepeatMode mode) {
     switch (mode) {
         case RepeatMode::None:  return "none";
@@ -104,7 +107,11 @@ remote::Status CliPlayerControl::status() {
     if (const PlaylistEntry* entry = playlist_.find(status.currentTrack);
         entry != nullptr) {
         status.duration = entry->duration();
+        status.seekable = entry->properties.seekable;
     }
+    // One playlist, which is therefore both.
+    status.shownPlaylist   = kPlaylistId;
+    status.playingPlaylist = kPlaylistId;
 
     status.repeat           = nameOfRepeat(playlist_.repeat());
     status.shuffle          = nameOfShuffle(playlist_.shuffle());
@@ -232,25 +239,60 @@ remote::Outcome CliPlayerControl::setOrder(std::optional<std::string> repeat,
     return Outcome::Ok;
 }
 
+std::vector<remote::PlaylistInfo> CliPlayerControl::playlists() {
+    remote::PlaylistInfo only;
+    only.id      = kPlaylistId;
+    only.name    = "Playlist";
+    only.count   = playlist_.size();
+    only.shown   = true;
+    only.playing = true;
+    return {only};
+}
+
+remote::Outcome CliPlayerControl::showPlaylist(std::string_view id) {
+    // Already shown: there is nothing else to show.
+    return id == kPlaylistId ? Outcome::Ok : Outcome::NotFound;
+}
+
 remote::TrackPage CliPlayerControl::tracks(std::size_t offset, std::size_t limit,
-                                           std::string_view query) {
+                                           std::string_view query,
+                                           std::string_view playlist) {
     remote::TrackPage page;
-    const TrackId     current = audible_.load(std::memory_order_acquire);
+    if (!playlist.empty() && playlist != kPlaylistId) {
+        page.found = false;
+        return page;
+    }
+    const TrackId current = audible_.load(std::memory_order_acquire);
 
     for (std::size_t row = 0; row < view_.rowCount(); ++row) {
         const PlaylistEntry* entry = view_.entryAt(row);
         if (entry == nullptr || !playlistEntryMatches(*entry, query)) {
             continue;
         }
-        const std::size_t index = page.total++;
-        if (current != kInvalidTrackId && entry->id == current) {
-            page.currentRow = index;
+        const std::size_t matched = page.total++;
+        const bool        playing = current != kInvalidTrackId && entry->id == current;
+        if (playing) {
+            page.currentRow = matched;
         }
-        if (index >= offset && page.items.size() < limit) {
-            page.items.push_back(summarise(*entry));
+        if (matched >= offset && page.items.size() < limit) {
+            remote::TrackSummary track = summarise(*entry);
+            track.index   = row;
+            track.current = playing;
+            page.items.push_back(std::move(track));
         }
     }
     return page;
+}
+
+std::optional<TrackId> CliPlayerControl::trackAt(std::size_t index) {
+    const PlaylistEntry* entry = index < view_.rowCount() ? view_.entryAt(index) : nullptr;
+    return entry == nullptr ? std::nullopt : std::optional{entry->id};
+}
+
+remote::Outcome CliPlayerControl::signalPath(remote::SignalPath& /*path*/) {
+    // The words for it live in the application layer, beside the catalogue,
+    // and this host links neither.
+    return Outcome::Unsupported;
 }
 
 std::optional<remote::TrackDetail> CliPlayerControl::track(TrackId id) {
@@ -260,6 +302,23 @@ std::optional<remote::TrackDetail> CliPlayerControl::track(TrackId id) {
     }
     remote::TrackDetail detail;
     detail.summary      = summarise(*entry);
+    for (std::size_t row = 0; row < view_.rowCount(); ++row) {
+        if (view_.entryAt(row) == entry) {
+            detail.summary.index = row;
+            break;
+        }
+    }
+    detail.summary.current = id == audible_.load(std::memory_order_acquire);
+    detail.filename        = entry->filename();
+    detail.year            = entry->year;
+    detail.codec           = entry->properties.codec.str();
+    const auto widen = [](const std::optional<float>& value) {
+        return value ? std::optional<double>{*value} : std::nullopt;
+    };
+    detail.trackGain = widen(entry->properties.replayGain.trackGain);
+    detail.trackPeak = widen(entry->properties.replayGain.trackPeak);
+    detail.albumGain = widen(entry->properties.replayGain.albumGain);
+    detail.albumPeak = widen(entry->properties.replayGain.albumPeak);
     detail.errorMessage = entry->errorMessage;
     detail.genre        = entry->genre.str();
     detail.composer     = entry->composer.str();
@@ -281,17 +340,9 @@ std::optional<remote::TrackDetail> CliPlayerControl::track(TrackId id) {
     // nobody documented and everybody would eventually trip over.
     for (const MetadataMap::Entry& tag : entry->metadata) {
         if (const auto* text = std::get_if<std::vector<std::string>>(&tag.value)) {
-            std::string joined;
-            for (const std::string& one : *text) {
-                if (!joined.empty()) {
-                    joined += "; ";
-                }
-                joined += one;
-            }
-            detail.metadata.emplace_back(tag.key, std::move(joined));
+            detail.metadata.emplace_back(tag.key, *text);
         }
     }
-    detail.lyrics = entry->unsyncedLyrics.str();
     return detail;
 }
 
@@ -535,6 +586,12 @@ remote::Outcome CliPlayerControl::applyEqualizerPreset(std::string_view name) {
     }
     engine_.reloadDsp();
     return Outcome::Ok;
+}
+
+bool CliPlayerControl::servesArtwork() {
+    // Content-addressed in the SQLite library, which this host does not open:
+    // 501 for every track, not 404 for each.
+    return false;
 }
 
 std::shared_ptr<const std::vector<std::byte>> CliPlayerControl::artwork(TrackId /*id*/) {

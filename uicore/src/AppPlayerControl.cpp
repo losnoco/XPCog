@@ -2,6 +2,8 @@
 
 #include "PlaybackController.hpp"
 #include "SettingEffect.hpp"
+#include "SignalChain.hpp"
+#include "Translations.hpp"
 
 #include "xpcog/core/Settings.hpp"
 #include "xpcog/core/audio/Equalizer.hpp"
@@ -12,6 +14,7 @@
 #include "xpcog/core/remote/Token.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <variant>
 #include <cmath>
 #include <exception>
@@ -79,7 +82,7 @@ std::optional<ShuffleMode> shuffleFrom(std::string_view name) {
     return std::nullopt;
 }
 
-remote::TrackSummary summarise(const PlaylistEntry& entry) {
+remote::TrackSummary baseSummary(const PlaylistEntry& entry) {
     remote::TrackSummary track;
     track.id         = entry.id;
     track.url        = entry.url.toString();
@@ -95,6 +98,31 @@ remote::TrackSummary summarise(const PlaylistEntry& entry) {
     track.error      = entry.error;
     track.hasArtwork = !entry.artHash.empty();
     return track;
+}
+
+/// A playlist's id as the API spells it. Text, because Cog's are, and a client
+/// written against Cog treats them as opaque.
+std::string idText(PlaylistSet::Id id) { return std::to_string(id); }
+
+std::optional<PlaylistSet::Id> idFrom(std::string_view text) {
+    PlaylistSet::Id id = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), id);
+    if (error != std::errc{} || end != text.data() + text.size()) {
+        return std::nullopt;
+    }
+    return id;
+}
+
+std::string_view stateName(SignalStage::State state) {
+    switch (state) {
+        case SignalStage::State::Passing:
+            return "passes";
+        case SignalStage::State::Changing:
+            return "modifies";
+        case SignalStage::State::Off:
+            return "bypassed";
+    }
+    return "passes";
 }
 
 }  // namespace
@@ -129,6 +157,11 @@ remote::Status AppPlayerControl::status() {
     status.position         = playback_.position();
     status.duration         = playback_.duration();
     status.volume           = playback_.volume();
+    if (const PlaylistEntry* entry = playlists_.find(status.currentTrack)) {
+        status.seekable = entry->properties.seekable;
+    }
+    status.shownPlaylist    = idText(playlists_.shownId());
+    status.playingPlaylist  = idText(playlists_.playingId());
     status.repeat           = nameOf(playlists_.shown().repeat());
     status.shuffle          = nameOf(playlists_.shown().shuffle());
     status.stopAfterCurrent = playlists_.shown().stopAfterCurrent();
@@ -271,33 +304,144 @@ remote::Outcome AppPlayerControl::setOrder(std::optional<std::string> repeat,
     return Outcome::Ok;
 }
 
-remote::TrackPage AppPlayerControl::tracks(std::size_t offset, std::size_t limit,
-                                           std::string_view query) {
-    // Over the playlist itself rather than through PlaylistView's filter: a
-    // remote read must not change what the user is looking at, so the matcher is
-    // used without the view's state. The sort is the view's, though, so a client
-    // and the window agree on what "row 10" is.
-    remote::TrackPage page;
-    const TrackId     current = playback_.currentTrack();
-
-    const std::size_t rows = view_.rowCount();
-    for (std::size_t row = 0; row < rows; ++row) {
-        const PlaylistEntry* entry = view_.entryAt(row);
-        if (entry == nullptr || !playlistEntryMatches(*entry, query)) {
-            continue;
-        }
-        // Counted against the filtered result rather than the view, because that
-        // is what offset and limit index into -- a row number from the unfiltered
-        // view would name a different track once a query is applied.
-        const std::size_t index = page.total++;
-        if (current != kInvalidTrackId && entry->id == current) {
-            page.currentRow = index;
-        }
-        if (index >= offset && page.items.size() < limit) {
-            page.items.push_back(summarise(*entry));
+remote::TrackSummary AppPlayerControl::summarise(const PlaylistEntry& entry,
+                                                 std::size_t          index) const {
+    remote::TrackSummary track = baseSummary(entry);
+    track.index   = index;
+    track.current = entry.id != kInvalidTrackId && entry.id == playback_.currentTrack();
+    // The rating is the library's and not the entry's, so it costs a lookup. A
+    // page is at most a thousand of them, each by index.
+    if (library_ != nullptr) {
+        if (const auto record =
+                library_->playCount(entry.artist, entry.album, entry.title())) {
+            track.rating = static_cast<double>(record->rating);
         }
     }
+    return track;
+}
+
+std::vector<remote::PlaylistInfo> AppPlayerControl::playlists() {
+    std::vector<remote::PlaylistInfo> all;
+    all.reserve(playlists_.size());
+    for (std::size_t at = 0; at < playlists_.size(); ++at) {
+        const PlaylistSet::Item& item = playlists_.at(at);
+        remote::PlaylistInfo     info;
+        info.id      = idText(item.id);
+        // An unnamed playlist is "Playlist" in the window, in the window's
+        // language. Here it is the same word untranslated: the API's text does
+        // not change with the listener's language.
+        info.name    = item.name.empty() ? std::string{"Playlist"} : item.name;
+        info.count   = item.playlist->size();
+        info.shown   = item.id == playlists_.shownId();
+        info.playing = item.id == playlists_.playingId();
+        all.push_back(std::move(info));
+    }
+    return all;
+}
+
+remote::Outcome AppPlayerControl::showPlaylist(std::string_view id) {
+    const std::optional<PlaylistSet::Id> which = idFrom(id);
+    if (!which || playlists_.playlist(*which) == nullptr) {
+        return Outcome::NotFound;
+    }
+    // Playback goes on where it was: showing is not playing.
+    playlists_.show(*which);
+    return Outcome::Ok;
+}
+
+remote::TrackPage AppPlayerControl::tracks(std::size_t offset, std::size_t limit,
+                                           std::string_view query,
+                                           std::string_view playlist) {
+    remote::TrackPage page;
+
+    // Counted against the filtered result rather than the rows, because that is
+    // what offset and limit index into. `index` on each entry is the row itself,
+    // which is what the entry routes take.
+    const auto consider = [&](const PlaylistEntry& entry, std::size_t row) {
+        if (!playlistEntryMatches(entry, query)) {
+            return;
+        }
+        const std::size_t matched = page.total++;
+        if (entry.id != kInvalidTrackId && entry.id == playback_.currentTrack()) {
+            page.currentRow = matched;
+        }
+        if (matched >= offset && page.items.size() < limit) {
+            page.items.push_back(summarise(entry, row));
+        }
+    };
+
+    const std::optional<PlaylistSet::Id> which =
+        playlist.empty() ? std::optional{playlists_.shownId()} : idFrom(playlist);
+    if (!which || playlists_.playlist(*which) == nullptr) {
+        page.found = false;
+        return page;
+    }
+
+    if (*which == playlists_.shownId()) {
+        // Over the playlist itself rather than through PlaylistView's filter: a
+        // remote read must not change what the user is looking at, so the
+        // matcher is used without the view's state. The sort is the view's,
+        // though, so a client and the window agree on what "row 10" is.
+        const std::size_t rows = view_.rowCount();
+        for (std::size_t row = 0; row < rows; ++row) {
+            if (const PlaylistEntry* entry = view_.entryAt(row)) {
+                consider(*entry, row);
+            }
+        }
+        return page;
+    }
+
+    // A playlist that is not shown has no view, and so no sort: its own order.
+    const Playlist& other = *playlists_.playlist(*which);
+    for (std::size_t row = 0; row < other.size(); ++row) {
+        consider(other.at(row), row);
+    }
     return page;
+}
+
+std::optional<TrackId> AppPlayerControl::trackAt(std::size_t index) {
+    const PlaylistEntry* entry = index < view_.rowCount() ? view_.entryAt(index) : nullptr;
+    return entry == nullptr ? std::nullopt : std::optional{entry->id};
+}
+
+remote::Outcome AppPlayerControl::signalPath(remote::SignalPath& path) {
+    const SignalReport report = playback_.signalReport();
+    if (!report.active) {
+        return Outcome::Rejected;
+    }
+
+    // The same description the Signal Inspector shows, with the catalogue set
+    // aside for as long as it takes to write it.
+    const UntranslatedScope english;
+    const SignalChain       chain = describeSignal(report);
+
+    path.unchanged = chain.unchanged;
+    path.summary   = chain.summary;
+    for (const SignalStage& stage : chain.stages) {
+        path.stages.push_back(
+            {stage.id, stage.name, std::string{stateName(stage.state)}, stage.detail});
+        path.description += stage.name;
+        path.description += ": ";
+        path.description += stage.detail;
+        path.description += '\n';
+    }
+    for (const std::string& line : chain.live) {
+        path.description += line;
+        path.description += '\n';
+    }
+    if (!path.description.empty()) {
+        path.description.pop_back();
+    }
+
+    path.latencySeconds   = report.latencySeconds;
+    path.bufferedSeconds  = report.bufferedSeconds;
+    path.underruns        = report.underruns;
+    path.exclusive        = report.exclusive;
+    path.sourceSampleRate = report.source.format.sampleRate;
+    path.sourceChannels   = static_cast<int>(report.source.format.channels);
+    path.deviceSampleRate = report.device.sampleRate;
+    path.deviceChannels   = static_cast<int>(report.device.channels);
+    return Outcome::Ok;
 }
 
 std::optional<remote::TrackDetail> AppPlayerControl::track(TrackId id) {
@@ -307,7 +451,18 @@ std::optional<remote::TrackDetail> AppPlayerControl::track(TrackId id) {
     }
 
     remote::TrackDetail detail;
-    detail.summary      = summarise(*entry);
+    // The row, when the track is in the shown playlist; a track in another one
+    // has no row there and keeps 0, which nothing reads for it.
+    std::size_t row = 0;
+    for (std::size_t at = 0; at < view_.rowCount(); ++at) {
+        if (view_.entryAt(at) == entry) {
+            row = at;
+            break;
+        }
+    }
+    detail.summary      = summarise(*entry, row);
+    detail.filename     = entry->filename();
+    detail.year         = entry->year;
     detail.errorMessage = entry->errorMessage;
     detail.lyrics       = entry->unsyncedLyrics.str();
     detail.genre        = entry->genre.str();
@@ -324,22 +479,30 @@ std::optional<remote::TrackDetail> AppPlayerControl::track(TrackId id) {
     detail.seekable      = properties.seekable;
     detail.lossless      = properties.lossless;
     detail.cuesheet      = properties.cuesheet.has_value();
+    detail.codec         = properties.codec.str();
+
+    const auto widen = [](const std::optional<float>& value) {
+        return value ? std::optional<double>{*value} : std::nullopt;
+    };
+    detail.trackGain = widen(properties.replayGain.trackGain);
+    detail.trackPeak = widen(properties.replayGain.trackPeak);
+    detail.albumGain = widen(properties.replayGain.albumGain);
+    detail.albumPeak = widen(properties.replayGain.albumPeak);
+
+    if (library_ != nullptr) {
+        if (const auto record =
+                library_->playCount(entry->artist, entry->album, entry->title())) {
+            detail.firstSeen  = record->firstSeen;
+            detail.lastPlayed = record->lastPlayed;
+        }
+    }
 
     // Text only. A metadata value is either a list of strings or raw bytes --
     // cover art travels in the same map -- and a picture is not something to put
-    // in a JSON string. GET /playlist/{id}/artwork is where those go.
+    // in a JSON string. The artwork routes are where those go.
     for (const MetadataMap::Entry& tag : entry->metadata) {
         if (const auto* text = std::get_if<std::vector<std::string>>(&tag.value)) {
-            std::string joined;
-            for (const std::string& one : *text) {
-                if (!joined.empty()) {
-                    // The separator Vorbis comments already use for a repeated
-                    // field, so a client splitting on it gets the list back.
-                    joined += "; ";
-                }
-                joined += one;
-            }
-            detail.metadata.emplace_back(tag.key, std::move(joined));
+            detail.metadata.emplace_back(tag.key, *text);
         }
     }
     return detail;
@@ -567,6 +730,8 @@ remote::Outcome AppPlayerControl::applyEqualizerPreset(std::string_view name) {
     settingChanged.publish("GraphicEQpreset");
     return Outcome::Ok;
 }
+
+bool AppPlayerControl::servesArtwork() { return library_ != nullptr; }
 
 std::shared_ptr<const std::vector<std::byte>> AppPlayerControl::artwork(TrackId id) {
     if (library_ == nullptr) {

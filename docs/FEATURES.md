@@ -432,12 +432,16 @@ plan and its decisions.
 ## Remote control
 
 A REST API over the transport, the playlist, the equaliser, the settings and the
-cover art, with a generated OpenAPI 3.1 document and a Swagger UI page beside it.
+cover art, with a generated OpenAPI 3.1 document and an interactive reference
+beside it. The routes are Cog's — the same paths, requests and answers under
+`/v1` — so a client written for Cog's remote control drives this player; what
+Cog has and this player does not (its event stream, its web remote) answers 501,
+and what this player adds is marked in the document.
 Preferences → Remote turns it on; `docs/REST.md` is the reference.
 
 ```sh
-curl -H "Authorization: Bearer $TOKEN" localhost:7799/api/v1/status
-xdg-open http://localhost:7799/docs
+curl -H "Authorization: Bearer $TOKEN" localhost:7799/v1/status
+xdg-open http://localhost:7799/v1/docs
 ```
 
 **Off in a default build, and off again at run time.** `app/src/SingleInstance.hpp`
@@ -447,8 +451,11 @@ alarming and unanswerable — so the feature is opt-in twice: `XPCOG_WITH_REST` 
 whether a server is compiled (the presets turn it on), and `remoteEnable` decides
 whether it ever binds. The default bind is loopback, which raises no prompt.
 
-Every request needs a bearer token, with no exemption for local connections; the token
-is kept in the system password store rather than in settings. There is no TLS and none
+Every request needs a bearer token, with no exemption for local connections unless
+Preferences grants one; the token is kept in the system password store rather than in
+settings. A request that a web page elsewhere could have sent — a `Host` that is a name
+rather than an address, an `Origin` that is not the player itself — is refused before
+the token is looked at. There is no TLS and none
 planned — a self-signed certificate on a LAN is theatre — so the connection is not
 encrypted and the pane says so before you bind it to the network.
 

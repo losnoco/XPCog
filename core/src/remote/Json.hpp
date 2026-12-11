@@ -23,9 +23,21 @@
 
 namespace xpcog::remote {
 
-[[nodiscard]] nlohmann::json toJson(const Status& status);
-[[nodiscard]] nlohmann::json toJson(const TrackSummary& track);
-[[nodiscard]] nlohmann::json toJson(const TrackDetail& track);
+/// "playing", "paused" or "stopped".
+[[nodiscard]] const char* stateName(const Status& status);
+
+/// Cog's NowPlaying: when stopped, `status` and nothing else.
+[[nodiscard]] nlohmann::json nowPlayingJson(const Status& status,
+                                            const std::optional<TrackDetail>& track);
+/// Cog's Status, and three fields of this player's own.
+[[nodiscard]] nlohmann::json statusJson(const Status& status,
+                                        const std::optional<TrackDetail>& track);
+/// Cog's Entry, and the id.
+[[nodiscard]] nlohmann::json entryJson(const TrackSummary& track);
+/// Cog's TrackInfo. A field the track does not have is left out.
+[[nodiscard]] nlohmann::json trackInfoJson(const TrackDetail& track, bool rawTags);
+[[nodiscard]] nlohmann::json toJson(const PlaylistInfo& playlist);
+[[nodiscard]] nlohmann::json toJson(const SignalPath& path);
 [[nodiscard]] nlohmann::json toJson(const SettingInfo& setting);
 [[nodiscard]] nlohmann::json toJson(const EqualizerState& equalizer);
 [[nodiscard]] nlohmann::json toJson(const JobStatus& job);

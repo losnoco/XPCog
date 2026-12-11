@@ -1791,8 +1791,8 @@ msgid "Off. Nothing is listening."
 msgstr "Desactivado. No hay nada escuchando."
 
 #: app/src/PreferencesDialog.cpp
-msgid "Listening on %s -- open %s/docs in a browser to try it."
-msgstr "Escuchando en %s: abre %s/docs en un navegador para probarlo."
+msgid "Listening on %s -- open %s/v1/docs in a browser to try it."
+msgstr "Escuchando en %s: abre %s/v1/docs en un navegador para probarlo."
 
 #: app/src/PreferencesDialog.cpp
 msgid "Programs on this computer are connecting without the token."

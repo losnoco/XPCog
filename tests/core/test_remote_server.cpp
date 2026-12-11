@@ -43,6 +43,7 @@ RemoteServer makeServer(FakePlayerControl& control) {
 RawRequest get(std::string path) {
     RawRequest request;
     request.method        = "GET";
+    request.host           = "localhost";
     request.path          = std::move(path);
     request.authorization = std::string{"Bearer "} + std::string{kToken};
     return request;
@@ -63,7 +64,7 @@ TEST_CASE("the build answers about whether it has a server", "[remote]") {
 TEST_CASE("version is served as JSON", "[remote]") {
     FakePlayerControl control;
     RemoteServer      server   = makeServer(control);
-    const RawResponse response = server.handle(get("/api/v1/version"));
+    const RawResponse response = server.handle(get("/v1/version"));
 
     REQUIRE(response.status == 200);
     CHECK(response.contentType == "application/json; charset=utf-8");
@@ -71,23 +72,24 @@ TEST_CASE("version is served as JSON", "[remote]") {
     const nlohmann::json body = nlohmann::json::parse(response.body, nullptr, false);
     REQUIRE_FALSE(body.is_discarded());
     CHECK(body.at("version").get<std::string>() == std::string{kVersionString});
-    CHECK(body.at("apiVersion").get<int>() == 1);
+    CHECK(body.at("api_version").get<int>() == 1);
 }
 
 TEST_CASE("an unknown path is a JSON 404, not an empty body", "[remote]") {
     FakePlayerControl control;
     RemoteServer      server   = makeServer(control);
-    const RawResponse response = server.handle(get("/api/v1/nothing-here"));
+    const RawResponse response = server.handle(get("/v1/nothing-here"));
 
     REQUIRE(response.status == 404);
 
-    // The shape every error takes, and it is worth pinning from the first one:
-    // a client that has to distinguish "wrong endpoint" from "wrong token" reads
-    // the code, not the prose.
+    // The shape every error takes, and it is worth pinning from the first one.
+    // `error` is the sentence, which is Cog's whole error body; `code` is beside
+    // it for a client that has to tell "wrong endpoint" from "wrong token"
+    // without reading prose.
     const nlohmann::json body = nlohmann::json::parse(response.body, nullptr, false);
     REQUIRE_FALSE(body.is_discarded());
-    CHECK(body.at("error").at("code").get<std::string>() == "not_found");
-    CHECK_FALSE(body.at("error").at("message").get<std::string>().empty());
+    CHECK(body.at("error").get<std::string>() == "No such endpoint.");
+    CHECK(body.at("code").get<std::string>() == "not_found");
 }
 
 TEST_CASE("a server with no token refuses to start", "[remote]") {
@@ -120,7 +122,8 @@ TEST_CASE("every way of failing to authenticate looks the same", "[remote]") {
 
     RawRequest missing;
     missing.method = "GET";
-    missing.path   = "/api/v1/version";
+    missing.host    = "localhost";
+    missing.path   = "/v1/version";
 
     RawRequest malformed = missing;
     malformed.authorization = "Basic aGVsbG86d29ybGQ=";
@@ -147,7 +150,8 @@ TEST_CASE("every way of failing to authenticate looks the same", "[remote]") {
 
     const nlohmann::json body = nlohmann::json::parse(a.body, nullptr, false);
     REQUIRE_FALSE(body.is_discarded());
-    CHECK(body.at("error").at("code").get<std::string>() == "unauthorized");
+    CHECK(body.at("code").get<std::string>() == "unauthorized");
+    CHECK(body.at("error").is_string());
 
     // A browser needs to be told what to ask for.
     bool announced = false;
@@ -166,7 +170,8 @@ TEST_CASE("the loopback exemption is off unless it is asked for", "[remote]") {
 
     RawRequest request;
     request.method = "GET";
-    request.path   = "/api/v1/version";
+    request.host    = "localhost";
+    request.path   = "/v1/version";
     request.peer   = "127.0.0.1";
 
     // The default. A request from this machine is a request like any other.
@@ -189,7 +194,8 @@ TEST_CASE("a request from this machine may skip the token when allowed", "[remot
         INFO("peer: " << peer);
         RawRequest request;
         request.method = "GET";
-        request.path   = "/api/v1/version";
+        request.host    = "localhost";
+        request.path   = "/v1/version";
         request.peer   = peer;
         CHECK(server.handle(request).status == 200);
     }
@@ -197,7 +203,8 @@ TEST_CASE("a request from this machine may skip the token when allowed", "[remot
     // The token still works, and is still what anything else needs.
     RawRequest withToken;
     withToken.method        = "GET";
-    withToken.path          = "/api/v1/version";
+    withToken.host           = "localhost";
+    withToken.path          = "/v1/version";
     withToken.peer          = "192.168.1.20";
     withToken.authorization = std::string{"Bearer "} + std::string{kToken};
     CHECK(server.handle(withToken).status == 200);
@@ -223,7 +230,8 @@ TEST_CASE("the loopback exemption does not reach past loopback", "[remote]") {
         INFO("peer: " << peer);
         RawRequest request;
         request.method = "GET";
-        request.path   = "/api/v1/version";
+        request.host    = "localhost";
+        request.path   = "/v1/version";
         request.peer   = peer;
         CHECK(request.peer == peer);
         CHECK(server.handle(request).status == 401);
@@ -242,7 +250,8 @@ TEST_CASE("a loopback request the exemption allows is not rate limited", "[remot
 
     RawRequest request;
     request.method = "GET";
-    request.path   = "/api/v1/version";
+    request.host    = "localhost";
+    request.path   = "/v1/version";
     request.peer   = "127.0.0.1";
 
     const auto started = std::chrono::steady_clock::now();
@@ -262,10 +271,118 @@ TEST_CASE("the scheme is matched case-insensitively", "[remote]") {
     // "bearer" is not wrong and should not be told it is.
     RawRequest request;
     request.method        = "GET";
-    request.path          = "/api/v1/version";
+    request.host           = "localhost";
+    request.path          = "/v1/version";
     request.authorization = "bearer 0123456789abcdef";
 
     CHECK(server.handle(request).status == 200);
+}
+
+TEST_CASE("an unknown path does not say so to somebody with no token", "[remote]") {
+    FakePlayerControl control;
+    RemoteServer      server = makeServer(control);
+
+    // 401 rather than 404: which paths exist is not for a stranger to map.
+    RawRequest request;
+    request.method = "GET";
+    request.host   = "localhost";
+    request.path   = "/v1/nothing-here";
+    CHECK(server.handle(request).status == 401);
+}
+
+TEST_CASE("a Host that DNS could have pointed here is refused", "[remote]") {
+    FakePlayerControl control;
+    RemoteServer      server = makeServer(control);
+
+    // What a client that dialled this machine sends: a name for this machine or
+    // an address, with or without a port.
+    for (const char* host : {"localhost", "localhost:7799", "LOCALHOST", "127.0.0.1",
+                             "127.0.0.1:7799", "192.168.1.20:7799", "[::1]", "[::1]:7799",
+                             "[fe80::1%eth0]:7799"}) {
+        INFO("host: " << host);
+        RawRequest request = get("/v1/version");
+        request.host       = host;
+        CHECK(server.handle(request).status == 200);
+    }
+
+    // A name. Rebinding is a page on evil.example whose DNS answers with
+    // 127.0.0.1 the second time: the browser sends the request here with the
+    // token-free docs in reach, and the Host header still says whose page it
+    // was. Missing and malformed are refused with them.
+    for (const char* host : {"evil.example", "evil.example:7799", "player.local",
+                             "127.0.0.1.evil.example", "localhost.evil.example", "", " ",
+                             "[::1", "999.1.1.1"}) {
+        INFO("host: " << host);
+        RawRequest request = get("/v1/version");
+        request.host       = host;
+        const RawResponse response = server.handle(request);
+        REQUIRE(response.status == 403);
+        const nlohmann::json body = nlohmann::json::parse(response.body, nullptr, false);
+        REQUIRE_FALSE(body.is_discarded());
+        CHECK(body.at("error").get<std::string>() == "Host not allowed.");
+    }
+}
+
+TEST_CASE("a .local name is allowed only when bound beyond loopback", "[remote]") {
+    FakePlayerControl control;
+    ServerConfig      config;
+    config.token   = std::string{kToken};
+    config.address = "0.0.0.0";
+    RemoteServer server{control, [](std::function<void()> job) { job(); },
+                        std::move(config)};
+
+    // The local network's own names, which resolve nowhere else -- and which
+    // are how another device finds this one.
+    RawRequest request = get("/v1/version");
+    request.host       = "player.local:7799";
+    CHECK(server.handle(request).status == 200);
+
+    request.host = "evil.example";
+    CHECK(server.handle(request).status == 403);
+}
+
+TEST_CASE("an Origin that is not this server is refused", "[remote]") {
+    FakePlayerControl control;
+    RemoteServer      server = makeServer(control);
+
+    RawRequest request = get("/v1/version");
+    request.host       = "localhost:7799";
+
+    // The reference page's own requests.
+    request.origin = "http://localhost:7799";
+    CHECK(server.handle(request).status == 200);
+
+    // Only a browser sends the header, and the only pages served here are this
+    // server's own: anything else is somebody else's page.
+    for (const char* origin : {"https://example.com", "http://localhost:8080",
+                               "http://127.0.0.1:7799", "null", "localhost:7799"}) {
+        INFO("origin: " << origin);
+        request.origin             = origin;
+        const RawResponse response = server.handle(request);
+        REQUIRE(response.status == 403);
+        const nlohmann::json body = nlohmann::json::parse(response.body, nullptr, false);
+        REQUIRE_FALSE(body.is_discarded());
+        CHECK(body.at("error").get<std::string>() ==
+              "Cross-origin requests are not allowed.");
+    }
+
+    // The default port, left out of one side.
+    request.host   = "localhost";
+    request.origin = "http://localhost:80";
+    CHECK(server.handle(request).status == 200);
+}
+
+TEST_CASE("the checks a browser trips come before the token", "[remote]") {
+    FakePlayerControl control;
+    RemoteServer      server = makeServer(control);
+
+    // No token, and the wrong host: told about the host. The open routes are
+    // what a rebinding page would go for, and they are behind this too.
+    RawRequest request;
+    request.method = "GET";
+    request.path   = "/v1/docs";
+    request.host   = "evil.example";
+    CHECK(server.handle(request).status == 403);
 }
 
 #endif  // XPCOG_HAS_REST

@@ -35,6 +35,8 @@ struct Loaded {
     std::string                                            language;
     std::unordered_map<std::string_view, const CatalogEntry*> messages;
     PluralRule                                             rule = PluralRule::NotOne;
+    /// Set by UntranslatedScope: answer with the msgids, whatever is loaded.
+    bool                                                   bypass = false;
 };
 
 struct Endonym {
@@ -175,6 +177,12 @@ void installNeutralTranslations(const std::string& language) {
 
 const std::string& currentLanguage() { return loaded().language; }
 
+UntranslatedScope::UntranslatedScope() : previous_(loaded().bypass) {
+    loaded().bypass = true;
+}
+
+UntranslatedScope::~UntranslatedScope() { loaded().bypass = previous_; }
+
 std::vector<LanguageOption> availableLanguages() {
     std::vector<LanguageOption> options;
     // Empty rather than a code, because "follow the system" is not a language:
@@ -196,7 +204,8 @@ std::string tr(const char* msgid) {
     }
     const Loaded& state = loaded();
     const auto    found = state.messages.find(std::string_view(msgid));
-    if (found == state.messages.end() || found->second->forms[0] == nullptr) {
+    if (state.bypass || found == state.messages.end() ||
+        found->second->forms[0] == nullptr) {
         return msgid;
     }
     return found->second->forms[0];
@@ -210,7 +219,7 @@ std::string trn(const char* singular, const char* plural, std::size_t n) {
 
     const Loaded& state = loaded();
     const auto    found = state.messages.find(std::string_view(singular));
-    if (found == state.messages.end()) {
+    if (state.bypass || found == state.messages.end()) {
         return fallback == nullptr ? std::string() : std::string(fallback);
     }
 

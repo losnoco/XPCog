@@ -1,6 +1,6 @@
 // Expanding a gzip member, for the docs assets that are committed compressed.
 //
-// The two vendored Swagger UI files are stored gzipped and served that way,
+// The vendored Scalar bundle is stored gzipped and served that way,
 // which is what a browser wants and costs the binary a megabyte less. A client
 // that never offered to accept gzip has to be given something it can read
 // instead, and this is that path. zlib is already a hard dependency of this

@@ -1,0 +1,37 @@
+# Scalar API Reference, vendored for the remote control's /v1/docs page.
+#
+# Upstream:  https://github.com/scalar/scalar
+# Package:   @scalar/api-reference (npm), dist/browser/standalone.js, unmodified
+# Version:   1.86.1
+# Licence:   MIT (LICENSE); what it bundles is in THIRD_PARTY_NOTICES
+# Retrieved: https://registry.npmjs.org/@scalar/api-reference/-/api-reference-1.86.1.tgz
+#            integrity sha512-A+i2G1Pbybb+Cppx3Mo6cX9FK+OFVV4DLmNYizdtfDm++rR5PzGjuunzCZXvnH1GaCiLyXxPrDACoSdsPOITmQ==
+#            Taken from Cog's ThirdParty/Scalar, which vendors the same file
+#            and records the same hash.
+#
+# Committed gzipped and served with Content-Encoding: gzip. The bundle is 4.7 MB
+# raw and 1.4 MB compressed, and doing it here costs no build-time compressor and
+# no runtime decompressor -- every browser accepts gzip.
+#
+# `gzip -9 -n`: -n leaves the modification time out of the header, so
+# recompressing the same input gives the same bytes and the hashes below are
+# something a reader can reproduce.
+#
+# Each section is named for the file committed here. Two hashes: `upstream` is of
+# the file as downloaded, *before* compression, so the download can be checked
+# against what was actually vendored. `committed` is of the gzipped file in this
+# directory, and it is the one tests/core/test_remote_assets.cpp asserts the
+# embedded bytes match -- a committed minified blob is opaque to review, and that
+# test is what makes an accidental or malicious replacement loud rather than
+# invisible.
+#
+# To update: download the package's tarball, check it against the integrity in
+# the registry's metadata (https://registry.npmjs.org/@scalar/api-reference/<version>),
+# `gzip -9 -n` its dist/browser/standalone.js, copy THIRD_PARTY_NOTICES, and put
+# the new numbers here. The test fails until they agree. Then read the
+# configuration options the new version adds for anything else that phones home,
+# and switch it off in api-docs.js.
+
+standalone.js.gz
+  upstream   7c604ff1531d8111ddb2a8886bf980f81dedd9ab6d485b83d2c4d0198d9ce9ce
+  committed  5957acf486ace86de3e0e93106d3a0c5d671db37f27d0aedc73c3031f6103c15

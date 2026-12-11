@@ -49,8 +49,10 @@ TEST_CASE("a bound server answers over a real socket", "[remote][socket]") {
     }
 
     FakePlayerControl control;
-    control.statusValue.playing  = true;
-    control.statusValue.position = 42.0;
+    control.statusValue.playing      = true;
+    control.statusValue.position     = 42.0;
+    control.statusValue.currentTrack = 7;
+    control.trackDetail              = remote::TrackDetail{};
 
     ServerConfig config;
     config.token   = kToken;
@@ -72,7 +74,7 @@ TEST_CASE("a bound server answers over a real socket", "[remote][socket]") {
 
     SECTION("an authenticated request is answered") {
         httplib::Headers headers{{"Authorization", std::string{"Bearer "} + kToken}};
-        auto             response = client.Get("/api/v1/status", headers);
+        auto             response = client.Get("/v1/status", headers);
 
         REQUIRE(response);
         CHECK(response->status == 200);
@@ -80,15 +82,15 @@ TEST_CASE("a bound server answers over a real socket", "[remote][socket]") {
         const nlohmann::json body =
             nlohmann::json::parse(response->body, nullptr, false);
         REQUIRE_FALSE(body.is_discarded());
-        CHECK(body.at("playing").get<bool>());
-        CHECK(body.at("position").get<double>() == 42.0);
+        CHECK(body.at("now_playing").at("status").get<std::string>() == "playing");
+        CHECK(body.at("now_playing").at("position").get<double>() == 42.0);
 
         // The headers handle() sets have to survive the conversion out.
         CHECK(response->get_header_value("X-Content-Type-Options") == "nosniff");
     }
 
     SECTION("an unauthenticated request is refused over the wire too") {
-        auto response = client.Get("/api/v1/status");
+        auto response = client.Get("/v1/status");
 
         REQUIRE(response);
         CHECK(response->status == 401);
@@ -98,24 +100,25 @@ TEST_CASE("a bound server answers over a real socket", "[remote][socket]") {
 
     SECTION("a POST carries its body through") {
         httplib::Headers headers{{"Authorization", std::string{"Bearer "} + kToken}};
-        auto response = client.Post("/api/v1/transport/seek", headers,
-                                    R"({"seconds":12})", "application/json");
+        auto response = client.Post("/v1/playlist/queue", headers, R"({"ids":[12]})",
+                                    "application/json");
 
         REQUIRE(response);
-        CHECK(response->status == 200);
-        CHECK(control.countOf("seek") == 1);
+        // A command: done, and nothing to say about it.
+        CHECK(response->status == 204);
+        CHECK(response->body.empty());
+        CHECK(control.countOf("setQueued") == 1);
     }
 
     SECTION("the docs page is served without a token, and is usable") {
-        // The one deliberate hole, and it is forced: a browser cannot put an
-        // Authorization header on a top-level navigation, so a token-gated
-        // /docs is a page nobody can open.
-        auto page = client.Get("/docs");
+        // Forced: a browser cannot put an Authorization header on a top-level
+        // navigation, so a token-gated reference is a page nobody can open.
+        auto page = client.Get("/v1/docs");
         REQUIRE(page);
         CHECK(page->status == 200);
         CHECK(page->get_header_value("Content-Type").find("text/html") !=
               std::string::npos);
-        CHECK(page->body.find("swagger-ui-bundle.js") != std::string::npos);
+        CHECK(page->body.find("/v1/docs/scalar.js") != std::string::npos);
         // It has to be allowed to load its own two files and reach this server,
         // and nothing else.
         CHECK(page->get_header_value("Content-Security-Policy").find("default-src 'none'") !=
@@ -127,35 +130,46 @@ TEST_CASE("a bound server answers over a real socket", "[remote][socket]") {
         // encoding nobody asked for, is asserted deterministically in
         // test_remote_router.cpp; here the question is only whether a client can
         // fetch a working page over a socket.
-        auto script = client.Get("/docs/swagger-ui-bundle.js");
+        auto script = client.Get("/v1/docs/scalar.js");
         INFO("client error: " << httplib::to_string(script.error()));
         REQUIRE(script);
         CHECK(script->status == 200);
         CHECK(script->body.size() > 1000000);
 
-        auto css = client.Get("/docs/swagger-ui.css");
-        REQUIRE(css);
-        CHECK(css->status == 200);
-        CHECK(css->body.find(".swagger-ui") != std::string::npos);
+        auto app = client.Get("/v1/docs/api-docs.js");
+        REQUIRE(app);
+        CHECK(app->status == 200);
+        CHECK(app->body.find("createApiReference") != std::string::npos);
     }
 
-    SECTION("the specification itself still needs a token") {
-        // The page is open; what it describes is not. Otherwise /docs would be a
-        // way to read the whole API surface without one.
-        auto refused = client.Get("/openapi.json");
-        REQUIRE(refused);
-        CHECK(refused->status == 401);
+    SECTION("the specification needs no token, as Cog's does not") {
+        auto document = client.Get("/v1/openapi.yaml");
+        REQUIRE(document);
+        CHECK(document->status == 200);
+        CHECK(document->body.find("\"openapi\"") != std::string::npos);
+    }
 
-        httplib::Headers headers{{"Authorization", std::string{"Bearer "} + kToken}};
-        auto             allowed = client.Get("/openapi.json", headers);
-        REQUIRE(allowed);
-        CHECK(allowed->status == 200);
-        CHECK(allowed->body.find("\"openapi\"") != std::string::npos);
+    SECTION("a request that names another host is refused") {
+        // The Host header is what the socket layer has to pass through for the
+        // check to mean anything: this is a name DNS could have pointed here.
+        httplib::Headers headers{{"Authorization", std::string{"Bearer "} + kToken},
+                                 {"Host", "player.example.com"}};
+        auto             response = client.Get("/v1/status", headers);
+        REQUIRE(response);
+        CHECK(response->status == 403);
+
+        // And a page on another origin, by the header only a browser sends.
+        httplib::Headers foreign{{"Authorization", std::string{"Bearer "} + kToken},
+                                 {"Origin", "https://example.com"}};
+        auto             crossed = client.Post("/v1/play", foreign, "", "application/json");
+        REQUIRE(crossed);
+        CHECK(crossed->status == 403);
+        CHECK(control.countOf("play") == 0);
     }
 
     SECTION("a query string arrives") {
         httplib::Headers headers{{"Authorization", std::string{"Bearer "} + kToken}};
-        auto response = client.Get("/api/v1/playlist?limit=5&q=blue", headers);
+        auto response = client.Get("/v1/playlist?limit=5&query=blue", headers);
 
         REQUIRE(response);
         CHECK(response->status == 200);
@@ -233,7 +247,7 @@ TEST_CASE("the loopback exemption reads the address the socket reports",
     httplib::Client client("127.0.0.1", server.boundPort());
     client.set_connection_timeout(5, 0);
 
-    auto response = client.Get("/api/v1/status");
+    auto response = client.Get("/v1/status");
     REQUIRE(response);
     CHECK(response->status == 200);
 

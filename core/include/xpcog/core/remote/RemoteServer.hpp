@@ -115,6 +115,12 @@ struct RawRequest {
     /// What the client says it can decode. The docs assets are stored gzipped,
     /// and a client that did not offer to accept gzip is given them expanded.
     std::string acceptEncoding;
+    /// The Host and Origin headers, as sent. A Host that is neither an
+    /// address, `localhost` nor -- bound wider than loopback -- a `.local` name
+    /// is refused with 403, and so is an Origin that is not this server: both
+    /// are what a page in a browser would send and a client would not.
+    std::string host;
+    std::string origin;
     /// The address the socket reports for the other end. Rate limiting keys on
     /// it, and `allowLoopbackWithoutToken` asks whether it is this machine.
     /// Never logged, and never taken from a header.
@@ -165,6 +171,9 @@ public:
     [[nodiscard]] static std::string openApiDocument();
 
 private:
+    /// handle(), before the headers every response carries are put on it.
+    [[nodiscard]] RawResponse answer(const RawRequest& request);
+
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

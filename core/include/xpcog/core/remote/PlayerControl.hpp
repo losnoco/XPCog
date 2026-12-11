@@ -1,11 +1,17 @@
 // What the remote control is allowed to ask the player to do.
 //
 // The server lives in core and the player does not: the transport is
-// PlaybackController in app/, above the toolkit line, and the playlist, the undo
-// stack and the library are all reached through the window. So core names an
-// interface and the layer that has those things implements it -- app/ over
+// PlaybackController in uicore/, and the playlist, the undo stack and the
+// library are all reached through the session. So core names an interface and
+// the layer that has those things implements it -- uicore/ over
 // PlaybackController and AppCommands, xpcog-cli over an AudioEngine and a
 // SerialExecutor.
+//
+// The routes are Cog's (core/src/remote/Routes.cpp says how closely), and Cog
+// addresses a track by its row in the shown playlist where this interface
+// addresses it by TrackId. trackAt() is where the two meet: a route resolves
+// the row to an id inside one call through the gate, and everything after
+// that is the id-based method that was already here.
 //
 // Two rules hold this shape, and both are load-bearing:
 //
@@ -65,6 +71,14 @@ enum class Outcome {
 /// detail view asks for one track.
 struct TrackSummary {
     TrackId       id = kInvalidTrackId;
+    /// The row it sits at in its playlist, as that playlist's table shows it:
+    /// what Cog's routes call the index. Unaffected by a query, so a filtered
+    /// page still names rows the entry routes accept.
+    std::size_t   index = 0;
+    /// Whether it is the track playing.
+    bool          current = false;
+    /// Stars, 0 to 5; 0 is unrated.
+    double        rating = 0.0;
     std::string   url;
     std::string   title;
     std::string   artist;
@@ -98,12 +112,31 @@ struct TrackDetail {
     bool         lossless    = false;
     bool         cuesheet    = false;
 
-    /// Every tag the file carried, including the ones no field above promotes.
-    std::vector<std::pair<std::string, std::string>> metadata;
+    std::string  codec;
+    std::string  filename;
+    std::int32_t year = 0;
+
+    /// ReplayGain as the file carried it. Gains are dB and peaks linear; each
+    /// is nothing when the file had none.
+    std::optional<double> trackGain;
+    std::optional<double> trackPeak;
+    std::optional<double> albumGain;
+    std::optional<double> albumPeak;
+
+    /// Unix seconds, or 0 when the library has not seen or played it.
+    std::int64_t firstSeen  = 0;
+    std::int64_t lastPlayed = 0;
+
+    /// Every tag the file carried, including the ones no field above promotes,
+    /// each with all of its values.
+    std::vector<std::pair<std::string, std::vector<std::string>>> metadata;
 };
 
 /// One page of the playlist, and where the playing track is relative to it.
 struct TrackPage {
+    /// False when the playlist asked for does not exist, and the rest is empty.
+    bool found = true;
+
     std::vector<TrackSummary> items;
 
     /// How many matched the query, which is what a pager needs.
@@ -128,7 +161,16 @@ struct Status {
     TrackId currentTrack = kInvalidTrackId;
     double  position = 0.0;
     double  duration = 0.0;
+    /// Linear gain, 0 to 1. The routes speak percent, which is this times a
+    /// hundred: the window's slider is linear too.
     double  volume   = 0.0;
+    /// Whether the playing track can be sought in.
+    bool    seekable = false;
+
+    /// The playlist in the window and the one playback is in, as playlists()
+    /// names them. Empty on a host with no notion of either.
+    std::string shownPlaylist;
+    std::string playingPlaylist;
 
     std::string repeat  = "none";   ///< none | one | album | all
     std::string shuffle = "off";    ///< off | albums | all
@@ -181,6 +223,42 @@ struct EqualizerState {
     std::string         preset;
 };
 
+/// One playlist, which is one tab.
+struct PlaylistInfo {
+    /// Stable for as long as the playlist exists, and not a position.
+    std::string id;
+    std::string name;
+    std::size_t count   = 0;
+    bool        shown   = false;
+    bool        playing = false;
+};
+
+/// One stage between the decoder and the device.
+struct SignalStageInfo {
+    std::string id;      ///< Stable: decoder, resampler, equalizer, output…
+    std::string name;
+    std::string state;   ///< passes | modifies | bypassed
+    std::string detail;
+};
+
+/// What the Signal Inspector shows, in English whatever the interface speaks.
+struct SignalPath {
+    /// The decoded samples reach the device as they were.
+    bool        unchanged = false;
+    std::string summary;
+    std::string description;
+    std::vector<SignalStageInfo> stages;
+
+    double        latencySeconds  = 0.0;
+    double        bufferedSeconds = 0.0;
+    std::uint64_t underruns       = 0;
+    bool          exclusive       = false;
+    double        sourceSampleRate = 0.0;
+    int           sourceChannels   = 0;
+    double        deviceSampleRate = 0.0;
+    int           deviceChannels   = 0;
+};
+
 /// A scan, which is the one thing here that can take minutes.
 struct JobStatus {
     std::string id;
@@ -229,9 +307,20 @@ public:
 
     // --- playlist ----------------------------------------------------------
 
-    /// One page of the playlist, filtered by `query` when it is not empty.
+    /// Every playlist, in tab order.
+    [[nodiscard]] virtual std::vector<PlaylistInfo> playlists() = 0;
+
+    /// Puts a playlist in the window. Playback goes on where it was.
+    virtual Outcome showPlaylist(std::string_view id) = 0;
+
+    /// One page of a playlist, filtered by `query` when it is not empty.
+    /// `playlist` is an id from playlists(), or empty for the shown one.
     [[nodiscard]] virtual TrackPage tracks(std::size_t offset, std::size_t limit,
-                                           std::string_view query) = 0;
+                                           std::string_view query,
+                                           std::string_view playlist) = 0;
+
+    /// The track at a row of the shown playlist, in the order its table shows.
+    [[nodiscard]] virtual std::optional<TrackId> trackAt(std::size_t index) = 0;
 
     [[nodiscard]] virtual std::optional<TrackDetail> track(TrackId id) = 0;
 
@@ -272,7 +361,17 @@ public:
     [[nodiscard]] virtual std::vector<std::string> equalizerPresets() = 0;
     virtual Outcome applyEqualizerPreset(std::string_view name) = 0;
 
+    // --- the signal path ---------------------------------------------------
+
+    /// Fills `path` and answers Ok; Rejected when nothing is playing, and
+    /// Unsupported on a host that cannot describe it.
+    virtual Outcome signalPath(SignalPath& path) = 0;
+
     // --- artwork and jobs --------------------------------------------------
+
+    /// Whether this host keeps cover art at all. False is 501 rather than 404:
+    /// "this track has none" and "nothing here has any" are different answers.
+    [[nodiscard]] virtual bool servesArtwork() = 0;
 
     /// The cover as the file carried it -- JPEG or PNG bytes, not a decoded
     /// image. A shared_ptr because Library::sharedArtwork() already hands one

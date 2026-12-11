@@ -13,7 +13,9 @@
 
 #include "xpcog/core/remote/PlayerControl.hpp"
 
+#include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -36,6 +38,13 @@ public:
     std::string                               jobId = "job-1";
     std::optional<remote::JobStatus>          jobValue;
     std::shared_ptr<const std::vector<std::byte>> artworkValue;
+    /// False is a host with no library: 501 rather than 404.
+    bool                                      artworkSupported = true;
+    std::vector<remote::PlaylistInfo>         playlistList;
+    remote::Outcome                           signalOutcome = remote::Outcome::Ok;
+    remote::SignalPath                        signalValue;
+    /// What a rating write answers, apart from every other command.
+    remote::Outcome                           ratingOutcome = remote::Outcome::Ok;
 
     // --- what it was asked --------------------------------------------------
 
@@ -100,10 +109,30 @@ public:
         return outcome;
     }
 
+    std::vector<remote::PlaylistInfo> playlists() override {
+        note(Call{"playlists"});
+        return playlistList;
+    }
+
+    remote::Outcome showPlaylist(std::string_view id) override {
+        note(Call{"showPlaylist", {}, 0.0, std::string{id}});
+        return knowsPlaylist(id) ? outcome : remote::Outcome::NotFound;
+    }
+
+    /// `text` is "query" for the shown playlist and "playlist:query" for another.
     remote::TrackPage tracks(std::size_t offset, std::size_t limit,
-                             std::string_view query) override {
-        note(Call{"tracks", {}, static_cast<double>(offset), std::string{query}});
+                             std::string_view query,
+                             std::string_view playlist) override {
+        std::string text{query};
+        if (!playlist.empty()) {
+            text = std::string{playlist} + ":" + text;
+        }
+        note(Call{"tracks", {}, static_cast<double>(offset), std::move(text)});
         remote::TrackPage page;
+        if (!playlist.empty() && !knowsPlaylist(playlist)) {
+            page.found = false;
+            return page;
+        }
         page.total      = trackList.size();
         page.currentRow = currentRowValue;
         for (std::size_t i = offset; i < trackList.size() && page.items.size() < limit;
@@ -111,6 +140,22 @@ public:
             page.items.push_back(trackList[i]);
         }
         return page;
+    }
+
+    std::optional<TrackId> trackAt(std::size_t index) override {
+        note(Call{"trackAt", {}, static_cast<double>(index), {}});
+        if (index >= trackList.size()) {
+            return std::nullopt;
+        }
+        return trackList[index].id;
+    }
+
+    remote::Outcome signalPath(remote::SignalPath& path) override {
+        note(Call{"signalPath"});
+        if (signalOutcome == remote::Outcome::Ok) {
+            path = signalValue;
+        }
+        return signalOutcome;
     }
 
     std::optional<remote::TrackDetail> track(TrackId id) override {
@@ -152,7 +197,7 @@ public:
     remote::Outcome setRating(const std::vector<TrackId>& ids,
                               std::optional<double>       rating) override {
         note(Call{"setRating", ids, rating.value_or(-1.0), {}});
-        return outcome;
+        return ratingOutcome;
     }
     remote::Outcome undo() override { note(Call{"undo"}); return outcome; }
     remote::Outcome redo() override { note(Call{"redo"}); return outcome; }
@@ -190,6 +235,8 @@ public:
         return outcome;
     }
 
+    bool servesArtwork() override { return artworkSupported; }
+
     std::shared_ptr<const std::vector<std::byte>> artwork(TrackId id) override {
         note(Call{"artwork", {id}, 0.0, {}});
         return artworkValue;
@@ -201,6 +248,15 @@ public:
     }
 
 private:
+    [[nodiscard]] bool knowsPlaylist(std::string_view id) const {
+        for (const remote::PlaylistInfo& playlist : playlistList) {
+            if (playlist.id == id) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     void note(Call call) {
         std::lock_guard guard(mutex_);
         calls_.push_back(std::move(call));

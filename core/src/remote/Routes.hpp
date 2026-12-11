@@ -59,7 +59,7 @@ using Handler = RawResponse (*)(const Ctx&);
 
 struct Route {
     Method           method;
-    std::string_view path;         ///< "/api/v1/playlist/{id}"
+    std::string_view path;         ///< "/v1/playlist/entries/{index}"
     std::string_view operationId;  ///< Unique; the name a generated client gets.
     std::string_view summary;      ///< One line, English, untranslated.
     std::span<const Param> params;
@@ -68,9 +68,18 @@ struct Route {
     std::string_view responseMedia = "application/json";
     /// Refused with 403 when the server is configured read-only.
     bool             writes   = false;
-    /// Answers 202 and a job id rather than doing the work inline.
-    bool             deferred = false;
+    /// What success answers: 200 with a body, 202 for work started and not
+    /// finished, 204 for a command with nothing to say. 501 for a route Cog has
+    /// and this player does not, which is in the table so that it is documented
+    /// and answered as missing rather than as mistyped.
+    int              success  = 200;
     Handler          handler  = nullptr;
+    /// The group it is listed under in the document. Cog's names, and one more
+    /// for what Cog does not have.
+    std::string_view tag;
+    /// Served without a token: the reference page, its files and the document
+    /// it renders. Still behind the Host and Origin checks.
+    bool             open     = false;
 };
 
 /// One schema, by name, as an OpenAPI schema object.

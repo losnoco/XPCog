@@ -24,6 +24,11 @@ struct SignalStage {
         Off,       ///< not in use, for the reason `detail` gives
     };
 
+    /// Which stage this is, in a word that no language changes: "decoder",
+    /// "hdcd", "resampler", "track_gain", "freesurround", "channels",
+    /// "time_stretch", "equalizer", "volume", "output". The remote control
+    /// publishes it, so a client need not match on `name`.
+    std::string id;
     std::string name;
     State       state = State::Passing;
     std::string detail;

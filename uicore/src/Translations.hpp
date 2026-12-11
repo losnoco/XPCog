@@ -56,6 +56,24 @@ void installNeutralTranslations(const std::string& language);
 /// The language currently installed, or empty for "the msgids as written".
 [[nodiscard]] const std::string& currentLanguage();
 
+/// While one of these lives, every lookup answers with the msgid as written.
+///
+/// For text that leaves the program for another program to read: the remote
+/// control describes the signal path with the same function the window uses,
+/// and an API whose strings change with the listener's language is one nobody
+/// can write a client against. Interface thread only, like the lookup itself,
+/// and not nestable in any way that matters -- the inner one simply ends first.
+class UntranslatedScope {
+public:
+    UntranslatedScope();
+    ~UntranslatedScope();
+    UntranslatedScope(const UntranslatedScope&)            = delete;
+    UntranslatedScope& operator=(const UntranslatedScope&) = delete;
+
+private:
+    bool previous_;
+};
+
 /// One entry in the Preferences picker.
 struct LanguageOption {
     std::string code;  ///< the stored setting; empty means "follow the system"

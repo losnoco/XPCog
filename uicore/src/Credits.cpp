@@ -15,7 +15,7 @@ constexpr std::array kPlayer = {
     Component{"OpenSSL", "Apache-2.0", XPCOG_TRANSLATE("HTTPS, under libcurl")},
     Component{"nlohmann/json", "MIT", XPCOG_TRANSLATE("reading the web services' replies")},
     Component{"cpp-httplib", "MIT", XPCOG_TRANSLATE("the remote control's HTTP server")},
-    Component{"Swagger UI", "Apache-2.0", XPCOG_TRANSLATE("the remote control's documentation page")},
+    Component{"Scalar API Reference", "MIT", XPCOG_TRANSLATE("the remote control's documentation page")},
     Component{"libsoxr", "LGPL-2.1", XPCOG_TRANSLATE("sample-rate conversion")},
     Component{"Rubber Band", "GPL-2.0", XPCOG_TRANSLATE("pitch and tempo")},
     Component{"Signalsmith Stretch", "MIT", XPCOG_TRANSLATE("pitch and tempo")},
