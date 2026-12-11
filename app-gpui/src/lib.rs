@@ -20,6 +20,7 @@ mod playlist_table;
 mod sc55;
 mod seek_bar;
 mod signal_inspector;
+mod tag_editor;
 #[cfg(feature = "selftest")]
 mod selftest;
 mod tr;

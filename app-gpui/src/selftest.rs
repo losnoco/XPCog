@@ -209,6 +209,37 @@ impl Walk {
         })
         .await;
 
+        // The tag editor, on the playing track. Whether a file's tags can
+        // be written is the codec's to say, so a build that cannot write
+        // these says so here instead of passing silently.
+        self.command(commands::ids().playlist_edit_tags);
+        self.settle().await;
+        match self.view.read_with(&self.cx, |view, _| view.tag_editor()) {
+            Some(editor) => {
+                self.check("Edit Tags opens the editor with its named fields", |walk| {
+                    editor.read_with(&walk.cx, |editor, _| editor.field_count()) == 11
+                });
+                self.check("nothing is changed until something is typed", |walk| {
+                    !editor.read_with(&walk.cx, |editor, _| editor.changed())
+                });
+                let typed = self.handle.update(&mut self.cx, |_, window, cx| {
+                    editor.update(cx, |editor, cx| editor.type_into(3, "A title", window, cx));
+                });
+                self.check("typing a title makes the tags worth saving", |walk| {
+                    typed.is_ok() && editor.read_with(&walk.cx, |editor, _| editor.changed())
+                });
+                self.hold("tags").await;
+                self.handle
+                    .update(&mut self.cx, |_, window, cx| {
+                        use gpui_kit::component::WindowExt as _;
+                        window.close_dialog(cx);
+                    })
+                    .ok();
+                self.settle().await;
+            }
+            None => eprintln!("selftest: SKIPPED: the tag editor (these files' tags cannot be written)"),
+        }
+
         // The inspector is a window of its own, and says what the path is
         // while something is going down it.
         self.command(commands::ids().view_signal_inspector);

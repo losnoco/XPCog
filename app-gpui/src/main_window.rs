@@ -9,6 +9,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
@@ -37,6 +38,7 @@ use crate::panes::info::InfoPane;
 use crate::preferences::{self, Page, Preferences};
 use crate::sc55::{self, Sc55Panel};
 use crate::signal_inspector::{self, SignalInspector};
+use crate::tag_editor::TagEditorView;
 use crate::visualizers::{self, Kind, Visual};
 use crate::panes::lyrics::LyricsPane;
 use crate::panes::speed::{SettingsRequested, SpeedPane};
@@ -101,6 +103,7 @@ pub struct MainWindow {
     inspector: Option<(AnyWindowHandle, Entity<SignalInspector>)>,
     /// Preferences' window and view, while it is open.
     preferences: Option<(AnyWindowHandle, Entity<Preferences>)>,
+    tag_editor: Option<gpui_kit::WeakEntity<TagEditorView>>,
     /// What the side pane shows, when it is open.
     side: Option<SidePage>,
     /// The tools shown in the strip, by name.
@@ -278,6 +281,7 @@ impl MainWindow {
             sc55,
             inspector: None,
             preferences: None,
+            tag_editor: None,
             side,
             tools,
             menus: commands::menus(),
@@ -513,6 +517,7 @@ impl MainWindow {
                 });
             }
             Event::LyricsChanged => self.lyrics.update(cx, |lyrics, cx| lyrics.present(cx)),
+            Event::ChaptersChanged(files) => self.follow_chapters(files.clone(), window, cx),
             Event::TracksUpdated | Event::PlaybackStateChanged { .. } => self.refresh_panels(cx),
             Event::EffectApplied { effect: Effect::RefreshPanels, .. } => self.refresh_panels(cx),
             Event::EffectApplied {
@@ -611,6 +616,8 @@ impl MainWindow {
             self.trash(selection, window, cx);
         } else if id == ids.view_next_playlist || id == ids.view_previous_playlist {
             self.step_playlist(id == ids.view_next_playlist, cx);
+        } else if id == ids.playlist_edit_tags {
+            self.edit_tags(window, cx);
         } else if id == ids.file_preferences {
             self.show_preferences(Page::Playlist, cx);
         } else if id == ids.help_about {
@@ -771,9 +778,11 @@ impl MainWindow {
             return;
         }
         let player = self.player.clone();
+        let again = Rc::new(std::cell::Cell::new(false));
         window.open_alert_dialog(cx, move |alert, _, _| {
             let player = player.clone();
             let selection = selection.clone();
+            let (ticked, again) = (again.clone(), again.clone());
             alert
                 .title(trnf(
                     "Move %zu file to the trash?",
@@ -781,15 +790,25 @@ impl MainWindow {
                     files,
                     &[&files],
                 ))
-                .description(tr(
-                    "The files are removed from the playlist and moved to the trash, where they can be restored.",
-                ))
+                .description(
+                    v_flex()
+                        .gap_3()
+                        .child(tr("The files are removed from the playlist and moved to the trash, where they can be restored."))
+                        .child(Checkbox::new("trash-again").label(tr("Do not ask again")).on_click(
+                            move |on: &bool, _, _| ticked.set(*on),
+                        )),
+                )
                 .confirm()
                 .ok_text(tr("Move to Trash"))
                 .ok_variant(ButtonVariant::Danger)
                 .cancel_text(tr("Cancel"))
                 .on_ok(move |_, _, cx| {
-                    player.update(cx, |player, _| player.ffi_mut().trash_tracks(&selection));
+                    player.update(cx, |player, _| {
+                        if again.get() {
+                            player.set_setting_bool("trashAskedConsent", true);
+                        }
+                        player.ffi_mut().trash_tracks(&selection);
+                    });
                     true
                 })
         });
@@ -804,6 +823,81 @@ impl MainWindow {
         let next = if forward { (shown + 1) % count } else { (shown + count - 1) % count };
         let id = self.tabs[next].id;
         self.player.update(cx, |player, _| player.ffi_mut().show_playlist(id));
+    }
+
+    /// Opens the tag editor on the selection.
+    fn edit_tags(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let selection = self.selection(cx);
+        let editor = self.player.update(cx, |player, _| player.ffi_mut().tag_editor(&selection));
+        if editor.is_null() {
+            return;
+        }
+        let view = cx.new(|cx| TagEditorView::new(editor, window, cx));
+        self.tag_editor = Some(view.downgrade());
+        window.open_dialog(cx, move |dialog, _, _| {
+            dialog.title(tr("Edit Tags")).width(px(560.)).child(view.clone())
+        });
+    }
+
+    /// The tag editor, while its dialog is open.
+    #[cfg_attr(not(feature = "selftest"), allow(dead_code))]
+    pub fn tag_editor(&self) -> Option<Entity<TagEditorView>> {
+        self.tag_editor.as_ref().and_then(|view| view.upgrade())
+    }
+
+    /// Asks what to do about playlist rows for files whose chapters a save
+    /// changed, unless the answer was given once and for all.
+    fn follow_chapters(&mut self, files: Vec<String>, window: &mut Window, cx: &mut Context<Self>) {
+        if files.is_empty() {
+            return;
+        }
+        match self.player.read(cx).setting("tagEditorChapterRows").as_str() {
+            "rebuild" => {
+                self.player.update(cx, |player, _| player.ffi_mut().rebuild_chapter_rows(&files));
+                return;
+            }
+            "keep" => return,
+            _ => {}
+        }
+        let heading = self.player.read(cx).ffi().chapters_heading(&files);
+        let again = Rc::new(std::cell::Cell::new(false));
+        let player = self.player.clone();
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let ticked = again.clone();
+            let (rebuild, keep) = (again.clone(), again.clone());
+            let (rebuild_player, keep_player) = (player.clone(), player.clone());
+            let files = files.clone();
+            alert
+                .title(heading.clone())
+                .description(
+                    v_flex()
+                        .gap_3()
+                        .child(tr("Rebuild their rows in the playlists to match? Rows for the old chapters are replaced with rows for the new ones."))
+                        .child(Checkbox::new("chapters-again").label(tr("Do this every time")).on_click(
+                            move |on: &bool, _, _| ticked.set(*on),
+                        )),
+                )
+                .confirm()
+                .ok_text(tr("Rebuild Rows"))
+                .cancel_text(tr("Keep Rows"))
+                .on_ok(move |_, _, cx| {
+                    rebuild_player.update(cx, |player, _| {
+                        if rebuild.get() {
+                            player.set_setting("tagEditorChapterRows", "rebuild");
+                        }
+                        player.ffi_mut().rebuild_chapter_rows(&files);
+                    });
+                    true
+                })
+                .on_cancel(move |_, _, cx| {
+                    if keep.get() {
+                        keep_player.update(cx, |player, _| {
+                            player.set_setting("tagEditorChapterRows", "keep");
+                        });
+                    }
+                    true
+                })
+        });
     }
 
     /// Opens Preferences at `page`, or brings the open one forward and turns

@@ -70,6 +70,60 @@ private:
     std::function<void()> work_;
 };
 
+/// The tag editor's model and the tracks it was opened on. See src/ffi.rs for
+/// what each member is for; the definition is in Bridge.cpp, where
+/// TagEditorModel is known.
+class TagEditor {
+public:
+    struct Impl;
+    explicit TagEditor(std::unique_ptr<Impl> impl);
+    ~TagEditor();
+    TagEditor(const TagEditor&)            = delete;
+    TagEditor& operator=(const TagEditor&) = delete;
+
+    [[nodiscard]] bool         batch() const;
+    [[nodiscard]] rust::String heading() const;
+    [[nodiscard]] std::size_t  field_count() const;
+    [[nodiscard]] rust::String field_label(std::size_t field) const;
+    [[nodiscard]] rust::String field_value(std::size_t field) const;
+    void                       set_field(std::size_t field, rust::Str text);
+    [[nodiscard]] rust::String field_note(std::size_t field) const;
+
+    [[nodiscard]] bool         supports_free_rows() const;
+    [[nodiscard]] std::size_t  free_count() const;
+    [[nodiscard]] rust::String free_key(std::size_t row) const;
+    [[nodiscard]] rust::String free_values(std::size_t row) const;
+    [[nodiscard]] rust::String free_note(std::size_t row) const;
+    void                       set_free_key(std::size_t row, rust::Str key);
+    void                       set_free_values(std::size_t row, rust::Str values);
+    void                       add_free_row();
+    void                       remove_free_row(std::size_t row);
+
+    [[nodiscard]] bool         supports_art() const;
+    [[nodiscard]] rust::String art_status() const;
+    [[nodiscard]] bool         art_can_remove() const;
+    [[nodiscard]] bool         art_can_keep() const;
+    void                       remove_art();
+    void                       keep_art();
+    void                       replace_art(rust::Slice<const std::uint8_t> bytes);
+
+    [[nodiscard]] bool         supports_chapters() const;
+    [[nodiscard]] std::size_t  chapter_count() const;
+    [[nodiscard]] rust::String chapter_time(std::size_t row) const;
+    [[nodiscard]] rust::String chapter_title(std::size_t row) const;
+    [[nodiscard]] std::int32_t highlighted_chapter() const;
+    [[nodiscard]] rust::String set_chapter_time(std::size_t row, rust::Str text);
+    void                       set_chapter_title(std::size_t row, rust::Str title);
+    void                       add_chapter();
+    void                       remove_chapter(std::size_t row);
+
+    [[nodiscard]] bool changed() const;
+    void               save();
+
+private:
+    std::unique_ptr<Impl> impl_;
+};
+
 class Player {
 public:
     Player(rust::Box<Sink> sink, bool rehearsal);
@@ -124,6 +178,11 @@ public:
     void eq_select_preset(std::int32_t index);
     void eq_flatten();
     void speed_set(rust::Str key, double ratio);
+
+    // --- tags --------------------------------------------------------------
+    [[nodiscard]] std::unique_ptr<TagEditor> tag_editor(rust::Slice<const std::uint64_t> tracks);
+    void rebuild_chapter_rows(rust::Slice<const rust::String> files);
+    [[nodiscard]] rust::String chapters_heading(rust::Slice<const rust::String> files) const;
 
     // --- preferences -------------------------------------------------------
     void sync_settings();

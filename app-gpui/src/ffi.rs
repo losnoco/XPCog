@@ -294,6 +294,58 @@ pub mod ffi {
         type Task;
         fn run(self: Pin<&mut Task>);
 
+        /// The tag editor's model, for the tracks it was opened on: uicore's
+        /// `TagEditorModel` and what saving it means. Made by
+        /// `Player::tag_editor`, and to be dropped before the player is.
+        type TagEditor;
+
+        fn batch(self: &TagEditor) -> bool;
+        /// The file being edited, or how many of them.
+        fn heading(self: &TagEditor) -> String;
+        fn field_count(self: &TagEditor) -> usize;
+        fn field_label(self: &TagEditor, field: usize) -> String;
+        fn field_value(self: &TagEditor, field: usize) -> String;
+        fn set_field(self: Pin<&mut TagEditor>, field: usize, text: &str);
+        /// What needs saying under a field: that the files disagree, that a
+        /// value will be folded. Empty when nothing does.
+        fn field_note(self: &TagEditor, field: usize) -> String;
+
+        fn supports_free_rows(self: &TagEditor) -> bool;
+        fn free_count(self: &TagEditor) -> usize;
+        fn free_key(self: &TagEditor, row: usize) -> String;
+        /// The row's values, joined with ", ".
+        fn free_values(self: &TagEditor, row: usize) -> String;
+        fn free_note(self: &TagEditor, row: usize) -> String;
+        fn set_free_key(self: Pin<&mut TagEditor>, row: usize, key: &str);
+        fn set_free_values(self: Pin<&mut TagEditor>, row: usize, values: &str);
+        fn add_free_row(self: Pin<&mut TagEditor>);
+        fn remove_free_row(self: Pin<&mut TagEditor>, row: usize);
+
+        fn supports_art(self: &TagEditor) -> bool;
+        fn art_status(self: &TagEditor) -> String;
+        fn art_can_remove(self: &TagEditor) -> bool;
+        fn art_can_keep(self: &TagEditor) -> bool;
+        fn remove_art(self: Pin<&mut TagEditor>);
+        fn keep_art(self: Pin<&mut TagEditor>);
+        fn replace_art(self: Pin<&mut TagEditor>, bytes: &[u8]);
+
+        fn supports_chapters(self: &TagEditor) -> bool;
+        fn chapter_count(self: &TagEditor) -> usize;
+        fn chapter_time(self: &TagEditor, row: usize) -> String;
+        fn chapter_title(self: &TagEditor, row: usize) -> String;
+        /// The row the editor was opened from, or -1.
+        fn highlighted_chapter(self: &TagEditor) -> i32;
+        /// Takes `text` if it reads as a time; either way answers with the
+        /// time the row now has, spelled the editor's way.
+        fn set_chapter_time(self: Pin<&mut TagEditor>, row: usize, text: &str) -> String;
+        fn set_chapter_title(self: Pin<&mut TagEditor>, row: usize, title: &str);
+        fn add_chapter(self: Pin<&mut TagEditor>);
+        fn remove_chapter(self: Pin<&mut TagEditor>, row: usize);
+
+        fn changed(self: &TagEditor) -> bool;
+        /// Writes the tags to the files, through the session.
+        fn save(self: Pin<&mut TagEditor>);
+
         type Player;
         fn make_player(sink: Box<Sink>, rehearsal: bool) -> UniquePtr<Player>;
 
@@ -411,6 +463,14 @@ pub mod ffi {
         fn setting(self: &Player, key: &str) -> String;
         fn set_setting(self: Pin<&mut Player>, key: &str, value: &str);
         fn set_state(self: Pin<&mut Player>, key: &str, value: &str);
+
+        /// A tag editor over `tracks`; null when none of them can be edited.
+        fn tag_editor(self: Pin<&mut Player>, tracks: &[u64]) -> UniquePtr<TagEditor>;
+        /// Replaces the rows of `files` in every playlist with rows for the
+        /// chapters the files have now.
+        fn rebuild_chapter_rows(self: Pin<&mut Player>, files: &[String]);
+        /// Whose chapters changed, for the question about their rows.
+        fn chapters_heading(self: &Player, files: &[String]) -> String;
 
         /// Writes the settings out now, for the ones a restart must find.
         fn sync_settings(self: Pin<&mut Player>);

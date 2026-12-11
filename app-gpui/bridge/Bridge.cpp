@@ -9,6 +9,7 @@
 #include "PlaybackController.hpp"
 #include "RemoteToken.hpp"
 #include "Session.hpp"
+#include "TagEditorModel.hpp"
 #include "SettingChoices.hpp"
 #include "SignalChain.hpp"
 #include "SpeedCurve.hpp"
@@ -44,6 +45,7 @@
 #include <span>
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -808,6 +810,265 @@ void Player::speed_set(rust::Str key, double ratio) {
 std::int32_t speed_slider_max() { return app::kSpeedSliderMax; }
 double       speed_from_slider(std::int32_t position) { return app::speedFromSlider(position); }
 std::int32_t slider_from_speed(double ratio) { return app::sliderFromSpeed(ratio); }
+
+// --- tags ------------------------------------------------------------------------
+
+struct TagEditor::Impl {
+    app::Session&        session;
+    std::vector<TrackId> ids;
+    app::TagEditorModel  model;
+
+    [[nodiscard]] static app::TagEditorModel::Field field(std::size_t index) {
+        return app::TagEditorModel::kFields[std::min(index, app::TagEditorModel::kFields.size() - 1)];
+    }
+};
+
+TagEditor::TagEditor(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
+TagEditor::~TagEditor() = default;
+
+namespace {
+
+std::string joinValues(const std::vector<std::string>& values) {
+    std::string joined;
+    for (const std::string& value : values) {
+        if (!joined.empty()) {
+            joined += ", ";
+        }
+        joined += value;
+    }
+    return joined;
+}
+
+std::vector<std::string> splitValues(std::string_view rest) {
+    std::vector<std::string> values;
+    while (true) {
+        const std::size_t comma = rest.find(", ");
+        if (std::string part{rest.substr(0, comma)}; !part.empty()) {
+            values.push_back(std::move(part));
+        }
+        if (comma == std::string_view::npos) {
+            break;
+        }
+        rest.remove_prefix(comma + 2);
+    }
+    return values;
+}
+
+}  // namespace
+
+bool TagEditor::batch() const { return impl_->model.batch(); }
+
+rust::String TagEditor::heading() const {
+    const auto& sources = impl_->model.sources();
+    if (impl_->model.batch()) {
+        return out(app::fmt(
+            app::trn("Editing %zu file. Fields you change here are written to every one of "
+                     "them; the rest stays as it is.",
+                     "Editing %zu files. Fields you change here are written to every one of "
+                     "them; the rest stays as it is.",
+                     sources.size()),
+            sources.size()));
+    }
+    return out(sources.front().entry.filename());
+}
+
+std::size_t TagEditor::field_count() const { return app::TagEditorModel::kFields.size(); }
+
+rust::String TagEditor::field_label(std::size_t field) const {
+    return out(app::TagEditorModel::label(Impl::field(field)));
+}
+
+rust::String TagEditor::field_value(std::size_t field) const {
+    return out(impl_->model.joined(Impl::field(field)));
+}
+
+void TagEditor::set_field(std::size_t field, rust::Str text_) {
+    impl_->model.setJoined(Impl::field(field), text(text_));
+}
+
+rust::String TagEditor::field_note(std::size_t field) const {
+    const app::TagEditorModel::Field which = Impl::field(field);
+    std::string                      note;
+    if (impl_->model.differs(which)) {
+        note = app::tr("The selected files disagree here; what you type replaces it in all of them.");
+    }
+    if (const std::string fold = impl_->model.fieldNote(which); !fold.empty()) {
+        note = note.empty() ? fold : note + " " + fold;
+    }
+    return out(note);
+}
+
+bool        TagEditor::supports_free_rows() const { return impl_->model.supportsFreeRows(); }
+std::size_t TagEditor::free_count() const { return impl_->model.freeRows().size(); }
+
+rust::String TagEditor::free_key(std::size_t row) const {
+    const auto& rows = impl_->model.freeRows();
+    return out(row < rows.size() ? rows[row].key : std::string{});
+}
+
+rust::String TagEditor::free_values(std::size_t row) const {
+    const auto& rows = impl_->model.freeRows();
+    return out(row < rows.size() ? joinValues(rows[row].values) : std::string{});
+}
+
+rust::String TagEditor::free_note(std::size_t row) const {
+    const auto& rows = impl_->model.freeRows();
+    return out(row < rows.size() ? impl_->model.freeRowNote(rows[row]) : std::string{});
+}
+
+void TagEditor::set_free_key(std::size_t row, rust::Str key) {
+    if (row < impl_->model.freeRows().size()) {
+        impl_->model.setFreeKey(row, text(key));
+    }
+}
+
+void TagEditor::set_free_values(std::size_t row, rust::Str values) {
+    if (row < impl_->model.freeRows().size()) {
+        impl_->model.setFreeValues(row, splitValues(std::string_view(values.data(), values.size())));
+    }
+}
+
+void TagEditor::add_free_row() { impl_->model.addFreeRow(); }
+
+void TagEditor::remove_free_row(std::size_t row) {
+    if (row < impl_->model.freeRows().size()) {
+        impl_->model.removeFreeRow(row);
+    }
+}
+
+bool TagEditor::supports_art() const { return impl_->model.supportsArt(); }
+
+rust::String TagEditor::art_status() const {
+    using ArtAction = app::TagEditorModel::ArtAction;
+    const app::TagEditorModel& model = impl_->model;
+    switch (model.artAction()) {
+        case ArtAction::Remove:
+            return out(app::tr("The cover will be removed when you save."));
+        case ArtAction::Replace:
+            return out(app::tr("The chosen image will replace the file's cover."));
+        case ArtAction::Keep:
+            break;
+    }
+    if (!model.embeddedArt().empty()) {
+        return out(app::tr("The file carries its own cover image."));
+    }
+    return out(model.artFromFolder()
+                   ? app::tr("This album's picture comes from a file in its folder; it is not "
+                             "stored in this file.")
+                   : app::tr("The file carries no cover image."));
+}
+
+bool TagEditor::art_can_remove() const {
+    return impl_->model.artAction() == app::TagEditorModel::ArtAction::Keep &&
+           !impl_->model.embeddedArt().empty();
+}
+
+bool TagEditor::art_can_keep() const {
+    return impl_->model.artAction() != app::TagEditorModel::ArtAction::Keep;
+}
+
+void TagEditor::remove_art() { impl_->model.removeArt(); }
+void TagEditor::keep_art() { impl_->model.keepArt(); }
+
+void TagEditor::replace_art(rust::Slice<const std::uint8_t> bytes) {
+    std::vector<std::byte> copy(bytes.size());
+    std::memcpy(copy.data(), bytes.data(), bytes.size());
+    impl_->model.replaceArt(std::move(copy));
+}
+
+bool        TagEditor::supports_chapters() const { return impl_->model.supportsChapters(); }
+std::size_t TagEditor::chapter_count() const { return impl_->model.chapters().size(); }
+
+rust::String TagEditor::chapter_time(std::size_t row) const {
+    const auto& chapters = impl_->model.chapters();
+    return out(row < chapters.size() ? app::TagEditorModel::timeText(chapters[row].startMs)
+                                     : std::string{});
+}
+
+rust::String TagEditor::chapter_title(std::size_t row) const {
+    const auto& chapters = impl_->model.chapters();
+    return out(row < chapters.size() ? chapters[row].title : std::string{});
+}
+
+std::int32_t TagEditor::highlighted_chapter() const { return impl_->model.highlightedChapter(); }
+
+rust::String TagEditor::set_chapter_time(std::size_t row, rust::Str text_) {
+    if (row >= impl_->model.chapters().size()) {
+        return out(std::string_view{});
+    }
+    if (const auto parsed = app::TagEditorModel::millisecondsFrom(
+            std::string_view(text_.data(), text_.size()))) {
+        impl_->model.setChapterStart(row, *parsed);
+    }
+    return chapter_time(row);
+}
+
+void TagEditor::set_chapter_title(std::size_t row, rust::Str title) {
+    if (row < impl_->model.chapters().size()) {
+        impl_->model.setChapterTitle(row, text(title));
+    }
+}
+
+void TagEditor::add_chapter() { impl_->model.addChapter(); }
+
+void TagEditor::remove_chapter(std::size_t row) {
+    if (row < impl_->model.chapters().size()) {
+        impl_->model.removeChapter(row);
+    }
+}
+
+bool TagEditor::changed() const { return impl_->model.changed(); }
+
+void TagEditor::save() {
+    Impl& impl = *impl_;
+    if (impl.model.batch()) {
+        impl.session.editTags(impl.ids, impl.model.buildChanges(), app::Session::TagEditMode::merge);
+        return;
+    }
+    const std::optional<ChapterList> chapters = impl.model.buildChapters();
+    impl.session.editTags(impl.ids, impl.model.build(), app::Session::TagEditMode::replace,
+                          chapters ? &*chapters : nullptr);
+}
+
+std::unique_ptr<TagEditor> Player::tag_editor(rust::Slice<const std::uint64_t> ids) {
+    std::vector<TrackId>              wanted  = tracks(ids);
+    std::vector<app::TagEditorSource> sources = impl_->session->tagEditorSources(wanted);
+    if (sources.empty()) {
+        return nullptr;
+    }
+    return std::make_unique<TagEditor>(std::unique_ptr<TagEditor::Impl>(new TagEditor::Impl{
+        *impl_->session, std::move(wanted), app::TagEditorModel(std::move(sources))}));
+}
+
+namespace {
+
+std::vector<Url> urls(rust::Slice<const rust::String> files) {
+    std::vector<Url> parsed;
+    parsed.reserve(files.size());
+    for (const rust::String& file : files) {
+        if (std::optional<Url> url = Url::parse(std::string(file))) {
+            parsed.push_back(std::move(*url));
+        }
+    }
+    return parsed;
+}
+
+}  // namespace
+
+void Player::rebuild_chapter_rows(rust::Slice<const rust::String> files) {
+    impl_->session->rebuildChapterRows(urls(files));
+}
+
+rust::String Player::chapters_heading(rust::Slice<const rust::String> files) const {
+    if (const std::vector<Url> parsed = urls(files); parsed.size() == 1) {
+        return out(app::fmt(app::tr("The chapters of \xE2\x80\x9C%s\xE2\x80\x9D changed."),
+                            parsed.front().fileName()));
+    }
+    return out(app::fmt(
+        app::trn("The chapters of %zu file changed.", "The chapters of %zu files changed.",
+                 files.size()),
+        files.size()));
+}
 
 // --- preferences -----------------------------------------------------------------
 
