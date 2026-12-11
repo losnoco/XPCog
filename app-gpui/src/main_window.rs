@@ -132,7 +132,7 @@ impl MainWindow {
         this
     }
 
-    fn selection(&self, cx: &App) -> Vec<u64> {
+    pub fn selection(&self, cx: &App) -> Vec<u64> {
         self.table.read(cx).selected_tracks(cx)
     }
 

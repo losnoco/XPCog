@@ -16,14 +16,20 @@ pub fn run(arguments: Vec<String>) -> c_int {
         println!("{}", ffi::version_banner());
         return 0;
     }
+    crate::logging::install();
+
+    #[cfg(feature = "selftest")]
+    let rehearsal = arguments.iter().any(|a| a == "--selftest");
+    #[cfg(not(feature = "selftest"))]
+    let rehearsal = false;
+
     let opened: Vec<String> = arguments.into_iter().filter(|a| !a.starts_with('-')).collect();
 
     application().with_assets(crate::assets::Assets).run(move |cx: &mut App| {
         gpui_kit::init(cx);
-
         crate::commands::bind_keys(cx);
 
-        let player = Player::new(cx);
+        let player = Player::new(rehearsal, cx);
         let window_player = player.clone();
         let (width, height) = saved_size(&player.read(cx).setting(GEOMETRY_KEY));
         let options = WindowOptions {
@@ -36,10 +42,9 @@ pub fn run(arguments: Vec<String>) -> c_int {
             app_id: Some(ffi::desktop_id()),
             ..TitleBar::window_options()
         };
-        gpui_kit::open_window(options, cx, move |window, cx| {
+        let window = gpui_kit::open_window(options, cx, move |window, cx| {
             cx.new(|cx| MainWindow::new(window_player, window, cx))
-        })
-        .detach();
+        });
 
         player.update(cx, |player, _| {
             player.start(0);
@@ -47,7 +52,19 @@ pub fn run(arguments: Vec<String>) -> c_int {
                 open(player, &opened);
             }
         });
+
+        #[cfg(feature = "selftest")]
+        if rehearsal {
+            crate::selftest::start(player, window, cx);
+            return;
+        }
+        window.detach();
     });
+
+    #[cfg(feature = "selftest")]
+    if rehearsal {
+        return crate::selftest::exit_code();
+    }
     0
 }
 

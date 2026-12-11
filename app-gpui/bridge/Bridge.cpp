@@ -13,11 +13,13 @@
 #include "xpcog/core/Settings.hpp"
 #include "xpcog/core/UndoStack.hpp"
 #include "xpcog/core/Version.hpp"
+#include "xpcog/core/audio/OfflineOutput.hpp"
 #include "xpcog/platform/DesktopIdentity.hpp"
 #include "xpcog/platform/EventPump.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -102,6 +104,7 @@ struct Player::Impl {
     explicit Impl(rust::Box<Sink> s) : sink(std::move(s)) {}
 
     rust::Box<Sink>                 sink;
+    bool                            rehearsal = false;
     std::unique_ptr<ISettingsStore> store;
     std::unique_ptr<Settings>       settings;
     std::unique_ptr<PluginRegistry> registry;
@@ -206,10 +209,12 @@ void Player::Impl::wire() {
     });
 }
 
-Player::Player(rust::Box<Sink> sink) : impl_(std::make_unique<Impl>(std::move(sink))) {
+Player::Player(rust::Box<Sink> sink, bool rehearsal)
+    : impl_(std::make_unique<Impl>(std::move(sink))) {
     platform::applyDesktopIdentity();
 
-    impl_->store    = platform::makeNativeSettingsStore();
+    impl_->rehearsal = rehearsal;
+    impl_->store = rehearsal ? makeMemorySettingsStore() : platform::makeNativeSettingsStore();
     impl_->settings = std::make_unique<Settings>(*impl_->store);
     impl_->settings->applyMigrations();
 
@@ -220,10 +225,24 @@ Player::Player(rust::Box<Sink> sink) : impl_(std::make_unique<Impl>(std::move(si
     impl_->registry->setSettings(impl_->settings.get());
     registerAllCodecs(*impl_->registry);
 
+    app::Session::Options options;
+    if (rehearsal) {
+        const std::filesystem::path data =
+            std::filesystem::temp_directory_path() / "xpcog-gpui-selftest" /
+            std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+        std::filesystem::create_directories(data);
+        options.dataDirectory  = data.string();
+        options.cacheDirectory = (data / "cache").string();
+        // Eight times real time: a test that waits for a track to end waits
+        // an eighth as long.
+        options.makeOutput = [](RingBuffer& ring) { return makeOfflineOutput(ring, 8.0); };
+    }
+
     Sink* to        = &*impl_->sink;
     impl_->session = std::make_unique<app::Session>(
         *impl_->registry, *impl_->settings,
-        [to](std::function<void()> work) { to->post(std::make_unique<Task>(std::move(work))); });
+        [to](std::function<void()> work) { to->post(std::make_unique<Task>(std::move(work))); },
+        std::move(options));
 
     impl_->wire();
 }
@@ -235,14 +254,16 @@ Player::~Player() {
     impl_->session.reset();
 }
 
-std::unique_ptr<Player> make_player(rust::Box<Sink> sink) {
-    return std::make_unique<Player>(std::move(sink));
+std::unique_ptr<Player> make_player(rust::Box<Sink> sink, bool rehearsal) {
+    return std::make_unique<Player>(std::move(sink), rehearsal);
 }
 
 // --- lifecycle -------------------------------------------------------------------
 
 void Player::start(std::size_t nativeWindow) {
-    impl_->session->attachDesktop(reinterpret_cast<void*>(nativeWindow));
+    if (!impl_->rehearsal) {
+        impl_->session->attachDesktop(reinterpret_cast<void*>(nativeWindow));
+    }
     impl_->session->start();
 }
 

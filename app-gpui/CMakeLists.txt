@@ -23,10 +23,20 @@ FetchContent_Declare(Corrosion
     GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(Corrosion)
 
+# The self-test is part of the player's own binary -- `xpcog-gpui --selftest`
+# -- because what it tests is that binary: the window, the bridge and the link
+# line together. It is compiled in wherever the tests are built and nowhere
+# else, so a build made with XPCOG_BUILD_TESTS=OFF carries none of it.
+set(_xpcog_gpui_features "")
+if(XPCOG_BUILD_TESTS)
+    list(APPEND _xpcog_gpui_features selftest)
+endif()
+
 corrosion_import_crate(
     MANIFEST_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml"
     CRATES        xpcog_gpui
     CRATE_TYPES   staticlib
+    FEATURES      ${_xpcog_gpui_features}
     LOCKED)
 
 # src/ffi.rs is the one file with a #[cxx::bridge] in it. This generates the C++

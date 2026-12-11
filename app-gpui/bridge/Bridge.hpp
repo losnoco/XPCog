@@ -61,7 +61,7 @@ private:
 
 class Player {
 public:
-    explicit Player(rust::Box<Sink> sink);
+    Player(rust::Box<Sink> sink, bool rehearsal);
     ~Player();
 
     Player(const Player&)            = delete;
@@ -168,7 +168,12 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-[[nodiscard]] std::unique_ptr<Player> make_player(rust::Box<Sink> sink);
+/// `rehearsal` is the self-test's player: settings kept in memory, a library in
+/// a temporary directory, an output that plays to nowhere, and no desktop
+/// integration -- so a test run neither reads nor writes the listener's own
+/// profile, makes no sound, and does not show up as a second player in the
+/// desktop's media controls.
+[[nodiscard]] std::unique_ptr<Player> make_player(rust::Box<Sink> sink, bool rehearsal);
 
 // --- what needs no player ------------------------------------------------
 

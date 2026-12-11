@@ -44,10 +44,12 @@ pub struct Player {
 impl EventEmitter<Event> for Player {}
 
 impl Player {
-    pub fn new(cx: &mut App) -> Entity<Self> {
+    /// `rehearsal` is the self-test's player; `Bridge.hpp`'s `make_player` says
+    /// what that changes.
+    pub fn new(rehearsal: bool, cx: &mut App) -> Entity<Self> {
         cx.new(|cx| {
             let (sink, mut messages) = events::channel();
-            let inner = ffi::make_player(sink);
+            let inner = ffi::make_player(sink, rehearsal);
 
             let drain = cx.spawn(async move |this, cx| {
                 while let Some(message) = messages.next().await {

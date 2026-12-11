@@ -581,6 +581,37 @@ if(XPCOG_BUILD_GTK_APP)
     endif()
 endif()
 
+# ---------------------------------------------------------------------------
+# xpcog-gpui --selftest: the GPUI player walking its own interface.
+#
+# Not a separate executable. The crate is a static library that only the
+# player's link line completes, so the thing that can be run is the player,
+# and the walk is compiled into it wherever tests are built
+# (app-gpui/CMakeLists.txt). It opens a real window, so like the GTK suite it
+# is one entry, under Xvfb where there is one. The player it drives plays to
+# nowhere and keeps its settings in memory.
+# ---------------------------------------------------------------------------
+if(TARGET xpcog-gpui)
+    find_program(XPCOG_XVFB_RUN NAMES xvfb-run)
+    if(XPCOG_XVFB_RUN)
+        add_test(NAME "the GPUI player walks its interface"
+                 COMMAND "${XPCOG_XVFB_RUN}" -a "$<TARGET_FILE:xpcog-gpui>" --selftest)
+        # GPUI tries Wayland first, as GTK does, and on a Wayland desktop the
+        # window would open on the real screen.
+        set_tests_properties("the GPUI player walks its interface"
+                             PROPERTIES ENVIRONMENT_MODIFICATION "WAYLAND_DISPLAY=unset:"
+                                        RESOURCE_LOCK xvfb)
+    elseif(UNIX AND DEFINED ENV{CI})
+        message(FATAL_ERROR
+            "xvfb-run not found, and CI is set: the GPUI self-test would have no "
+            "display. Install xvfb.")
+    else()
+        add_test(NAME "the GPUI player walks its interface"
+                 COMMAND "$<TARGET_FILE:xpcog-gpui>" --selftest)
+    endif()
+    set_tests_properties("the GPUI player walks its interface" PROPERTIES TIMEOUT 180)
+endif()
+
 # Every test binary learns whether FFmpeg is built: the chapter cases accept
 # fragments only in the build the decoder does, and the cases whose fixtures
 # only FFmpeg can decode (WAV above all) compile out of the minimal build

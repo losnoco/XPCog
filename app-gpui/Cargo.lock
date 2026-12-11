@@ -8848,6 +8848,7 @@ dependencies = [
  "cxx",
  "futures",
  "gpui-kit",
+ "log",
 ]
 
 [[package]]

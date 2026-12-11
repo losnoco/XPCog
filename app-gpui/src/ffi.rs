@@ -149,7 +149,7 @@ pub mod ffi {
         fn run(self: Pin<&mut Task>);
 
         type Player;
-        fn make_player(sink: Box<Sink>) -> UniquePtr<Player>;
+        fn make_player(sink: Box<Sink>, rehearsal: bool) -> UniquePtr<Player>;
 
         fn start(self: Pin<&mut Player>, native_window: usize);
         fn tick(self: Pin<&mut Player>);

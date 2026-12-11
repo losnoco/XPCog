@@ -23,6 +23,13 @@ crate-type = ["staticlib", "rlib"]
 gpui-kit = "=0.13.0"
 cxx = "1.0"
 futures = "0.3"
+log = "0.4"
+
+[features]
+# The self-test: `xpcog-gpui --selftest` walks the real interface on a player
+# that plays to nowhere. Turned on by CMake wherever tests are built, and left
+# out of a build that has none.
+selftest = []
 
 [dev-dependencies]
 gpui-kit = { version = "=0.13.0", features = ["test-support"] }

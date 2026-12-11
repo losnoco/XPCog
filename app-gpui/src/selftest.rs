@@ -1,0 +1,237 @@
+//! `xpcog-gpui --selftest`: the interface, walked.
+//!
+//! The real window on the real platform, over a player that plays to nowhere
+//! and keeps its settings in memory. It is the counterpart of the GTK player's
+//! `xpcog-gtk-tests`: open everything, do the things a listener does, and fail
+//! on any step that did not come out as expected or any error GPUI logged on
+//! the way. Needs a display; ctest runs it under Xvfb.
+//!
+//! `XPCOG_SELFTEST_HOLD=<step>` stops at the named step for a few seconds, so
+//! that the screen can be looked at — or photographed — in that state.
+
+use std::ffi::c_int;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicI32, Ordering};
+use std::time::{Duration, Instant};
+
+use gpui_kit::{AnyWindowHandle, App, AsyncApp, Entity, Result, Task};
+
+use crate::commands::{self, Command};
+use crate::ffi::ffi;
+use crate::main_window::MainWindow;
+use crate::player::Player;
+
+static EXIT: AtomicI32 = AtomicI32::new(1);
+
+pub fn exit_code() -> c_int {
+    EXIT.load(Ordering::Relaxed)
+}
+
+pub fn start(
+    player: Entity<Player>,
+    window: Task<Result<(AnyWindowHandle, Entity<MainWindow>)>>,
+    cx: &mut App,
+) {
+    cx.spawn(async move |cx| {
+        let mut walk = match window.await {
+            Ok((handle, view)) => Walk { cx: cx.clone(), handle, view, player, failures: Vec::new() },
+            Err(error) => {
+                eprintln!("selftest: the window did not open: {error}");
+                cx.update(|cx| cx.quit());
+                return;
+            }
+        };
+        // Counted from here: what the platform says while it starts up is about
+        // the display it found (a bare Xvfb has no pointer device, and GPUI
+        // calls that an error), not about the interface.
+        let before = crate::logging::errors();
+        walk.run().await;
+
+        let errors = crate::logging::errors() - before;
+        if errors > 0 {
+            walk.failures.push(format!("{errors} error(s) were logged"));
+        }
+        for failure in &walk.failures {
+            eprintln!("selftest: FAILED: {failure}");
+        }
+        if walk.failures.is_empty() {
+            eprintln!("selftest: passed");
+            EXIT.store(0, Ordering::Relaxed);
+        }
+        cx.update(|cx| cx.quit());
+    })
+    .detach();
+}
+
+struct Walk {
+    cx: AsyncApp,
+    handle: AnyWindowHandle,
+    view: Entity<MainWindow>,
+    player: Entity<Player>,
+    failures: Vec<String>,
+}
+
+impl Walk {
+    async fn run(&mut self) {
+        let tracks = fixtures(5);
+        let count = tracks.len();
+
+        // Opening files reads them on another thread; the rows arrive later.
+        self.player.update(&mut self.cx, |player, _| player.ffi_mut().add_paths(&tracks, -1));
+        self.until("the opened files become rows", |walk| walk.rows() == count).await;
+        let title = self.player.read_with(&self.cx, |player, _| player.ffi().cell_text(0, 2));
+        self.check(&format!("the first row is titled for its file (it says {title:?})"), |_| {
+            title.starts_with("tone-1")
+        });
+        self.hold("playlist").await;
+
+        // Select All, by the command a menu item or Ctrl+A sends.
+        self.command(commands::ids().edit_select_all);
+        self.settle().await;
+        self.check("Select All selects every row", |walk| walk.selection().len() == count);
+        self.hold("selected").await;
+
+        // Play, by the transport's command.
+        self.command(commands::ids().playback_play_pause);
+        self.until("playback starts", |walk| {
+            walk.player.read_with(&walk.cx, |player, _| player.playing && !player.paused)
+        })
+        .await;
+        self.until("the clock moves", |walk| {
+            walk.player.read_with(&walk.cx, |player, _| player.position > 0.0 && player.duration > 0.0)
+        })
+        .await;
+        self.check("the window is titled for the track", |walk| {
+            walk.player.read_with(&walk.cx, |player, _| player.now.display.contains("tone-"))
+        });
+        self.hold("playing").await;
+
+        self.command(commands::ids().playback_play_pause);
+        self.until("playback pauses", |walk| {
+            walk.player.read_with(&walk.cx, |player, _| player.paused)
+        })
+        .await;
+
+        self.command(commands::ids().playback_stop);
+        self.until("playback stops", |walk| {
+            walk.player.read_with(&walk.cx, |player, _| !player.playing)
+        })
+        .await;
+
+        // A second playlist, and back.
+        self.command(commands::ids().file_new_playlist);
+        self.until("New Playlist adds a tab", |walk| walk.tabs() == 2).await;
+        self.check("the new playlist is the one shown, and empty", |walk| walk.rows() == 0);
+        self.command(commands::ids().view_previous_playlist);
+        self.until("Previous Playlist shows the first again", |walk| walk.rows() == count).await;
+        self.hold("tabs").await;
+
+        // Remove, and take it back.
+        self.command(commands::ids().edit_select_all);
+        self.settle().await;
+        self.command(commands::ids().edit_remove);
+        self.until("Remove empties the playlist", |walk| walk.rows() == 0).await;
+        self.command(commands::ids().edit_undo);
+        self.until("Undo puts the tracks back", |walk| walk.rows() == count).await;
+    }
+
+    fn rows(&self) -> usize {
+        self.player.read_with(&self.cx, |player, _| player.ffi().row_count())
+    }
+
+    fn tabs(&self) -> usize {
+        self.player.read_with(&self.cx, |player, _| player.ffi().playlist_tabs().len())
+    }
+
+    fn selection(&self) -> Vec<u64> {
+        self.view.read_with(&self.cx, |view, cx| view.selection(cx))
+    }
+
+    /// Sends a command the way a menu item does.
+    fn command(&mut self, id: i32) {
+        let sent = self.handle.update(&mut self.cx, |_, window, cx| {
+            window.dispatch_action(Box::new(Command(id)), cx);
+        });
+        if sent.is_err() {
+            self.failures.push(format!("{}: the window is gone", ffi::command_label(id)));
+        }
+    }
+
+    fn check(&mut self, what: &str, holds: impl Fn(&Self) -> bool) {
+        if holds(self) {
+            eprintln!("selftest: ok: {what}");
+        } else {
+            self.failures.push(what.to_owned());
+        }
+    }
+
+    /// Waits for `holds`, and records a failure if it never does.
+    async fn until(&mut self, what: &str, holds: impl Fn(&Self) -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !holds(self) {
+            if Instant::now() >= deadline {
+                self.failures.push(format!("{what}: not within ten seconds"));
+                return;
+            }
+            self.sleep(Duration::from_millis(20)).await;
+        }
+        eprintln!("selftest: ok: {what}");
+    }
+
+    /// Long enough for a dispatched action and what it queued to be carried out.
+    async fn settle(&mut self) {
+        self.sleep(Duration::from_millis(100)).await;
+    }
+
+    async fn sleep(&self, duration: Duration) {
+        self.cx.background_executor().timer(duration).await;
+    }
+
+    async fn hold(&mut self, step: &str) {
+        if std::env::var("XPCOG_SELFTEST_HOLD").is_ok_and(|held| held == step) {
+            eprintln!("selftest: holding at {step}");
+            self.sleep(Duration::from_secs(4)).await;
+        }
+    }
+}
+
+/// `count` short WAV files in a fresh temporary directory: a tone each, of
+/// different pitches and lengths, named so that their order is their number.
+fn fixtures(count: usize) -> Vec<String> {
+    let directory: PathBuf = std::env::temp_dir()
+        .join("xpcog-gpui-selftest")
+        .join(format!("music-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).expect("a temporary directory can be made");
+    (1..=count)
+        .map(|n| {
+            let path = directory.join(format!("tone-{n}.wav"));
+            std::fs::write(&path, wav(220.0 * n as f32, 2 + n as u32)).expect("a fixture can be written");
+            path.to_string_lossy().into_owned()
+        })
+        .collect()
+}
+
+/// A mono 16-bit sine at 8 kHz: small, and every decoder's first format.
+fn wav(frequency: f32, seconds: u32) -> Vec<u8> {
+    const RATE: u32 = 8000;
+    let frames = RATE * seconds;
+    let data_bytes = frames * 2;
+    let mut out = Vec::with_capacity(44 + data_bytes as usize);
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&(36 + data_bytes).to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt ");
+    out.extend_from_slice(&16u32.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    out.extend_from_slice(&1u16.to_le_bytes()); // mono
+    out.extend_from_slice(&RATE.to_le_bytes());
+    out.extend_from_slice(&(RATE * 2).to_le_bytes());
+    out.extend_from_slice(&2u16.to_le_bytes());
+    out.extend_from_slice(&16u16.to_le_bytes());
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&data_bytes.to_le_bytes());
+    for frame in 0..frames {
+        let phase = frame as f32 * frequency * std::f32::consts::TAU / RATE as f32;
+        out.extend_from_slice(&((phase.sin() * 8000.0) as i16).to_le_bytes());
+    }
+    out
+}

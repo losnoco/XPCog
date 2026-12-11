@@ -10,11 +10,14 @@ mod assets;
 mod commands;
 mod events;
 mod ffi;
+mod logging;
 mod main_window;
 mod paint;
 mod player;
 mod playlist_table;
 mod seek_bar;
+#[cfg(feature = "selftest")]
+mod selftest;
 mod tr;
 
 use std::ffi::{CStr, c_char, c_int};
