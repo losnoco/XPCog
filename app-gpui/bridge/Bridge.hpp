@@ -138,7 +138,8 @@ public:
 
     /// Session::attachDesktop and Session::start, in that order. `nativeWindow`
     /// is the HWND on Windows and zero elsewhere.
-    void start(std::size_t nativeWindow);
+    void start();
+    void set_window(std::size_t nativeWindow);
     void tick();
     /// platform::pumpEvents; see that header for why a frontend calls it.
     void pump();

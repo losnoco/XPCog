@@ -27,6 +27,10 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 log = "0.4"
 smallvec = "1"
 
+[target.'cfg(target_os = "windows")'.dependencies]
+# For the main window's HWND, which the taskbar button's overlay is drawn on.
+raw-window-handle = "0.6"
+
 [features]
 # The self-test: `xpcog-gpui --selftest` walks the real interface on a player
 # that plays to nowhere. Turned on by CMake wherever tests are built, and left

@@ -109,6 +109,13 @@ public:
     /// no handle, pass nullptr.
     void attachDesktop(void* nativeWindow);
 
+    /// Tells the taskbar button's integration which window is the player's
+    /// now; nullptr for none. For a frontend whose main window does not last
+    /// the run. The rest of what attachDesktop() made stays bound to the
+    /// window that was given: hand that one a window that outlives them all
+    /// (platform/AnchorWindow.hpp).
+    void setTaskbarWindow(void* nativeWindow);
+
     /// Loads the saved playlist, puts the last session back, and starts the
     /// remote server. After attachDesktop() and after the frontend has
     /// subscribed to the signals below, since both are told things here.

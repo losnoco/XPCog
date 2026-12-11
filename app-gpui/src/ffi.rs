@@ -385,7 +385,12 @@ pub mod ffi {
         type Player;
         fn make_player(sink: Box<Sink>, rehearsal: bool) -> UniquePtr<Player>;
 
-        fn start(self: Pin<&mut Player>, native_window: usize);
+        /// Attaches the desktop (media keys, the now-playing card, the tray) and
+        /// puts the last session back. Once, on the interface thread.
+        fn start(self: Pin<&mut Player>);
+        /// Which native window is the player's main one now, for the taskbar
+        /// button; 0 for none. An HWND on Windows, and unused elsewhere.
+        fn set_window(self: Pin<&mut Player>, native_window: usize);
         fn tick(self: Pin<&mut Player>);
         fn pump(self: Pin<&mut Player>);
         fn save(self: Pin<&mut Player>);

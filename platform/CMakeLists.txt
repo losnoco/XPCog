@@ -43,6 +43,7 @@ if(WIN32)
         src/windows/WindowsFileManager.cpp
         src/windows/WindowsAccentColour.cpp
         src/windows/WindowsTrayIcon.cpp
+        src/windows/AnchorWindow.cpp
         src/windows/WindowsSingleInstance.cpp
         src/common/NullDesktopIdentity.cpp
         src/windows/WindowsTaskbarIntegration.cpp
@@ -85,6 +86,7 @@ elseif(UNIX)
         src/linux/DesktopIdentity.cpp
         src/linux/GDbusNotifier.cpp
         src/linux/GDbusSingleInstance.cpp
+        src/common/NullAnchorWindow.cpp
         src/linux/GlibEventPump.cpp
         src/common/NullSecretStore.cpp
         src/common/NullNotifier.cpp)
@@ -159,6 +161,7 @@ else()
         src/common/NullAccentColour.cpp
         src/common/NullEventPump.cpp
         src/common/NullSingleInstance.cpp
+        src/common/NullAnchorWindow.cpp
         src/common/CommonSettings.cpp)
 endif()
 

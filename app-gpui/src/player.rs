@@ -114,10 +114,10 @@ impl Player {
 
     /// Attaches the desktop integration and puts the last session back. Once,
     /// after the window exists and the views have subscribed.
-    pub fn start(&mut self, native_window: usize) {
+    pub fn start(&mut self) {
         if !self.started {
             self.started = true;
-            self.ffi_mut().start(native_window);
+            self.ffi_mut().start();
         }
     }
 

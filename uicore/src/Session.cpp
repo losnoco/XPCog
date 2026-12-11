@@ -181,6 +181,12 @@ Session::~Session() {
     waveforms_.reset();
 }
 
+void Session::setTaskbarWindow(void* nativeWindow) {
+    if (taskbar_) {
+        taskbar_->setWindow(nativeWindow);
+    }
+}
+
 void Session::attachDesktop(void* nativeWindow) {
     media_   = platform::MediaIntegration::create(dispatch_, nativeWindow);
     taskbar_ = platform::TaskbarIntegration::create(nativeWindow);

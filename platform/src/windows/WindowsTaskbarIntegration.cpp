@@ -247,8 +247,27 @@ public:
         }
     }
 
+    void setWindow(void* nativeWindow) override {
+        const HWND window = static_cast<HWND>(nativeWindow);
+        if (window == window_) {
+            return;
+        }
+        // Nothing to take off the old window: this is called when it has
+        // gone, or is about to, and its taskbar button with it.
+        window_ = window;
+        if (window_ == nullptr) {
+            return;
+        }
+        setPlaybackState(playing_, paused_);
+        if (progress_ >= 0.0) {
+            setProgress(progress_);
+        }
+    }
+
     void setPlaybackState(bool playing, bool paused) override {
-        if (taskbar_ == nullptr) {
+        playing_ = playing;
+        paused_  = paused;
+        if (taskbar_ == nullptr || window_ == nullptr) {
             return;
         }
         if (!playing) {
@@ -272,10 +291,11 @@ public:
     }
 
     void setProgress(double fraction) override {
-        if (taskbar_ == nullptr) {
+        const auto clamped = std::clamp(fraction, 0.0, 1.0);
+        progress_          = clamped;
+        if (taskbar_ == nullptr || window_ == nullptr) {
             return;
         }
-        const auto clamped = std::clamp(fraction, 0.0, 1.0);
         taskbar_->SetProgressState(window_, TBPF_NORMAL);
         taskbar_->SetProgressValue(
             window_, static_cast<ULONGLONG>(clamped * kProgressResolution),
@@ -283,7 +303,8 @@ public:
     }
 
     void clearProgress() override {
-        if (taskbar_ != nullptr) {
+        progress_ = -1.0;
+        if (taskbar_ != nullptr && window_ != nullptr) {
             taskbar_->SetProgressState(window_, TBPF_NOPROGRESS);
         }
     }
@@ -299,14 +320,17 @@ private:
     HWND           window_  = nullptr;
     ITaskbarList3* taskbar_ = nullptr;
     HICON          overlay_ = nullptr;
+
+    // What was last asked for, so that a new window can be given it.
+    bool   playing_  = false;
+    bool   paused_   = false;
+    double progress_ = -1.0;  // negative: none
 };
 
 }  // namespace
 
 std::unique_ptr<TaskbarIntegration> TaskbarIntegration::create(void* nativeWindow) {
-    if (nativeWindow == nullptr) {
-        return std::make_unique<TaskbarIntegration>();
-    }
+    // With no window too: one may be given later, through setWindow().
     return std::make_unique<WindowsTaskbarIntegration>(static_cast<HWND>(nativeWindow));
 }
 

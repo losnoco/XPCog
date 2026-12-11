@@ -8850,6 +8850,7 @@ dependencies = [
  "gpui-kit",
  "image",
  "log",
+ "raw-window-handle",
  "smallvec",
 ]
 

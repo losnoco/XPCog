@@ -41,7 +41,7 @@ pub fn run(arguments: Vec<String>) -> c_int {
         let shell = Shell::install(player.clone(), cx);
 
         player.update(cx, |player, _| {
-            player.start(0);
+            player.start();
             if !opened.is_empty() {
                 open(player, &opened);
             }

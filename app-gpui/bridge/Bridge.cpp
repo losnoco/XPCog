@@ -38,6 +38,7 @@
 #include "xpcog/core/net/HttpClient.hpp"
 #include "xpcog/core/remote/RemoteServer.hpp"
 #include "xpcog/core/scrobble/Scrobbler.hpp"
+#include "xpcog/platform/AnchorWindow.hpp"
 #include "xpcog/platform/DesktopIdentity.hpp"
 #include "xpcog/platform/EventPump.hpp"
 #include "xpcog/platform/Notifier.hpp"
@@ -495,9 +496,18 @@ std::unique_ptr<Player> make_player(rust::Box<Sink> sink, bool rehearsal) {
 
 // --- lifecycle -------------------------------------------------------------------
 
-void Player::start(std::size_t nativeWindow) {
+void Player::set_window(std::size_t nativeWindow) {
     if (!impl_->rehearsal) {
-        impl_->session->attachDesktop(reinterpret_cast<void*>(nativeWindow));
+        impl_->session->setTaskbarWindow(reinterpret_cast<void*>(nativeWindow));
+    }
+}
+
+void Player::start() {
+    if (!impl_->rehearsal) {
+        // Bound to a window that lasts the run, not to the main window: that
+        // one is closed for the mini player and for the tray, and the media
+        // keys have to go on working while it is.
+        impl_->session->attachDesktop(platform::anchorWindow());
         impl_->makePresence();
         if (instance()) {
             // A later launch: take what it brought, and come forward whether

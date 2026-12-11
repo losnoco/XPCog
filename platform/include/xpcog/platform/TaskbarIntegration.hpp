@@ -45,6 +45,12 @@ public:
     virtual ~TaskbarIntegration() = default;
 
     /// Playing, paused, or neither. Draws the badge.
+    /// Points the integration at another top-level window, or at none with
+    /// nullptr. For an interface whose main window is closed and opened
+    /// again while the player runs: the taskbar button belongs to a window,
+    /// and what was shown on the old one is put on the new one.
+    virtual void setWindow(void* nativeWindow) { (void)nativeWindow; }
+
     virtual void setPlaybackState(bool playing, bool paused) {
         (void)playing;
         (void)paused;

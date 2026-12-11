@@ -222,6 +222,7 @@ impl Shell {
                         window.remove_window();
                     })
                     .ok();
+                self.player.update(cx, |player, _| player.ffi_mut().set_window(0));
             }
         } else {
             if let Some(mini) = self.mini.take() {
@@ -235,6 +236,7 @@ impl Shell {
     /// it remembers. Either the player lives on in the tray or this is the end.
     pub fn main_closed(&mut self, cx: &mut Context<Self>) {
         self.main = None;
+        self.player.update(cx, |player, _| player.ffi_mut().set_window(0));
         if self.mini.is_some() {
             return;
         }
@@ -271,6 +273,25 @@ impl Shell {
         });
         cx.quit();
     }
+}
+
+/// The window as the operating system names it, for what has to be told which
+/// window is the player's: an HWND on Windows. Nothing elsewhere asks, so
+/// elsewhere it is 0.
+#[cfg(target_os = "windows")]
+pub fn native_window(window: &gpui_kit::Window) -> usize {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    // Named in full: `Window` has a method of its own called `window_handle`,
+    // and it answers with GPUI's handle, not the system's.
+    match HasWindowHandle::window_handle(window).map(|handle| handle.as_raw()) {
+        Ok(RawWindowHandle::Win32(handle)) => handle.hwnd.get() as usize,
+        _ => 0,
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn native_window(_: &gpui_kit::Window) -> usize {
+    0
 }
 
 /// `width,height` as the last run left it, or the size the window starts at.

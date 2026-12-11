@@ -131,6 +131,8 @@ impl Focusable for MainWindow {
 
 impl MainWindow {
     pub fn new(player: Entity<Player>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let native = crate::desktop::native_window(window);
+        player.update(cx, |player, _| player.ffi_mut().set_window(native));
         let table = cx.new(|cx| PlaylistTable::new(player.clone(), cx));
         let seek = {
             let player = player.clone();
