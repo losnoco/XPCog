@@ -14,7 +14,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 
-use gpui_kit::{AnyWindowHandle, App, AsyncApp, Entity};
+use gpui_kit::component::Theme;
+use gpui_kit::{AnyWindowHandle, App, AsyncApp, Entity, Hsla, Rgba};
 
 use crate::commands::{self, Command};
 use crate::desktop::Shell;
@@ -22,6 +23,7 @@ use crate::ffi::ffi;
 use crate::main_window::MainWindow;
 use crate::panes::SidePage;
 use crate::player::Player;
+use crate::theme::{self, ThemeDriver, palette};
 
 static EXIT: AtomicI32 = AtomicI32::new(1);
 
@@ -305,6 +307,45 @@ impl Walk {
         })
         .await;
 
+        // The colours from the cover: the fixtures' folder has one, mostly
+        // grey with a block of teal, and teal is what has to come out of it.
+        // While paused, so that the track -- and its cover -- stays put.
+        let plain = self.cx.update(|cx| Theme::global(cx).primary);
+        self.check("the colours are the plain ones until asked for", |walk| {
+            walk.cx.update(|cx| ThemeDriver::settled(cx)) == Some(None)
+        });
+        self.player.update(&mut self.cx, |player, _| player.set_setting_bool(theme::SETTING, true));
+        self.until("the album art's colour is found and faded to", |walk| {
+            matches!(walk.cx.update(|cx| ThemeDriver::settled(cx)), Some(Some(_)))
+        })
+        .await;
+        self.check("the colour found is the cover's teal", |walk| {
+            let Some(Some(seed)) = walk.cx.update(|cx| ThemeDriver::settled(cx)) else { return false };
+            let found = palette::Oklab::from_srgb(seed);
+            let teal = palette::Oklab::from_srgb(COVER_TEAL.map(|c| f32::from(c) / 255.0));
+            (found.hue() - teal.hue()).abs() < 0.15
+        });
+        self.check("the accent took it, and what is written on it can be read", |walk| {
+            walk.cx.update(|cx| {
+                let theme = Theme::global(cx);
+                let rgb = |colour: Hsla| {
+                    let rgba = Rgba::from(colour);
+                    [rgba.r, rgba.g, rgba.b]
+                };
+                theme.primary != plain
+                    && palette::contrast(rgb(theme.primary), rgb(theme.primary_foreground))
+                        >= theme::READABLE - 0.05
+            })
+        });
+        self.hold("theme").await;
+        self.player.update(&mut self.cx, |player, _| player.set_setting_bool(theme::SETTING, false));
+        self.until("turning it off fades back to the plain colours", |walk| {
+            walk.cx.update(|cx| {
+                ThemeDriver::settled(cx) == Some(None) && Theme::global(cx).primary == plain
+            })
+        })
+        .await;
+
         self.command(commands::ids().playback_stop);
         self.until("playback stops", |walk| {
             walk.player.read_with(&walk.cx, |player, _| !player.playing)
@@ -436,6 +477,7 @@ fn fixtures(count: usize) -> Vec<String> {
         .join("xpcog-gpui-selftest")
         .join(format!("music-{}", std::process::id()));
     std::fs::create_dir_all(&directory).expect("a temporary directory can be made");
+    std::fs::write(directory.join("cover.png"), cover()).expect("a cover can be written");
     (1..=count)
         .map(|n| {
             let path = directory.join(format!("tone-{n}.wav"));
@@ -443,6 +485,26 @@ fn fixtures(count: usize) -> Vec<String> {
             path.to_string_lossy().into_owned()
         })
         .collect()
+}
+
+/// The colour the fixtures' cover is about.
+const COVER_TEAL: [u8; 3] = [0, 150, 136];
+
+/// A cover for the fixtures' folder: a grey sleeve with a teal block on it,
+/// as a PNG. Most of it is grey on purpose -- the colour to be found is the
+/// vivid one, not the common one.
+fn cover() -> Vec<u8> {
+    let picture = image::RgbaImage::from_fn(48, 48, |x, y| {
+        let [r, g, b] = if (12..36).contains(&x) && (12..36).contains(&y) {
+            COVER_TEAL
+        } else {
+            [96, 96, 98]
+        };
+        image::Rgba([r, g, b, 255])
+    });
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    picture.write_to(&mut bytes, image::ImageFormat::Png).expect("a PNG can be encoded");
+    bytes.into_inner()
 }
 
 /// A mono 16-bit sine at 8 kHz: small, and every decoder's first format.

@@ -131,6 +131,9 @@ impl Focusable for MainWindow {
 
 impl MainWindow {
     pub fn new(player: Entity<Player>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let appearance = window.observe_window_appearance(|window, cx| {
+            crate::theme::ThemeDriver::appearance_changed(window, cx);
+        });
         let native = crate::desktop::native_window(window);
         player.update(cx, |player, _| player.ffi_mut().set_window(native));
         let table = cx.new(|cx| PlaylistTable::new(player.clone(), cx));
@@ -215,6 +218,7 @@ impl MainWindow {
         };
 
         let mut subscriptions = vec![
+            appearance,
             cx.subscribe(&file_tree, |this, _, event: &FileTreeEvent, cx| match event {
                 FileTreeEvent::Activated(paths) => {
                     this.player.update(cx, |player, _| player.ffi_mut().add_paths(paths, -1));

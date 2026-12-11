@@ -183,6 +183,7 @@ public:
     void speed_set(rust::Str key, double ratio);
 
     // --- presence ----------------------------------------------------------
+    [[nodiscard]] std::int32_t accent_rgb() const;
     [[nodiscard]] bool has_tray() const;
     void               set_tray_icon(rust::Vec<TrayPicture> pictures);
     [[nodiscard]] bool closes_to_tray() const;

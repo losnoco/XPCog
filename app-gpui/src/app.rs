@@ -38,6 +38,7 @@ pub fn run(arguments: Vec<String>) -> c_int {
         cx.set_quit_mode(QuitMode::Explicit);
 
         let player = Player::new(rehearsal, cx);
+        crate::theme::ThemeDriver::install(player.clone(), cx);
         let shell = Shell::install(player.clone(), cx);
 
         player.update(cx, |player, _| {

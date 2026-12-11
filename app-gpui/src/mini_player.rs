@@ -26,7 +26,7 @@ pub struct MiniPlayer {
     volume: Entity<SliderState>,
     /// Where the seek bar is being dragged to, while it is.
     scrub: Option<f64>,
-    _subscriptions: [Subscription; 3],
+    _subscriptions: [Subscription; 4],
 }
 
 impl MiniPlayer {
@@ -54,7 +54,11 @@ impl MiniPlayer {
         let volume = cx.new(|_| {
             SliderState::new().min(0.).max(100.).step(1.).default_value((gain * 100.0) as f32)
         });
+        let appearance = window.observe_window_appearance(|window, cx| {
+            crate::theme::ThemeDriver::appearance_changed(window, cx);
+        });
         let subscriptions = [
+            appearance,
             cx.subscribe_in(&player, window, Self::on_player_event),
             cx.subscribe(&seek, |this, _, event: &SeekEvent, cx| {
                 match event {

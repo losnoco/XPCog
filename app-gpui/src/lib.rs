@@ -26,6 +26,7 @@ mod signal_inspector;
 mod tag_editor;
 #[cfg(feature = "selftest")]
 mod selftest;
+mod theme;
 mod tr;
 mod visualizers;
 

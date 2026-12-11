@@ -518,6 +518,10 @@ impl Preferences {
                 .item(close_to_tray)
                 .item(rows.toggle(tr("Keep the mini player on top"), "floatingMiniWindow"))
                 .item(
+                    rows.toggle(tr("Take the colours from the album art"), crate::theme::SETTING)
+                        .description(tr("The accent and a tint for the window, from the playing track's cover. A track without one gets the ordinary colours.")),
+                )
+                .item(
                     rows.toggle(tr("Show the waveform in the seek bar"), "waveformSeekBar")
                         .description(tr("The track's shape behind the playhead, analysed the first time it plays and kept for every play after.")),
                 )

@@ -515,6 +515,10 @@ pub mod ffi {
         fn announce_hidden(self: Pin<&mut Player>);
         fn remove_tray(self: Pin<&mut Player>);
 
+        /// The desktop's accent colour as 0xRRGGBB, or -1 where it has none
+        /// to give.
+        fn accent_rgb(self: &Player) -> i32;
+
         fn about(self: &Player) -> About;
         /// The addresses Open URL has been given, oldest first.
         fn url_history(self: &Player) -> Vec<String>;

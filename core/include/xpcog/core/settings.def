@@ -639,6 +639,18 @@ XPCOG_SETTING(WaveformPlayedColor, std::string, "waveformPlayedColor", "")
 /// **No Cog counterpart.**
 XPCOG_SETTING(WaveformUnplayedColor, std::string, "waveformUnplayedColor", "")
 
+/// Take the interface's colours from the playing track's cover: its accent,
+/// selection and sliders from the cover's most vivid colour, and the window's
+/// surfaces tinted a little toward it. A track with no cover, or with a grey
+/// one, gets the ordinary colours -- light or dark as the desktop asks, with
+/// its accent.
+///
+/// **No Cog counterpart**, and nothing below the interface reads it: the
+/// engine does not know what colour the window is. Off by default, so nobody's
+/// player changes colour on upgrade. An explicit waveformPlayedColor still
+/// wins for the seek bar. Preferences -> Appearance.
+XPCOG_SETTING(ThemeFromAlbumArt, bool, "themeFromAlbumArt", false)
+
 // --- synthesised formats --------------------------------------------------
 //
 // Modules and game-music rips are emulated rather than decoded, so they have no

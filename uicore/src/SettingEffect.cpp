@@ -94,6 +94,11 @@ SettingEffect effectOf(std::string_view key) {
     if (key.starts_with("waveform")) {
         return {Effect::WaveformSeekBar, Applies::Immediately};
     }
+    // The interface's colours. Nothing here acts on it: the frontend hears the
+    // key go by in effectApplied and repaints, which is at once.
+    if (key == "themeFromAlbumArt") {
+        return {Effect::None, Applies::Immediately};
+    }
     // Both scrobblers, and the ListenBrainz root with them: the worker reads
     // the root on its next request, and the switch is applied to the worker
     // at once.

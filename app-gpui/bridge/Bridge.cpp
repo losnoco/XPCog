@@ -38,6 +38,7 @@
 #include "xpcog/core/net/HttpClient.hpp"
 #include "xpcog/core/remote/RemoteServer.hpp"
 #include "xpcog/core/scrobble/Scrobbler.hpp"
+#include "xpcog/platform/AccentColour.hpp"
 #include "xpcog/platform/AnchorWindow.hpp"
 #include "xpcog/platform/DesktopIdentity.hpp"
 #include "xpcog/platform/EventPump.hpp"
@@ -949,6 +950,20 @@ double       speed_from_slider(std::int32_t position) { return app::speedFromSli
 std::int32_t slider_from_speed(double ratio) { return app::sliderFromSpeed(ratio); }
 
 // --- presence --------------------------------------------------------------------
+
+std::int32_t Player::accent_rgb() const {
+    // Not in a rehearsal, whose colours must not depend on whose desktop it
+    // is run on.
+    if (impl_->rehearsal) {
+        return -1;
+    }
+    const std::optional<platform::AccentRgb> accent = platform::accentColour();
+    if (!accent) {
+        return -1;
+    }
+    return (static_cast<std::int32_t>(accent->red) << 16) |
+           (static_cast<std::int32_t>(accent->green) << 8) | static_cast<std::int32_t>(accent->blue);
+}
 
 bool Player::has_tray() const { return impl_->hasTray; }
 

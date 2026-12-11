@@ -57,7 +57,7 @@ constexpr std::array kCuratedKeys = {
     "httpStreamingBufferSize",
     // Appearance
     "floatingMiniWindow", "waveformSeekBar", "waveformRectified", "waveformLogScale",
-    "waveformHeight", "waveformPlayedColor", "waveformUnplayedColor",
+    "waveformHeight", "waveformPlayedColor", "waveformUnplayedColor", "themeFromAlbumArt",
     // Notifications
     "notifications.enable", "notifications.show-album-art",
     // Remote control. The token is not here at all -- it lives in the system
