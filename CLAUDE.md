@@ -98,8 +98,9 @@ those:
   way to exercise `core` and `codecs`, and the shape a headless build takes on
   any other platform.
 - `android-arm64-debug` / `android-arm64-release` / `android-x64-debug` — the
-  engine cross-compiled with the NDK (`ANDROID_NDK_HOME`), headless: there is no
-  Android player yet. `ctest` runs `xpcog-tests` on whatever device adb sees,
+  engine cross-compiled with the NDK (`ANDROID_NDK_HOME`), plus `libxpcog.so`,
+  the native half of the Android player, which `app-android/`'s Gradle project
+  packages (`app-android/README.md`). `ctest` runs `xpcog-tests` on whatever device adb sees,
   through `tools/android-run/` as the cross-compiling emulator, with discovery
   deferred to test time. `docs/ANDROIDPORT.md` is the plan.
 - `linux-repo-debug` / `linux-repo-release` — Linux, taking every dependency the

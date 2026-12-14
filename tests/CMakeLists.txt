@@ -450,35 +450,43 @@ set_target_properties(xpcog-tests PROPERTIES FOLDER tests)
 add_dependencies(xpcog-tests xpcog-assets)
 
 include(Catch)
-if(ANDROID)
-    # The binary runs on a device, not here. tools/android-run pushes it there
-    # and runs it through adb, with the same arguments, output and exit status,
-    # which is the contract CROSSCOMPILING_EMULATOR asks for -- so ctest drives
-    # the suite on a phone or emulator as it would on the host.
-    #
-    # Discovery has to wait for ctest too. POST_BUILD would run the binary as
-    # the last step of the build, and a build must not need a device attached.
-    #
-    # libvgmstream is the one shared library the suite needs that the device
-    # does not have; ports/vgmstream explains why it is shared.
-    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-        set(_xpcog_android_libdir "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/lib")
-    else()
-        set(_xpcog_android_libdir "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib")
+
+# Registers a Catch2 suite with ctest, wherever it runs.
+#
+# On Android the binary runs on a device, not here. tools/android-run pushes it
+# there and runs it through adb, with the same arguments, output and exit
+# status, which is the contract CROSSCOMPILING_EMULATOR asks for -- so ctest
+# drives the suite on a phone or emulator as it would on the host. Discovery has
+# to wait for ctest too: POST_BUILD would run the binary as the last step of the
+# build, and a build must not need a device attached.
+#
+# libvgmstream is the one shared library a suite needs that the device does not
+# have; ports/vgmstream explains why it is shared. DATA names directories a
+# suite opens relative to its working directory, pushed beside it.
+function(xpcog_discover_tests target)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "DATA")
+    if(NOT ANDROID)
+        catch_discover_tests(${target})
+        return()
     endif()
-    set(_xpcog_android_run
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(libdir "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/lib")
+    else()
+        set(libdir "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib")
+    endif()
+    set(run
         "${CMAKE_SOURCE_DIR}/tools/android-run/android-run.sh"
         --strip "${CMAKE_STRIP}"
-        --libdir "${_xpcog_android_libdir}")
-    foreach(_dir IN LISTS XPCOG_ANDROID_TEST_DATA)
-        list(APPEND _xpcog_android_run --data "${_dir}")
+        --libdir "${libdir}")
+    foreach(dir IN LISTS arg_DATA)
+        list(APPEND run --data "${dir}")
     endforeach()
-    list(APPEND _xpcog_android_run --)
-    set_target_properties(xpcog-tests PROPERTIES CROSSCOMPILING_EMULATOR "${_xpcog_android_run}")
-    catch_discover_tests(xpcog-tests DISCOVERY_MODE PRE_TEST)
-else()
-    catch_discover_tests(xpcog-tests)
-endif()
+    list(APPEND run --)
+    set_target_properties(${target} PROPERTIES CROSSCOMPILING_EMULATOR "${run}")
+    catch_discover_tests(${target} DISCOVERY_MODE PRE_TEST)
+endfunction()
+
+xpcog_discover_tests(xpcog-tests DATA ${XPCOG_ANDROID_TEST_DATA})
 
 # ---------------------------------------------------------------------------
 # The toolkit-free half of the application layer, tested without one.
@@ -518,7 +526,7 @@ if(XPCOG_BUILD_APP)
     endif()
     add_dependencies(xpcog-uicore-tests xpcog-assets)
     set_target_properties(xpcog-uicore-tests PROPERTIES FOLDER tests)
-    catch_discover_tests(xpcog-uicore-tests)
+    xpcog_discover_tests(xpcog-uicore-tests)
 endif()
 
 # ---------------------------------------------------------------------------

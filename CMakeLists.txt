@@ -115,6 +115,13 @@ if(XPCOG_BUILD_GTK_APP)
     add_subdirectory(packaging/linux)
 endif()
 
+if(XPCOG_BUILD_ANDROID_APP)
+    # The native half of the Android player: libxpcog.so, the engine behind a
+    # JNI bridge. Gradle builds the Kotlin half and packages both; see
+    # app-android/README.md.
+    add_subdirectory(app-android)
+endif()
+
 if(XPCOG_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">XPCog</string>
+    <string name="add">Add files</string>
+    <string name="add_folder">Add this folder</string>
+    <string name="back">Back</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="empty_playlist">The playlist is empty. Add files or folders with the + button.</string>
+    <string name="nothing_playing">Nothing playing</string>
+    <string name="access_title">XPCog needs access to your files</string>
+    <string name="access_body">XPCog reads music by its path on the device, as it does everywhere else: cue sheets, playlists and game rips open the files beside them. Allow it to manage all files, then come back.</string>
+    <string name="access_button">Open settings</string>
+    <string name="engine_failed">The audio engine could not start.</string>
+</resources>

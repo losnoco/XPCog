@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only what shows before Compose draws: the window background and the
+         system bars. The real theme is ui/Theme.kt. -->
+    <style name="Theme.XPCog" parent="android:Theme.Material.NoActionBar" />
+</resources>

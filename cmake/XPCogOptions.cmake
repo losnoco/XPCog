@@ -2,23 +2,31 @@
 
 # The player. Which toolkit it is written in follows the platform rather than an
 # option, because each platform has exactly one: WinUI 3 on Windows (app-winui/),
-# GTK4 and libadwaita on Linux (app-gtk/). macOS is not a target -- Cog is the
-# player there -- so the option is refused on it; a headless build of core,
-# codecs and xpcog-cli still configures anywhere.
-option(XPCOG_BUILD_APP   "Build the player (WinUI 3 on Windows, GTK4 on Linux)" ON)
+# GTK4 and libadwaita on Linux (app-gtk/), Jetpack Compose on Android
+# (app-android/). macOS is not a target -- Cog is the player there -- so the
+# option is refused on it; a headless build of core, codecs and xpcog-cli still
+# configures anywhere.
+#
+# On Android "the player" is half of one: CMake builds libxpcog.so, the engine
+# behind a JNI bridge, and Gradle builds the Kotlin interface around it and
+# packages the two. See app-android/README.md.
+option(XPCOG_BUILD_APP   "Build the player (WinUI 3 on Windows, GTK4 on Linux, Compose on Android)" ON)
 
 # Which frontend that means, as two plain variables the rest of the build reads.
 # Not options: a cache entry would let a tree ask for the wrong one.
 set(XPCOG_BUILD_WINUI_APP OFF)
 set(XPCOG_BUILD_GTK_APP OFF)
+set(XPCOG_BUILD_ANDROID_APP OFF)
 if(XPCOG_BUILD_APP)
     if(WIN32)
         set(XPCOG_BUILD_WINUI_APP ON)
+    elseif(ANDROID)
+        set(XPCOG_BUILD_ANDROID_APP ON)
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set(XPCOG_BUILD_GTK_APP ON)
     else()
         message(FATAL_ERROR
-                "XPCog's player is built for Windows and Linux only; there is none "
+                "XPCog's player is built for Windows, Linux and Android only; there is none "
                 "for ${CMAKE_SYSTEM_NAME}. Configure with -D XPCOG_BUILD_APP=OFF "
                 "for core, codecs and xpcog-cli alone.")
     endif()

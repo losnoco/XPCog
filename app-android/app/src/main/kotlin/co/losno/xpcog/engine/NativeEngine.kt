@@ -1,0 +1,67 @@
+package co.losno.xpcog.engine
+
+/**
+ * libxpcog.so: the engine behind its JNI bridge (app-android/jni/Bridge.cpp).
+ *
+ * Every method must be called on the main thread. The bridge binds them by
+ * name in JNI_OnLoad, so a method added here without its twin there fails the
+ * library's load rather than the first call -- and proguard-rules.pro keeps
+ * R8 from renaming them.
+ */
+object NativeEngine {
+    init {
+        System.loadLibrary("xpcog")
+    }
+
+    /** PlaylistView::Column, by number. */
+    object Column {
+        const val TRACK = 1
+        const val TITLE = 2
+        const val ARTIST = 3
+        const val ALBUM = 4
+        const val LENGTH = 5
+    }
+
+    /** Builds the session and puts the last one back. False if the engine could not start. */
+    external fun start(filesDir: String, cacheDir: String): Boolean
+
+    /** The playback controller's heartbeat, every PlaybackController::kTickIntervalMs. */
+    external fun tick()
+
+    /** Writes the playlist, where playback had got to, and the settings. */
+    external fun save()
+
+    external fun playPause()
+    external fun stop()
+    external fun next()
+    external fun previous()
+    external fun seek(seconds: Double)
+    external fun playRow(row: Int)
+
+    /** Files, folders, playlists and cue sheets, scanned and appended. */
+    external fun addPaths(paths: Array<String>)
+
+    external fun rowCount(): Int
+    external fun rowText(row: Int, column: Int): String
+
+    /** The playing track's row, or -1. */
+    external fun currentRow(): Int
+
+    /** Moves whenever playback state, the audible track or the status line does. */
+    external fun stateRevision(): Long
+
+    /** Moves whenever the playlist's rows do. */
+    external fun playlistRevision(): Long
+
+    external fun isPlaying(): Boolean
+    external fun isPaused(): Boolean
+    external fun position(): Double
+    external fun duration(): Double
+    external fun nowTitle(): String
+    external fun nowArtist(): String
+    external fun nowAlbum(): String
+    external fun status(): String
+
+    /** The playing track's cover as the file's own bytes, or null. */
+    external fun nowArtwork(): ByteArray?
+}

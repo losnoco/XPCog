@@ -312,10 +312,37 @@ the C++ side links none.
 Total Test time (real) =  24.37 sec
 ```
 
-### Still to do in phase 1
+### Set aside from phase 1
 
-- **Fixtures built on the host.** The skips are now the whole of the gap: about
-  110 tests that build their fixtures with `flac`, `ffmpeg`, `lame`, `mpcenc` or
-  `wavpack` when they run, none of which a phone has.
+- **Fixtures built on the host.** The skips are the whole of the gap: about
+  110 tests build their fixtures when they run, with `flac`, `ffmpeg`, `lame`,
+  `mpcenc` or `wavpack`, and a phone has none of those.
 - **A CI job** that builds `android-x64-debug` and runs it on an emulator.
 
+Neither is being done for now: the player came first.
+
+### Phase 2, first part: a player
+
+`app-android/` (its README has the detail):
+
+- **Build.** `XPCOG_BUILD_APP` is on for the `android-*` presets, and
+  `XPCogOptions.cmake` derives `XPCOG_BUILD_ANDROID_APP` from it. That builds
+  `libxpcog.so`, which holds the engine, codecs, `uicore` and the bridge, and
+  exports one symbol, `JNI_OnLoad`. The Gradle project, AGP 9.5 and Kotlin
+  2.5, picks it up from the preset's build tree. vcpkg stays out of Gradle.
+- **Platform.** `platform/CMakeLists.txt` has an `ANDROID` branch before
+  `UNIX`, made of `Null*` seams. The media integration is Kotlin's, so the
+  native side has none.
+- **Bridge.** It owns the `Session` and its dispatcher posts to the main looper
+  through an `ALooper_addFd` pipe. Kotlin polls two revision counters per
+  250 ms tick and reads playlist rows only as they scroll into view.
+- **Interface.** Compose and Material 3, in the wallpaper's colours. It has a
+  playlist, a now-playing bar with a seek slider and the transport, and a
+  folder browser over shared storage behind All-files access.
+- **Background playback.** A Media3 `MediaSessionService` over a
+  `SimpleBasePlayer` that describes the engine rather than playing anything.
+  That gives the notification, the lock screen and headset and Bluetooth
+  buttons.
+
+The debug APK is 97 MB, and `libxpcog.so` is 55 MB of it after stripping, at
+`-O0`.

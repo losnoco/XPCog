@@ -65,6 +65,32 @@ if(WIN32)
     # Credential Manager, behind src/windows/WindowsSecretStore.cpp. CredWriteW
     # and friends are in Advapi32 above, so this is only the capability flag.
     target_compile_definitions(xpcog-platform PRIVATE XPCOG_HAS_SECRET_STORE=1)
+elseif(ANDROID)
+    # Before UNIX, which Android also is, and whose branch wants GLib and D-Bus.
+    #
+    # Every seam takes its null implementation for now. The media session --
+    # the notification, the lock screen, headset buttons -- is real, but it is a
+    # Media3 service in Kotlin reading the engine's state through the JNI
+    # bridge, not a MediaIntegration here: Media3 is a Java library, and the
+    # service has to be an Android component in its own right to keep the
+    # process playing behind the screen. See app-android/README.md.
+    #
+    # Settings and paths are CommonSettings' XDG rules. The bridge points
+    # XDG_CONFIG_HOME, XDG_DATA_HOME and XDG_CACHE_HOME at the app's own
+    # directories before anything reads them, which is what those variables are
+    # for: where this platform keeps an application's configuration, data and
+    # cache.
+    target_sources(xpcog-platform PRIVATE
+        src/common/Foreground.cpp
+        src/common/NullTaskbarIntegration.cpp
+        src/common/NullMediaIntegration.cpp
+        src/common/NullTrayIcon.cpp
+        src/common/NullDesktopIdentity.cpp
+        src/common/NullFileManager.cpp
+        src/common/NullAccentColour.cpp
+        src/common/NullSecretStore.cpp
+        src/common/NullNotifier.cpp
+        src/common/CommonSettings.cpp)
 elseif(UNIX)
     target_sources(xpcog-platform PRIVATE
         src/common/Foreground.cpp

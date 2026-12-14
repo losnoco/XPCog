@@ -483,11 +483,12 @@ cmake --preset linux-headless && cmake --build --preset linux-headless
 ./build/linux-headless/bin/xpcog-cli codecs
 ```
 
-## Android: the headless engine
+## Android
 
-There is no Android player yet. What builds is the engine — core, codecs,
-`xpcog-cli` and `xpcog-tests` — cross-compiled with the NDK, which is the first
-phase of [`docs/ANDROIDPORT.md`](ANDROIDPORT.md). From a Linux host, with the
+The Android player is two builds. CMake builds the engine, `xpcog-cli`,
+`xpcog-tests` and `libxpcog.so` (the player's native half) with the NDK. Then
+Gradle packages `libxpcog.so` with the Kotlin and Compose half in
+[`app-android/`](../app-android/README.md). From a Linux host, with the
 Android SDK's NDK installed and `ANDROID_NDK_HOME` pointing at it (vcpkg reads
 it too):
 
@@ -495,7 +496,13 @@ it too):
 export ANDROID_NDK_HOME=~/Android/Sdk/ndk/30.0.16248370
 cmake --preset android-arm64-debug && cmake --build --preset android-arm64-debug
 ctest --preset android-arm64-debug
+
+cd app-android && ANDROID_HOME=~/Android/Sdk ./gradlew installDebug
 ```
+
+Gradle wants JDK 17 or later in `JAVA_HOME`; Android Studio ships one. The APK
+is sideloaded: it reads files by path with All-files access, which Play does
+not grant to a music player.
 
 `ctest` runs the suite **on a device**, through
 [`tools/android-run`](../tools/android-run/README.md): a phone with USB or
