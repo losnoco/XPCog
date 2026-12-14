@@ -118,6 +118,9 @@ object Engine {
         return opened
     }
 
+    /** Takes the rows that play this file out of every playlist. */
+    fun forgetFile(path: String) = command { NativePlaylist.forgetFile(path) }
+
     fun canOpen(name: String): Boolean = mutableState.value.started && NativeEngine.canOpen(name)
 
     fun save() {

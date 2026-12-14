@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +40,8 @@ fun FoldersScreen(
     onRemove: (MusicFolder) -> Unit,
     onGrant: () -> Unit,
     onBack: () -> Unit,
+    opened: Int = 0,
+    onOpened: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -59,7 +62,7 @@ fun FoldersScreen(
             )
         },
     ) { padding ->
-        if (folders.isEmpty()) {
+        if (folders.isEmpty() && opened == 0) {
             Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
                     stringResource(R.string.folders_empty),
@@ -85,6 +88,20 @@ fun FoldersScreen(
                         }
                     },
                 )
+            }
+            // What other apps handed over, kept in XPCog's own storage.
+            if (opened > 0) {
+                item(key = "opened") {
+                    ListItem(
+                        modifier = Modifier.clickable(onClick = onOpened),
+                        headlineContent = { Text(stringResource(R.string.opened_title)) },
+                        supportingContent = {
+                            Text(pluralStringResource(R.plurals.opened_count, opened, opened))
+                        },
+                        leadingContent = { Icon(painterResource(R.drawable.ic_music_note), contentDescription = null) },
+                        trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+                    )
+                }
             }
         }
     }

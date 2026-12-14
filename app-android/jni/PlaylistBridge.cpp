@@ -20,7 +20,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace xpcog::android {
@@ -131,6 +133,64 @@ void nativeRemove(JNIEnv*, jclass, jint row) {
             session->playback().stop();
         }
         session->commands().remove({id});
+    }
+}
+
+/// The rows, in every playlist, that play the file at `path` -- the file
+/// itself or a track of it ("album.flac#3").
+std::vector<std::pair<PlaylistSet::Id, TrackId>> rowsOf(app::Session& session, const std::string& path) {
+    std::vector<std::pair<PlaylistSet::Id, TrackId>> rows;
+    const std::filesystem::path wanted{path};
+    PlaylistSet& set = session.playlists();
+    for (std::size_t i = 0; i < set.size(); ++i) {
+        const PlaylistSet::Item& item = set.at(i);
+        for (const PlaylistEntry& entry : item.playlist->entries()) {
+            if (const auto local = entry.url.withoutFragment().localPath(); local && *local == wanted) {
+                rows.emplace_back(item.id, entry.id);
+            }
+        }
+    }
+    return rows;
+}
+
+/// How many rows, in every playlist, play each of `paths`.
+jintArray nativeRowsHolding(JNIEnv* env, jclass, jobjectArray paths) {
+    const jsize count = paths == nullptr ? 0 : env->GetArrayLength(paths);
+    std::vector<jint> out(static_cast<std::size_t>(count), 0);
+    if (app::Session* session = bridgeSession()) {
+        for (jsize i = 0; i < count; ++i) {
+            auto* path = static_cast<jstring>(env->GetObjectArrayElement(paths, i));
+            out[static_cast<std::size_t>(i)] = static_cast<jint>(rowsOf(*session, toUtf8(env, path)).size());
+            env->DeleteLocalRef(path);
+        }
+    }
+    jintArray array = env->NewIntArray(count);
+    env->SetIntArrayRegion(array, 0, count, out.data());
+    return array;
+}
+
+/// Takes the rows that play `path` out of every playlist, before the file
+/// itself is deleted: the one on screen through the commands, so it can be
+/// undone like any removal, the others directly.
+void nativeForgetFile(JNIEnv* env, jclass, jstring path) {
+    app::Session* session = bridgeSession();
+    if (session == nullptr) {
+        return;
+    }
+    const auto rows = rowsOf(*session, toUtf8(env, path));
+    std::vector<TrackId> shown;
+    for (const auto& [playlist, id] : rows) {
+        if (id == session->currentTrack()) {
+            session->playback().stop();
+        }
+        if (playlist == session->playlists().shownId()) {
+            shown.push_back(id);
+        } else if (Playlist* other = session->playlists().playlist(playlist)) {
+            other->remove({id});
+        }
+    }
+    if (!shown.empty()) {
+        session->commands().remove(std::move(shown));
     }
 }
 
@@ -387,6 +447,8 @@ const JNINativeMethod kMethods[] = {
     {"stopsAfterCurrent", "()Z", reinterpret_cast<void*>(nativeStopsAfterCurrent)},
     {"remove", "(I)V", reinterpret_cast<void*>(nativeRemove)},
     {"clear", "()V", reinterpret_cast<void*>(nativeClear)},
+    {"rowsHolding", "([Ljava/lang/String;)[I", reinterpret_cast<void*>(nativeRowsHolding)},
+    {"forgetFile", "(Ljava/lang/String;)V", reinterpret_cast<void*>(nativeForgetFile)},
     {"totalSeconds", "()D", reinterpret_cast<void*>(nativeTotalSeconds)},
     {"playlistName", "()Ljava/lang/String;", reinterpret_cast<void*>(nativePlaylistName)},
     {"nowFormat", "(Z)Ljava/lang/String;", reinterpret_cast<void*>(nativeNowFormat)},

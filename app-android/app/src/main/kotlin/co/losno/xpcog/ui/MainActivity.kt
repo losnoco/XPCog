@@ -97,6 +97,8 @@ private sealed interface Screen {
     data object Playlist : Screen
     data object Folders : Screen
     data object Preferences : Screen
+    /** The files other apps handed over, as XPCog keeps them. */
+    data object Opened : Screen
     /** A folder inside the granted folder at [root]. */
     data class Browser(val root: String, val path: String) : Screen
 }
@@ -105,11 +107,13 @@ private sealed interface Screen {
 private fun XPCogApp() {
     val state by Engine.state.collectAsStateWithLifecycle()
     val folders by MusicFolders.folders.collectAsStateWithLifecycle()
+    val opened by OpenedFiles.copies.collectAsStateWithLifecycle()
     var screen by remember { mutableStateOf<Screen>(Screen.Playlist) }
     var nowPlaying by rememberSaveable { mutableStateOf(false) }
     var foldersFromSettings by rememberSaveable { mutableStateOf(false) }
     val fold = rememberFold()
     val context = LocalContext.current
+    LaunchedEffect(Unit) { OpenedFiles.refresh(context) }
 
     // A file opened from another app plays; the playlist comes forward to
     // show it, as MobileCog reveals it.
@@ -144,6 +148,7 @@ private fun XPCogApp() {
         Screen.Playlist -> null
         Screen.Preferences -> Screen.Playlist
         Screen.Folders -> if (foldersFromSettings) Screen.Preferences else Screen.Playlist
+        Screen.Opened -> Screen.Folders
         is Screen.Browser ->
             if (current.path == current.root) Screen.Folders
             else Screen.Browser(current.root, current.path.substringBeforeLast('/'))
@@ -248,8 +253,11 @@ private fun XPCogApp() {
                     onRemove = { MusicFolders.remove(it) },
                     onGrant = { picker.launch(null) },
                     onBack = leave,
+                    opened = opened.size,
+                    onOpened = { screen = Screen.Opened },
                 )
             }
+            Screen.Opened -> OpenedScreen(onBack = { screen = Screen.Folders })
             is Screen.Browser -> {
                 val up = {
                     screen = if (current.path == current.root) Screen.Folders

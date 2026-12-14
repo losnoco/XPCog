@@ -116,6 +116,19 @@
     <string name="acknowledgements">Agradecimientos</string>
     <string name="open_failed">XPCog no pudo abrir ese archivo.</string>
     <string name="open_unsupported">XPCog no reproduce %1$s.</string>
+    <string name="opened_title">Abiertos desde otras apps</string>
+    <plurals name="opened_count">
+        <item quantity="one">%d archivo guardado en XPCog</item>
+        <item quantity="many">%d archivos guardados en XPCog</item>
+        <item quantity="other">%d archivos guardados en XPCog</item>
+    </plurals>
+    <string name="opened_note">Los archivos que otras apps abrieron en XPCog o compartieron con él se guardan aquí, en el almacenamiento propio de XPCog, desde donde la lista los reproduce. Los archivos de tus carpetas de música se reproducen donde están y no se guardan.</string>
+    <string name="opened_empty">No hay nada guardado de otras apps.</string>
+    <string name="opened_in_playlist">En una lista</string>
+    <string name="opened_unused">En ninguna lista</string>
+    <string name="opened_delete">Eliminar</string>
+    <string name="opened_delete_title">¿Eliminar «%1$s»?</string>
+    <string name="opened_delete_body">El archivo se elimina de XPCog, y sus filas de todas las listas.</string>
     <string name="folders_title">Carpetas de música</string>
     <string name="folders_grant">Añadir una carpeta</string>
     <string name="folders_remove">Dejar de leer esta carpeta</string>

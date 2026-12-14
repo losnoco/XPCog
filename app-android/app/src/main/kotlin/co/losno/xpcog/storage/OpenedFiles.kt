@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.core.content.IntentCompat
@@ -12,7 +13,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -34,6 +38,22 @@ object OpenedFiles {
 
     /** What became of each handover, for the interface to show. */
     val outcomes: SharedFlow<Outcome> = mutableOutcomes
+
+    private val mutableCopies = MutableStateFlow<List<File>>(emptyList())
+
+    /** The copies in the Music folder, by name. */
+    val copies: StateFlow<List<File>> = mutableCopies.asStateFlow()
+
+    fun refresh(context: Context) {
+        mutableCopies.value = musicFolder(context).listFiles()?.filter { it.isFile }?.sortedBy { it.name.lowercase() }.orEmpty()
+    }
+
+    /** Deletes a copy, and first the rows that play it, from every playlist. */
+    fun delete(context: Context, file: File) {
+        Engine.forgetFile(file.path)
+        file.delete()
+        refresh(context)
+    }
 
     sealed interface Outcome {
         /** Something was opened and is playing, or about to. */
@@ -70,11 +90,13 @@ object OpenedFiles {
             val paths = withContext(Dispatchers.IO) {
                 files.mapNotNull { uri ->
                     val name = displayName(app.contentResolver, uri)
-                    if (!Engine.canOpen(name)) {
-                        unsupported += name
-                        null
-                    } else {
-                        keep(app, uri, name)
+                    when {
+                        !Engine.canOpen(name) -> {
+                            unsupported += name
+                            null
+                        }
+                        // Already in a folder the player reads: played where it is.
+                        else -> inGrantedFolder(app, uri) ?: keep(app, uri, name)
                     }
                 }
             }
@@ -84,6 +106,7 @@ object OpenedFiles {
                 opened = true
             }
             streams.forEach { opened = Engine.openUrl(it.toString()) || opened }
+            refresh(app)
             mutableOutcomes.emit(if (opened) Outcome.Opened else Outcome.Unsupported(unsupported))
         }
         return true
@@ -96,6 +119,42 @@ object OpenedFiles {
             IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
         else -> emptyList()
     }
+
+    /**
+     * Where the file is, when it is in a folder the listener has granted: then
+     * the player can read it there, and copying it would only put it in the
+     * playlist twice. Found from the storage provider's document ID, from the
+     * media store's row (the Files app hands over either), or from a path the
+     * address carries, as some file managers' providers write it.
+     */
+    private fun inGrantedFolder(context: Context, uri: Uri): String? {
+        val path = MusicFolders.pathOfDocument(uri)
+            ?: mediaPath(context, uri)
+            ?: uri.path?.let { Regex("/(storage|sdcard)/.+").find(it)?.value }
+        return path?.takeIf { MusicFolders.documentFor(it) != null }
+    }
+
+    private fun mediaPath(context: Context, uri: Uri): String? = runCatching {
+        val media = when (uri.authority) {
+            MediaStore.AUTHORITY -> uri
+            "com.android.providers.media.documents" -> MediaStore.getMediaUri(context, uri)
+            else -> null
+        } ?: return null
+        val columns = arrayOf(
+            MediaStore.MediaColumns.VOLUME_NAME,
+            MediaStore.MediaColumns.RELATIVE_PATH,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+        )
+        context.contentResolver.query(media, columns, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            val volume = cursor.getString(0) ?: return null
+            val relative = cursor.getString(1) ?: return null
+            val name = cursor.getString(2) ?: return null
+            val root = MusicFolders.volumeRoot(if (volume == MediaStore.VOLUME_EXTERNAL_PRIMARY) "primary" else volume)
+                ?: return null
+            "$root/${relative.trim('/')}/$name"
+        }
+    }.onFailure { Log.i(TAG, "no path for $uri: $it") }.getOrNull()
 
     /** The file's name as its provider gives it, or the last part of its address. */
     private fun displayName(resolver: ContentResolver, uri: Uri): String {

@@ -117,6 +117,18 @@
     <string name="acknowledgements">Acknowledgements</string>
     <string name="open_failed">XPCog could not open that file.</string>
     <string name="open_unsupported">XPCog does not play %1$s.</string>
+    <string name="opened_title">Opened from Other Apps</string>
+    <plurals name="opened_count">
+        <item quantity="one">%d file kept in XPCog</item>
+        <item quantity="other">%d files kept in XPCog</item>
+    </plurals>
+    <string name="opened_note">Files other apps opened in XPCog or shared with it are kept here, in XPCog\'s own storage, where the playlist plays them from. Files in your music folders play where they are and are not kept.</string>
+    <string name="opened_empty">Nothing opened from other apps is kept.</string>
+    <string name="opened_in_playlist">In a playlist</string>
+    <string name="opened_unused">In no playlist</string>
+    <string name="opened_delete">Delete</string>
+    <string name="opened_delete_title">Delete “%1$s”?</string>
+    <string name="opened_delete_body">The file is deleted from XPCog, and its rows from every playlist.</string>
     <string name="folders_title">Music folders</string>
     <string name="folders_grant">Add a folder</string>
     <string name="folders_remove">Stop reading this folder</string>

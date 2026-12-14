@@ -71,4 +71,10 @@ object NativePlaylist {
     external fun moveRow(from: Int, to: Int)
     external fun reloadTags()
     external fun info(row: Int): Array<String>
+
+    /** How many rows, in every playlist, play each of these files. */
+    external fun rowsHolding(paths: Array<String>): IntArray
+
+    /** Takes the rows that play this file out of every playlist. */
+    external fun forgetFile(path: String)
 }

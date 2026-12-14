@@ -112,8 +112,11 @@ directory is not one. A file of the same name and size is reused rather than
 copied again. Typeless files are accepted, since game music mostly arrives
 without a MIME type, and anything no decoder or container claims is turned
 away before it is copied. `Session::openUrls` adds what the playlist does not
-hold and plays the first of it. The copies are not backed up, and nothing in
-the interface lists them yet.
+hold and plays the first of it. A file that is already inside a granted folder
+is not copied: its path is found from the provider's document ID, the media
+store's row or a path in the address, and it plays where it is. The copies are
+not backed up; Music Folders lists them under "Opened from Other Apps", where
+deleting one takes its rows out of every playlist first.
 
 ## Backup
 
