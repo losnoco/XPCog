@@ -145,7 +145,14 @@ mini player.
 
 Settings open on MobileCog's sections: the music folders, playback,
 ReplayGain, the seek bar, Now Playing's Always Dark, lyrics and ListenBrainz,
-with the remaining desktop pages under More Settings.
+with the remaining desktop pages under More Settings. Acknowledgements, at
+the foot, lists the same components the desktop About boxes credit, from
+`uicore/src/Credits.cpp`, with the Android rows (`androidComponents()`) in
+place of a toolkit's and the three this build does not link left out.
+
+Back is predictive throughout (`ui/PredictiveBack.kt`): a screen, a Settings
+page or Now Playing follows the gesture with the one it returns to behind it,
+each screen keeping its saved state so the one revealed is the one left.
 
 ## Preferences
 
@@ -177,4 +184,4 @@ no use restored: the key stays on the device.
 
 ## Not yet
 
-The library browser. A release signing key.
+A release signing key.

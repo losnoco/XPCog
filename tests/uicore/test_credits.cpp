@@ -42,6 +42,7 @@ TEST_CASE("every credit names its licence and its purpose, once", "[credits]") {
     checkRows(xpcog::app::playerComponents(), seen);
     checkRows(xpcog::app::winuiComponents(), seen);
     checkRows(xpcog::app::gtkComponents(), seen);
+    checkRows(xpcog::app::androidComponents(), seen);
     checkRows(xpcog::app::codecComponents(), seen);
     checkRows(xpcog::app::dataComponents(), seen);
 }
@@ -53,6 +54,8 @@ TEST_CASE("each frontend credits its own toolkit", "[credits]") {
     CHECK(lists(xpcog::app::gtkComponents(), "libadwaita"));
     CHECK(lists(xpcog::app::winuiComponents(), "WinUI 3"));
     CHECK(lists(xpcog::app::winuiComponents(), "Win2D"));
+    CHECK(lists(xpcog::app::androidComponents(), "Jetpack Compose"));
+    CHECK(lists(xpcog::app::androidComponents(), "Media3"));
     // And the remote control's server, which the old list predated.
     CHECK(lists(xpcog::app::playerComponents(), "cpp-httplib"));
 }

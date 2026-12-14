@@ -45,6 +45,8 @@ struct Component {
 /// The Linux frontend's toolkit, and the desktop libraries platform/ talks to.
 [[nodiscard]] std::span<const Component> gtkComponents();
 
+[[nodiscard]] std::span<const Component> androidComponents();
+
 /// The decoder and tag libraries, whichever of them this build contains.
 [[nodiscard]] std::span<const Component> codecComponents();
 

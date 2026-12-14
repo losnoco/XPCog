@@ -27,6 +27,9 @@ object NativePreferences {
     /** Code, name, code, name... The empty code follows the system. */
     external fun languages(): Array<String>
 
+    /** The credits, five strings a row: section, name, licence or credit, purpose, "1" for data. */
+    external fun credits(): Array<String>
+
     /** Key, name, type, internal ("1"/"0")... for every setting the curated pages leave out. */
     external fun advanced(): Array<String>
 

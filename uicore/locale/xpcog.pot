@@ -392,7 +392,7 @@ msgstr ""
 msgid "vector maths, under Rubber Band"
 msgstr ""
 
-#: uicore/src/Credits.cpp:34 uicore/src/Credits.cpp:42 uicore/src/Credits.cpp:43
+#: uicore/src/Credits.cpp:34 uicore/src/Credits.cpp:42 uicore/src/Credits.cpp:43 uicore/src/Credits.cpp:51 uicore/src/Credits.cpp:52
 msgid "user interface"
 msgstr ""
 
@@ -420,203 +420,219 @@ msgstr ""
 msgid "the password store"
 msgstr ""
 
-#: uicore/src/Credits.cpp:49
-msgid "FLAC"
-msgstr ""
-
-#: uicore/src/Credits.cpp:50
-msgid "Ogg Vorbis"
-msgstr ""
-
-#: uicore/src/Credits.cpp:51
-msgid "Opus"
-msgstr ""
-
-#: uicore/src/Credits.cpp:52
-msgid "MP3"
-msgstr ""
-
-#: uicore/src/Credits.cpp:53
-msgid "WavPack"
-msgstr ""
-
 #: uicore/src/Credits.cpp:54
-msgid "Musepack"
+msgid "the window, its lifecycle and the system bars"
 msgstr ""
 
 #: uicore/src/Credits.cpp:55
-msgid "AAC, ALAC, WMA and more"
+msgid "the fold, for Now Playing half folded"
 msgstr ""
 
 #: uicore/src/Credits.cpp:56
-msgid "tag reading"
-msgstr ""
-
-#: uicore/src/Credits.cpp:57
-msgid "text conversion, under TagLib"
+msgid "the media session, its notification and the lock screen"
 msgstr ""
 
 #: uicore/src/Credits.cpp:58
-msgid "tracker modules"
-msgstr ""
-
-#: uicore/src/Credits.cpp:59
-msgid "MP3 samples, under libopenmpt"
-msgstr ""
-
-#: uicore/src/Credits.cpp:60
-msgid "console chiptunes"
-msgstr ""
-
-#: uicore/src/Credits.cpp:61
-msgid "archives, and the SC-55 ROMs"
+msgid "the language the interface is written in"
 msgstr ""
 
 #: uicore/src/Credits.cpp:62
-msgid "bzip2 archives, under libarchive"
+msgid "FLAC"
 msgstr ""
 
 #: uicore/src/Credits.cpp:63
-msgid "XZ and LZMA archives, under libarchive"
+msgid "Ogg Vorbis"
 msgstr ""
 
 #: uicore/src/Credits.cpp:64
-msgid "LZ4 archives, under libarchive"
+msgid "Opus"
 msgstr ""
 
 #: uicore/src/Credits.cpp:65
-msgid "Zstandard archives, under libarchive"
+msgid "MP3"
 msgstr ""
 
 #: uicore/src/Credits.cpp:66
-msgid "game streaming formats"
+msgid "WavPack"
 msgstr ""
 
 #: uicore/src/Credits.cpp:67
-msgid "Commodore 64 SID"
+msgid "Musepack"
 msgstr ""
 
 #: uicore/src/Credits.cpp:68
-msgid "AdLib and OPL2 formats"
+msgid "AAC, ALAC, WMA and more"
 msgstr ""
 
 #: uicore/src/Credits.cpp:69
-msgid "AdPlug's file reading"
+msgid "tag reading"
 msgstr ""
 
 #: uicore/src/Credits.cpp:70
-msgid "VGM, S98, DRO and GYM"
+msgid "text conversion, under TagLib"
 msgstr ""
 
 #: uicore/src/Credits.cpp:71
-msgid "AHX and Hively modules"
+msgid "tracker modules"
 msgstr ""
 
 #: uicore/src/Credits.cpp:72
-msgid "band-limited synthesis, under Hively and melonDS"
+msgid "MP3 samples, under libopenmpt"
 msgstr ""
 
 #: uicore/src/Credits.cpp:73
-msgid "Syntrax modules"
+msgid "console chiptunes"
 msgstr ""
 
 #: uicore/src/Credits.cpp:74
-msgid "SoundFont synthesis"
+msgid "archives, and the SC-55 ROMs"
 msgstr ""
 
 #: uicore/src/Credits.cpp:75
-msgid "OPL3 synthesis"
+msgid "bzip2 archives, under libarchive"
 msgstr ""
 
 #: uicore/src/Credits.cpp:76
-msgid "OPL MIDI playback, under Nuked OPL3"
+msgid "XZ and LZMA archives, under libarchive"
 msgstr ""
 
 #: uicore/src/Credits.cpp:77
-msgid "Roland SC-55 emulation"
+msgid "LZ4 archives, under libarchive"
 msgstr ""
 
 #: uicore/src/Credits.cpp:78
-msgid "the PSF container"
+msgid "Zstandard archives, under libarchive"
 msgstr ""
 
 #: uicore/src/Credits.cpp:79
-msgid "PSF and PSF2 (PlayStation)"
+msgid "game streaming formats"
 msgstr ""
 
 #: uicore/src/Credits.cpp:80
-msgid "QSF (Capcom QSound)"
+msgid "Commodore 64 SID"
 msgstr ""
 
 #: uicore/src/Credits.cpp:81
-msgid "DSF and SSF (Sega)"
+msgid "AdLib and OPL2 formats"
 msgstr ""
 
 #: uicore/src/Credits.cpp:82
-msgid "USF (Nintendo 64)"
+msgid "AdPlug's file reading"
 msgstr ""
 
 #: uicore/src/Credits.cpp:83
-msgid "GSF (Game Boy Advance)"
+msgid "VGM, S98, DRO and GYM"
 msgstr ""
 
 #: uicore/src/Credits.cpp:84
-msgid "SNSF (Super Nintendo)"
+msgid "AHX and Hively modules"
 msgstr ""
 
 #: uicore/src/Credits.cpp:85
-msgid "2SF (Nintendo DS)"
+msgid "band-limited synthesis, under Hively and melonDS"
 msgstr ""
 
 #: uicore/src/Credits.cpp:86
-msgid "a FAT file system, under melonDS"
+msgid "Syntrax modules"
 msgstr ""
 
 #: uicore/src/Credits.cpp:87
-msgid "JIT helpers, under melonDS"
+msgid "SoundFont synthesis"
 msgstr ""
 
 #: uicore/src/Credits.cpp:88
-msgid "hashing, under melonDS"
+msgid "OPL3 synthesis"
 msgstr ""
 
 #: uicore/src/Credits.cpp:89
-msgid "AES, under melonDS"
+msgid "OPL MIDI playback, under Nuked OPL3"
 msgstr ""
 
 #: uicore/src/Credits.cpp:90
-msgid "SHA-1, under melonDS"
+msgid "Roland SC-55 emulation"
 msgstr ""
 
 #: uicore/src/Credits.cpp:91
-msgid "NCSF (Nintendo DS)"
+msgid "the PSF container"
+msgstr ""
+
+#: uicore/src/Credits.cpp:92
+msgid "PSF and PSF2 (PlayStation)"
+msgstr ""
+
+#: uicore/src/Credits.cpp:93
+msgid "QSF (Capcom QSound)"
+msgstr ""
+
+#: uicore/src/Credits.cpp:94
+msgid "DSF and SSF (Sega)"
+msgstr ""
+
+#: uicore/src/Credits.cpp:95
+msgid "USF (Nintendo 64)"
+msgstr ""
+
+#: uicore/src/Credits.cpp:96
+msgid "GSF (Game Boy Advance)"
+msgstr ""
+
+#: uicore/src/Credits.cpp:97
+msgid "SNSF (Super Nintendo)"
+msgstr ""
+
+#: uicore/src/Credits.cpp:98
+msgid "2SF (Nintendo DS)"
+msgstr ""
+
+#: uicore/src/Credits.cpp:99
+msgid "a FAT file system, under melonDS"
+msgstr ""
+
+#: uicore/src/Credits.cpp:100
+msgid "JIT helpers, under melonDS"
+msgstr ""
+
+#: uicore/src/Credits.cpp:101
+msgid "hashing, under melonDS"
+msgstr ""
+
+#: uicore/src/Credits.cpp:102
+msgid "AES, under melonDS"
+msgstr ""
+
+#: uicore/src/Credits.cpp:103
+msgid "SHA-1, under melonDS"
 msgstr ""
 
 #: uicore/src/Credits.cpp:104
+msgid "NCSF (Nintendo DS)"
+msgstr ""
+
+#: uicore/src/Credits.cpp:117
 msgid "the bundled SoundFont bank, free to use in software"
 msgstr ""
 
-#: uicore/src/Credits.cpp:105
+#: uicore/src/Credits.cpp:118
 msgid "the equaliser's preset list"
 msgstr ""
 
-#: uicore/src/Credits.cpp:106
+#: uicore/src/Credits.cpp:119
 msgid "OPL4 wavetable, under libvgm"
 msgstr ""
 
-#: uicore/src/Credits.cpp:107
+#: uicore/src/Credits.cpp:120
 msgid "KERNAL, BASIC and character ROMs for SID"
 msgstr ""
 
-#: uicore/src/Credits.cpp:108
+#: uicore/src/Credits.cpp:121
 msgid "under HighlyExperimental"
 msgstr ""
 
-#: uicore/src/Credits.cpp:109
+#: uicore/src/Credits.cpp:122
 msgid "Organya and PixTone sounds"
 msgstr ""
 
-#: uicore/src/Credits.cpp:110
+#: uicore/src/Credits.cpp:123
 msgid "AdPlug's per-song fixes"
 msgstr ""
 

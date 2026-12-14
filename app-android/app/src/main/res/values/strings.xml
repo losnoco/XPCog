@@ -114,6 +114,7 @@
     <string name="not_playing">Not Playing</string>
     <string name="always_dark">Always Dark</string>
     <string name="always_dark_note">Tracks without album art play in dark colors too, as tracks with art do in the album\'s.</string>
+    <string name="acknowledgements">Acknowledgements</string>
     <string name="folders_title">Music folders</string>
     <string name="folders_grant">Add a folder</string>
     <string name="folders_remove">Stop reading this folder</string>

@@ -45,6 +45,19 @@ constexpr std::array kGtk = {
     Component{"libsecret", "LGPL-2.1-or-later", XPCOG_TRANSLATE("the password store")},
 };
 
+// The Android player's own: Jetpack and the Kotlin runtime it is written
+// in, all Apache-2.0, packaged into the APK by Gradle.
+constexpr std::array kAndroid = {
+    Component{"Jetpack Compose", "Apache-2.0", XPCOG_TRANSLATE("user interface")},
+    Component{"Compose Material 3", "Apache-2.0", XPCOG_TRANSLATE("user interface")},
+    Component{"AndroidX Core, Activity and Lifecycle", "Apache-2.0",
+              XPCOG_TRANSLATE("the window, its lifecycle and the system bars")},
+    Component{"Jetpack WindowManager", "Apache-2.0", XPCOG_TRANSLATE("the fold, for Now Playing half folded")},
+    Component{"Media3", "Apache-2.0", XPCOG_TRANSLATE("the media session, its notification and the lock screen")},
+    Component{"Kotlin standard library and coroutines", "Apache-2.0",
+              XPCOG_TRANSLATE("the language the interface is written in")},
+};
+
 constexpr std::array kCodecs = {
     Component{"FLAC", "BSD-3-Clause", XPCOG_TRANSLATE("FLAC")},
     Component{"libogg / libvorbis", "BSD-3-Clause", XPCOG_TRANSLATE("Ogg Vorbis")},
@@ -115,6 +128,7 @@ constexpr std::array kData = {
 std::span<const Component> playerComponents() { return kPlayer; }
 std::span<const Component> winuiComponents() { return kWinUI; }
 std::span<const Component> gtkComponents() { return kGtk; }
+std::span<const Component> androidComponents() { return kAndroid; }
 std::span<const Component> codecComponents() { return kCodecs; }
 std::span<const Component> dataComponents() { return kData; }
 

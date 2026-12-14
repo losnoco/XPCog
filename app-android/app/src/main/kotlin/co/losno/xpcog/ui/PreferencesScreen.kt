@@ -3,7 +3,6 @@ package co.losno.xpcog.ui
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -17,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -78,7 +79,7 @@ import kotlin.math.sqrt
  * on Android), the output device and exclusive mode (Android routes audio
  * itself), and the tag editor, which Android does not have.
  */
-private enum class Page(val msgid: String) {
+private enum class Page(val msgid: String, val title: Int? = null) {
     General("General"),
     Playlist("Playlist"),
     Output("Output"),
@@ -87,6 +88,7 @@ private enum class Page(val msgid: String) {
     Midi("MIDI"),
     ListenBrainz("ListenBrainz"),
     Advanced("Advanced"),
+    Acknowledgements("", R.string.acknowledgements),
 }
 
 /** Bumped by every write, so rows read the stored values again. */
@@ -104,36 +106,55 @@ private val morePages = listOf(Page.Playlist, Page.Output, Page.General, Page.Ad
 @Composable
 fun PreferencesScreen(onBack: () -> Unit, onFolders: () -> Unit) {
     var page by remember { mutableStateOf<Page?>(null) }
+    var creditsQuery by remember { mutableStateOf("") }
     val revision = remember { Revision() }
-    val back = { if (page != null) page = null else onBack() }
-    BackHandler { back() }
+    // The overview keeps its place, so Back returns to the row that was tapped.
+    val overviewState = rememberLazyListState()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(page?.let { tr(it.msgid) } ?: stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = back) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
-            // Read here so the rows are laid out again after a write: a page's
-            // shape can follow its values (Pitch & Tempo's engine, MIDI's synth).
-            revision.value
-            when (page) {
-                null -> overview(revision, onPage = { page = it }, onFolders = onFolders)
-                Page.General -> general(revision)
-                Page.Playlist -> playlist(revision)
-                Page.Output -> output(revision)
-                Page.Equalizer -> equalizer(revision)
-                Page.PitchTempo -> pitchTempo(revision)
-                Page.Midi -> midi(revision)
-                Page.ListenBrainz -> listenBrainz(revision)
-                Page.Advanced -> advanced(revision)
+    // A page steps back to the overview with the predictive gesture; from the
+    // overview, Back leaves Settings, which the activity's stack animates.
+    PredictiveBackStack(
+        current = page,
+        previous = null,
+        hasPrevious = page != null,
+        keyOf = { it?.name ?: "overview" },
+        onBack = { page = null },
+    ) { shown ->
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(shown?.let { it.title?.let { id -> stringResource(id) } ?: tr(it.msgid) } ?: stringResource(R.string.settings))
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { if (shown != null) page = null else onBack() }) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+                        }
+                    },
+                )
+            },
+        ) { padding ->
+            // Each page opens at its top.
+            val pageState = remember(shown) { LazyListState() }
+            LazyColumn(
+                state = if (shown == null) overviewState else pageState,
+                modifier = Modifier.fillMaxSize().padding(padding),
+            ) {
+                // Read here so the rows are laid out again after a write: a page's
+                // shape can follow its values (Pitch & Tempo's engine, MIDI's synth).
+                revision.value
+                when (shown) {
+                    null -> overview(revision, onPage = { page = it }, onFolders = onFolders)
+                    Page.General -> general(revision)
+                    Page.Playlist -> playlist(revision)
+                    Page.Output -> output(revision)
+                    Page.Equalizer -> equalizer(revision)
+                    Page.PitchTempo -> pitchTempo(revision)
+                    Page.Midi -> midi(revision)
+                    Page.ListenBrainz -> listenBrainz(revision)
+                    Page.Advanced -> advanced(revision)
+                    Page.Acknowledgements -> acknowledgements(creditsQuery) { creditsQuery = it }
+                }
             }
         }
     }
@@ -239,6 +260,65 @@ private fun LazyListScope.overview(revision: Revision, onPage: (Page) -> Unit, o
 
     item { Heading(stringResource(R.string.settings_more)) }
     morePages.forEach { entry -> item { PageRow(entry, onPage) } }
+    item { Spacer(Modifier.padding(top = 16.dp)) }
+    item { PageRow(Page.Acknowledgements, onPage, label = stringResource(R.string.acknowledgements)) }
+}
+
+/** One component of the credits, as the bridge lists it. */
+private class Credit(val section: String, val name: String, val licence: String, val purpose: String, val data: Boolean)
+
+private val credits: List<Credit> by lazy {
+    Prefs.credits().toList().chunked(5).map { Credit(it[0], it[1], it[2], it[3], it[4] == "1") }
+}
+
+/**
+ * MobileCog's Acknowledgements, from the table the desktop About boxes share:
+ * Cog first, then every component this build links, by section, with what it
+ * does here and under what licence. Searchable by name, licence or purpose.
+ */
+private fun LazyListScope.acknowledgements(query: String, onQuery: (String) -> Unit) {
+    item {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            singleLine = true,
+            placeholder = { Text(tr("Search")) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+    val needle = query.trim()
+    if (needle.isEmpty()) {
+        item { Heading(tr("Ported from Cog")) }
+        item {
+            ListItem(
+                colors = rowColors(),
+                headlineContent = { Text("Cog") },
+                supportingContent = {
+                    Text(tr("Copyright \u00A9 2005\u20132026 Vincent Spader, Christopher Snowhill and the Cog authors."))
+                },
+            )
+        }
+        item { Link("cog.losno.co", "https://cog.losno.co") }
+        item { Note(tr("Copyright \u00A9 2026 the XPCog authors.")) }
+    }
+    val shown = credits.filter { credit ->
+        needle.isEmpty() || listOf(credit.name, credit.licence, credit.purpose).any { it.contains(needle, ignoreCase = true) }
+    }
+    shown.groupBy { it.section }.forEach { (section, rows) ->
+        item { Heading(section) }
+        rows.forEach { credit ->
+            item {
+                ListItem(
+                    colors = rowColors(),
+                    headlineContent = { Text(credit.name) },
+                    supportingContent = {
+                        Text(credit.purpose + "\n" + trf(if (credit.data) "Credit: %s" else "Licence: %s", credit.licence))
+                    },
+                )
+            }
+        }
+    }
 }
 
 /** A row that opens one of the desktop pages. */

@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
@@ -111,104 +110,132 @@ private fun XPCogApp() {
         Message(stringResource(R.string.engine_failed))
         return
     }
-    when (val current = screen) {
-        Screen.Playlist -> BoxWithConstraints(Modifier.fillMaxSize()) {
-            // A current track, playing, paused or stopped where it was: what
-            // the mini player and Now Playing show.
-            val hasTrack = state.title.isNotEmpty()
-            val artHash = remember(state.stateRevision, state.title) { NativePlaylist.nowArtHash() }
-            // Room for both, as MobileCog has on an iPad: the playlist with
-            // Now Playing beside it, and no mini player.
-            val wide = maxWidth >= 840.dp || (maxWidth >= 600.dp && maxWidth > maxHeight)
-            // Landscape, Now Playing takes the larger side: it lays its art
-            // beside its controls, and both need the width.
-            val nowPlayingShare = if (maxWidth > maxHeight) 0.55f else 0.45f
-            if (wide) {
-                Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f - nowPlayingShare).fillMaxHeight()) {
-                        PlaylistScreen(
-                            state = state,
-                            onAdd = { screen = Screen.Folders },
-                            onPreferences = { screen = Screen.Preferences },
-                            bottomBar = {},
-                        )
-                    }
-                    VerticalDivider()
-                    Box(Modifier.weight(nowPlayingShare).fillMaxHeight()) {
-                        if (hasTrack) {
-                            NowPlayingScreen(state, artHash, onClose = {}, embedded = true, fold = fold)
-                        } else {
-                            NotPlaying()
+    // Where Back goes from each screen, for the predictive gesture to show it.
+    val previous: Screen? = when (val current = screen) {
+        Screen.Playlist -> null
+        Screen.Preferences -> Screen.Playlist
+        Screen.Folders -> if (foldersFromSettings) Screen.Preferences else Screen.Playlist
+        is Screen.Browser ->
+            if (current.path == current.root) Screen.Folders
+            else Screen.Browser(current.root, current.path.substringBeforeLast('/'))
+    }
+    val back: () -> Unit = {
+        val target = previous
+        if (screen == Screen.Folders) foldersFromSettings = false
+        if (target != null) screen = target
+    }
+    PredictiveBackStack(
+        current = screen,
+        previous = previous,
+        keyOf = { it.toString() },
+        onBack = back,
+    ) { current ->
+        when (current) {
+            Screen.Playlist -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                // A current track, playing, paused or stopped where it was: what
+                // the mini player and Now Playing show.
+                val hasTrack = state.title.isNotEmpty()
+                val artHash = remember(state.stateRevision, state.title) { NativePlaylist.nowArtHash() }
+                // Room for both, as MobileCog has on an iPad: the playlist with
+                // Now Playing beside it, and no mini player.
+                val wide = maxWidth >= 840.dp || (maxWidth >= 600.dp && maxWidth > maxHeight)
+                // Landscape, Now Playing takes the larger side: it lays its art
+                // beside its controls, and both need the width.
+                val nowPlayingShare = if (maxWidth > maxHeight) 0.55f else 0.45f
+                if (wide) {
+                    Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f - nowPlayingShare).fillMaxHeight()) {
+                            PlaylistScreen(
+                                state = state,
+                                onAdd = { screen = Screen.Folders },
+                                onPreferences = { screen = Screen.Preferences },
+                                bottomBar = {},
+                            )
+                        }
+                        VerticalDivider()
+                        Box(Modifier.weight(nowPlayingShare).fillMaxHeight()) {
+                            if (hasTrack) {
+                                NowPlayingScreen(state, artHash, onClose = {}, embedded = true, fold = fold)
+                            } else {
+                                NotPlaying()
+                            }
                         }
                     }
+                    return@BoxWithConstraints
                 }
-                return@BoxWithConstraints
-            }
-            PlaylistScreen(
-                state = state,
-                onAdd = { screen = Screen.Folders },
-                onPreferences = { screen = Screen.Preferences },
-                bottomBar = {
-                    if (hasTrack) {
-                        MiniPlayer(state, artHash, onOpen = { nowPlaying = true })
+                PlaylistScreen(
+                    state = state,
+                    onAdd = { screen = Screen.Folders },
+                    onPreferences = { screen = Screen.Preferences },
+                    bottomBar = {
+                        if (hasTrack) {
+                            MiniPlayer(state, artHash, onOpen = { nowPlaying = true })
+                        }
+                    },
+                )
+                // Back closes Now Playing, following the gesture down; it is
+                // left where it went until it is opened again.
+                val closing = remember { BackProgress() }
+                PredictiveBack(enabled = nowPlaying, progress = closing, resetAfterBack = false) { nowPlaying = false }
+                LaunchedEffect(nowPlaying) {
+                    if (nowPlaying) closing.reset()
+                }
+                LaunchedEffect(hasTrack) {
+                    if (!hasTrack) nowPlaying = false
+                }
+                // Half folded, standing on its lower half, the phone is a little
+                // player: Now Playing comes up, straddling the fold.
+                LaunchedEffect(fold != null) {
+                    if (fold != null && hasTrack) nowPlaying = true
+                }
+                AnimatedVisibility(
+                    visible = nowPlaying && hasTrack,
+                    enter = slideInVertically { it },
+                    exit = slideOutVertically { it },
+                ) {
+                    val height = constraints.maxHeight.toFloat()
+                    Box(Modifier.fillMaxSize().leavingSheet(closing, height)) {
+                        NowPlayingScreen(state, artHash, onClose = { nowPlaying = false }, fold = fold)
                     }
+                }
+            }
+            // Handles Back itself: it steps out of a page before leaving.
+            Screen.Preferences -> PreferencesScreen(
+                onBack = { screen = Screen.Playlist },
+                onFolders = {
+                    foldersFromSettings = true
+                    screen = Screen.Folders
                 },
             )
-            BackHandler(enabled = nowPlaying) { nowPlaying = false }
-            LaunchedEffect(hasTrack) {
-                if (!hasTrack) nowPlaying = false
+            Screen.Folders -> {
+                // Back to Settings when that is where the folders were opened from.
+                val leave = {
+                    screen = if (foldersFromSettings) Screen.Preferences else Screen.Playlist
+                    foldersFromSettings = false
+                }
+                FoldersScreen(
+                    folders = folders,
+                    onOpen = { screen = Screen.Browser(it.path, it.path) },
+                    onRemove = { MusicFolders.remove(it) },
+                    onGrant = { picker.launch(null) },
+                    onBack = leave,
+                )
             }
-            // Half folded, standing on its lower half, the phone is a little
-            // player: Now Playing comes up, straddling the fold.
-            LaunchedEffect(fold != null) {
-                if (fold != null && hasTrack) nowPlaying = true
+            is Screen.Browser -> {
+                val up = {
+                    screen = if (current.path == current.root) Screen.Folders
+                    else Screen.Browser(current.root, current.path.substringBeforeLast('/'))
+                }
+                BrowserScreen(
+                    path = current.path,
+                    onOpen = { screen = Screen.Browser(current.root, it) },
+                    onBack = up,
+                    onAdd = { paths ->
+                        Engine.addPaths(paths)
+                        screen = Screen.Playlist
+                    },
+                )
             }
-            AnimatedVisibility(
-                visible = nowPlaying && hasTrack,
-                enter = slideInVertically { it },
-                exit = slideOutVertically { it },
-            ) {
-                NowPlayingScreen(state, artHash, onClose = { nowPlaying = false }, fold = fold)
-            }
-        }
-        // Handles Back itself: it steps out of a page before leaving.
-        Screen.Preferences -> PreferencesScreen(
-            onBack = { screen = Screen.Playlist },
-            onFolders = {
-                foldersFromSettings = true
-                screen = Screen.Folders
-            },
-        )
-        Screen.Folders -> {
-            // Back to Settings when that is where the folders were opened from.
-            val leave = {
-                screen = if (foldersFromSettings) Screen.Preferences else Screen.Playlist
-                foldersFromSettings = false
-            }
-            BackHandler { leave() }
-            FoldersScreen(
-                folders = folders,
-                onOpen = { screen = Screen.Browser(it.path, it.path) },
-                onRemove = { MusicFolders.remove(it) },
-                onGrant = { picker.launch(null) },
-                onBack = leave,
-            )
-        }
-        is Screen.Browser -> {
-            val up = {
-                screen = if (current.path == current.root) Screen.Folders
-                else Screen.Browser(current.root, current.path.substringBeforeLast('/'))
-            }
-            BackHandler { up() }
-            BrowserScreen(
-                path = current.path,
-                onOpen = { screen = Screen.Browser(current.root, it) },
-                onBack = up,
-                onAdd = { paths ->
-                    Engine.addPaths(paths)
-                    screen = Screen.Playlist
-                },
-            )
         }
     }
 }

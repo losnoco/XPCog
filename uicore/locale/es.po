@@ -41,6 +41,22 @@ msgstr "Aceptar"
 msgid "user interface"
 msgstr "interfaz de usuario"
 
+#: uicore/src/Credits.cpp
+msgid "the window, its lifecycle and the system bars"
+msgstr "la ventana, su ciclo de vida y las barras del sistema"
+
+#: uicore/src/Credits.cpp
+msgid "the fold, for Now Playing half folded"
+msgstr "el pliegue, para En reproducción con el teléfono medio plegado"
+
+#: uicore/src/Credits.cpp
+msgid "the media session, its notification and the lock screen"
+msgstr "la sesión multimedia, su notificación y la pantalla de bloqueo"
+
+#: uicore/src/Credits.cpp
+msgid "the language the interface is written in"
+msgstr "el lenguaje en que está escrita la interfaz"
+
 #: app/src/AboutDialog.cpp:42
 msgid "library database"
 msgstr "base de datos de la biblioteca"

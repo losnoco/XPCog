@@ -18,6 +18,7 @@
 #include "LyricsText.hpp"
 #include "Session.hpp"
 #include "SettingChoices.hpp"
+#include "Credits.hpp"
 #include "Translations.hpp"
 
 #include "xpcog/core/Settings.hpp"
@@ -32,7 +33,10 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace xpcog::android {
@@ -110,6 +114,31 @@ jobjectArray nativeChoices(JNIEnv* env, jclass, jstring key) {
 jstring nativeTranslate(JNIEnv* env, jclass, jstring msgid) {
     const std::string text = toUtf8(env, msgid);
     return toJString(env, app::tr(text.c_str()));
+}
+
+/// The credits, as the desktop About boxes list them, five strings a row:
+/// section, name, licence or rights holder, purpose, and "1" for data. The
+/// section and the purpose come translated.
+jobjectArray nativeCredits(JNIEnv* env, jclass) {
+    // In the shared player table but not in this build: HTTP goes through
+    // Android's own stack (XPCOG_WITH_CURL is off), so libcurl and the OpenSSL
+    // under it are not linked, and Rubber Band is built without SLEEF here.
+    static const std::set<std::string_view> notLinked = {"libcurl", "OpenSSL", "SLEEF"};
+    std::vector<std::string> out;
+    const auto add = [&](const std::string& section, std::span<const app::Component> components, bool data) {
+        for (const app::Component& component : components) {
+            if (notLinked.contains(component.name)) {
+                continue;
+            }
+            out.insert(out.end(), {section, component.name, component.licence, app::tr(component.purpose),
+                                   data ? "1" : "0"});
+        }
+    };
+    add(app::tr("The player"), app::playerComponents(), false);
+    add(app::tr("The interface"), app::androidComponents(), false);
+    add(app::tr("Decoding and tags"), app::codecComponents(), false);
+    add(app::tr("Data"), app::dataComponents(), true);
+    return toArray(env, out);
 }
 
 /// Code, name, code, name... The empty code is "follow the system".
@@ -354,6 +383,7 @@ const JNINativeMethod kMethods[] = {
     {"choices", "(Ljava/lang/String;)[Ljava/lang/String;", reinterpret_cast<void*>(nativeChoices)},
     {"translate", "(Ljava/lang/String;)Ljava/lang/String;", reinterpret_cast<void*>(nativeTranslate)},
     {"languages", "()[Ljava/lang/String;", reinterpret_cast<void*>(nativeLanguages)},
+    {"credits", "()[Ljava/lang/String;", reinterpret_cast<void*>(nativeCredits)},
     {"advanced", "()[Ljava/lang/String;", reinterpret_cast<void*>(nativeAdvanced)},
     {"eqPresets", "()[Ljava/lang/String;", reinterpret_cast<void*>(nativeEqPresets)},
     {"eqPreset", "()Ljava/lang/String;", reinterpret_cast<void*>(nativeEqPreset)},
