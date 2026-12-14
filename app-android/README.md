@@ -128,6 +128,13 @@ settings. What plays sits in a bar at the foot, which opens Now Playing
 equaliser, speed and Info. The rows and their edits come through
 `jni/PlaylistBridge.cpp`.
 
+The seek bar (`ui/ScrubBar.kt`) slows as the finger strays from it, as
+MobileCog's does, and draws the session's waveform as the GTK seek bar draws
+it, under the desktop's waveform settings. The spectrum and oscilloscope over
+the art (`ui/Visualizer.kt`) are the desktop panes' `SpectrumAnalyzer`,
+`TapCursor` and trigger, asked for one frame per drawn frame
+(`jni/VisualizerBridge.cpp`).
+
 ## Preferences
 
 The Preferences screen (`ui/PreferencesScreen.kt`) has the desktop pages that
@@ -158,5 +165,4 @@ no use restored: the key stays on the device.
 
 ## Not yet
 
-The library browser, the visualisers, the waveform seek bar and a layout for
-large screens. A release signing key.
+The library browser and a layout for large screens. A release signing key.

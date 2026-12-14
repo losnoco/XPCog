@@ -493,3 +493,8 @@ MobileCog and the desktop disagree, the engine's behaviour wins: a sort is the
 view's, as on the desktop, and search matches across title, artist and album.
 Adding files shows the scan's progress, which the session already published.
 
+The waveform seek bar and the visualisers came next, and needed no new engine
+code: the session already analysed and cached waveforms for the desktop seek
+bars, and the spectrum and oscilloscope read the playback tap with the
+desktop's analyser, cursor and trigger. A setting written from the player now
+bumps the bridge's state revision, so what shows a setting reads it again.

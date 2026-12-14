@@ -15,6 +15,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Checkbox
+import co.losno.xpcog.engine.NativeEngine
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,8 +46,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -210,6 +211,8 @@ enum class NowPlayingSheet { Lyrics, Equalizer, Speed, Info }
 fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) {
     val palette = rememberPalette(artHash)
     var sheet by remember { mutableStateOf<NowPlayingSheet?>(null) }
+    val context = LocalContext.current
+    val visualizer = remember { VisualizerChoice(context) }
     val dragged = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val closeDistance = with(LocalDensity.current) { 160.dp.toPx() }
@@ -252,10 +255,32 @@ fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) 
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        ArtworkView(
-                            artHash, art, 16.dp,
-                            Modifier.shadow(12.dp, RoundedCornerShape(16.dp)),
-                        )
+                        Box(Modifier.shadow(12.dp, RoundedCornerShape(16.dp))) {
+                            ArtworkView(artHash, art, 16.dp)
+                            // The spectrum or the trace rises over the art's
+                            // lower half, darkened to carry it.
+                            val style = visualizer.style
+                            // Fading out, it keeps drawing what it was.
+                            var lastStyle by remember { mutableStateOf(VisualizerStyle.Spectrum) }
+                            if (style != null) lastStyle = style
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = style != null,
+                                enter = fadeIn(),
+                                exit = fadeOut(),
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            ) {
+                                Visualizer(
+                                    style = lastStyle,
+                                    playing = state.audible,
+                                    color = (palette?.accent ?: Color.White).copy(alpha = 0.8f),
+                                    modifier = Modifier
+                                        .size(art, art * 0.45f)
+                                        .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+                                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 720.dp)) {
                             WhatPlays(state)
                             Spacer(Modifier.height(16.dp))
@@ -263,7 +288,7 @@ fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) 
                             Spacer(Modifier.height(24.dp))
                             Transport(state, palette != null)
                             Spacer(Modifier.height(24.dp))
-                            ModeRow(state, onSheet = { sheet = it })
+                            ModeRow(state, visualizer, onSheet = { sheet = it })
                         }
                     }
                 }
@@ -308,31 +333,49 @@ private fun WhatPlays(state: Engine.State) {
     }
 }
 
-/** The position slider and the times, with the track's format between them. */
+/**
+ * The position bar and the times, with the track's format between them, or
+ * the scrubbing speed while dragged. A hold on the times offers the waveform's
+ * settings, as MobileCog's context menu there does.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ProgressBar(state: Engine.State) {
-    var scrubbing by remember { mutableStateOf<Float?>(null) }
+    var scrubbing by remember { mutableStateOf<Double?>(null) }
+    var speed by remember { mutableStateOf<ScrubSpeed?>(null) }
+    var menu by remember { mutableStateOf(false) }
     val length = state.duration
-    val position = scrubbing?.toDouble() ?: state.position
+    val position = scrubbing ?: state.position
     val format = remember(state.stateRevision, state.title) { NativePlaylist.nowFormat(true) }
+    val settingsRevision = state.stateRevision
+    val showsWaveform = remember(settingsRevision, menu) { NativePreferences.get("waveformSeekBar") == "true" }
+    val logarithmic = remember(settingsRevision, menu) { NativePreferences.get("waveformLogScale") == "true" }
+    val rectified = remember(settingsRevision, menu) { NativePreferences.get("waveformRectified") == "true" }
+    val waveform = remember(state.waveformRevision) { Waveform.parse(NativeEngine.waveform()) }
     Column(Modifier.padding(horizontal = 24.dp)) {
-        Slider(
-            value = position.toFloat().coerceIn(0f, maxOf(length.toFloat(), 1f)),
-            onValueChange = { scrubbing = it },
-            onValueChangeFinished = {
-                scrubbing?.let { Engine.seek(it.toDouble()) }
-                scrubbing = null
+        ScrubBar(
+            position = state.position,
+            length = length,
+            waveform = if (showsWaveform) waveform else null,
+            logarithmic = logarithmic,
+            rectified = rectified,
+            onScrub = { value, how ->
+                scrubbing = value
+                speed = how
             },
-            valueRange = 0f..maxOf(length.toFloat(), 1f),
-            enabled = length > 0,
-            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant),
+            onSeek = { Engine.seek(it) },
         )
-        Box(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(4.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = {}, onLongClick = { menu = true }, indication = null, interactionSource = null),
+        ) {
             val style = MaterialTheme.typography.labelMedium
             val color = MaterialTheme.colorScheme.onSurfaceVariant
             Text(formatTime(position), style = style, color = color, modifier = Modifier.align(Alignment.CenterStart))
             Text(
-                format,
+                speed?.let { stringResource(it.label) } ?: format,
                 style = style,
                 color = color,
                 maxLines = 1,
@@ -340,8 +383,23 @@ private fun ProgressBar(state: Engine.State) {
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
             )
             Text("-" + formatTime(maxOf(0.0, length - position)), style = style, color = color, modifier = Modifier.align(Alignment.CenterEnd))
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                WaveformToggle(R.string.show_waveform, showsWaveform, enabled = true) { NativePreferences.set("waveformSeekBar", it) }
+                WaveformToggle(R.string.logarithmic_scale, logarithmic, enabled = showsWaveform) { NativePreferences.set("waveformLogScale", it) }
+                WaveformToggle(R.string.rectified, rectified, enabled = showsWaveform) { NativePreferences.set("waveformRectified", it) }
+            }
         }
     }
+}
+
+@Composable
+private fun WaveformToggle(label: Int, checked: Boolean, enabled: Boolean, onSet: (String) -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        trailingIcon = { Checkbox(checked = checked, onCheckedChange = null, enabled = enabled) },
+        enabled = enabled,
+        onClick = { Engine.edit { onSet((!checked).toString()) } },
+    )
 }
 
 @Composable
@@ -416,7 +474,7 @@ private fun HoldButton(icon: Int, label: String, size: Dp, onTap: () -> Unit, on
  * is used less is in the menu, where it is named rather than only drawn.
  */
 @Composable
-private fun ModeRow(state: Engine.State, onSheet: (NowPlayingSheet) -> Unit) {
+private fun ModeRow(state: Engine.State, visualizer: VisualizerChoice, onSheet: (NowPlayingSheet) -> Unit) {
     var shuffle by remember(state.stateRevision) { mutableIntStateOf(NativePreferences.get("shuffle").toIntOrNull() ?: 0) }
     var repeat by remember(state.stateRevision) { mutableIntStateOf(NativePreferences.get("repeat").toIntOrNull() ?: 3) }
     val shuffleNames = listOf(R.string.mode_off, R.string.mode_albums, R.string.mode_all)
@@ -469,7 +527,7 @@ private fun ModeRow(state: Engine.State, onSheet: (NowPlayingSheet) -> Unit) {
             }
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            MoreMenu(state, onSheet)
+            MoreMenu(state, visualizer, onSheet)
         }
     }
 }
@@ -541,8 +599,9 @@ private fun ModeButton(
 
 /** Stop after this, the equaliser and the speed; lit while any of them changes what plays. */
 @Composable
-private fun MoreMenu(state: Engine.State, onSheet: (NowPlayingSheet) -> Unit) {
+private fun MoreMenu(state: Engine.State, visualizer: VisualizerChoice, onSheet: (NowPlayingSheet) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
     val stopsAfter = remember(state.stateRevision, state.playlistRevision, open) { NativePlaylist.stopsAfterCurrent() }
     val equalizerOn = remember(state.stateRevision, open) { NativePreferences.get("GraphicEQenable") == "true" }
     val speedChanged = remember(state.stateRevision, open) { speedIsChanged() }
@@ -554,7 +613,22 @@ private fun MoreMenu(state: Engine.State, onSheet: (NowPlayingSheet) -> Unit) {
             tint = if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    DropdownMenu(expanded = open, onDismissRequest = { open = false; picking = false }) {
+        if (picking) {
+            listOf(null to R.string.mode_off, VisualizerStyle.Spectrum to R.string.spectrum, VisualizerStyle.Oscilloscope to R.string.oscilloscope)
+                .forEach { (style, label) ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(label)) },
+                        leadingIcon = { RadioButton(selected = visualizer.style == style, onClick = null) },
+                        onClick = {
+                            visualizer.choose(style)
+                            open = false
+                            picking = false
+                        },
+                    )
+                }
+            return@DropdownMenu
+        }
         DropdownMenuItem(
             text = { Text(stringResource(R.string.stop_after_this)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_stop_circle), contentDescription = null) },
@@ -581,6 +655,32 @@ private fun MoreMenu(state: Engine.State, onSheet: (NowPlayingSheet) -> Unit) {
                 onSheet(NowPlayingSheet.Speed)
                 open = false
             },
+        )
+        val showsWaveform = remember(state.stateRevision, open) { NativePreferences.get("waveformSeekBar") == "true" }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.show_waveform)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_waveform), contentDescription = null) },
+            trailingIcon = { Switch(checked = showsWaveform, onCheckedChange = null) },
+            onClick = {
+                Engine.edit { NativePreferences.set("waveformSeekBar", (!showsWaveform).toString()) }
+                open = false
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.visualizer)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_graphic_eq), contentDescription = null) },
+            trailingIcon = {
+                Text(
+                    stringResource(
+                        when (visualizer.style) {
+                            VisualizerStyle.Spectrum -> R.string.spectrum
+                            VisualizerStyle.Oscilloscope -> R.string.oscilloscope
+                            null -> R.string.mode_off
+                        },
+                    ),
+                )
+            },
+            onClick = { picking = true },
         )
         HorizontalDivider()
         DropdownMenuItem(
@@ -621,5 +721,25 @@ private fun LightSystemBars(dark: Boolean) {
             controller.isAppearanceLightStatusBars = status
             controller.isAppearanceLightNavigationBars = navigation
         }
+    }
+}
+
+/** Which visualiser rises over the art, if any; kept on the device under MobileCog's keys. */
+class VisualizerChoice(context: android.content.Context) {
+    private val stored = context.getSharedPreferences("view", android.content.Context.MODE_PRIVATE)
+    var style by mutableStateOf(
+        if (stored.getBoolean("showsVisualizer", false)) {
+            VisualizerStyle.entries.firstOrNull { it.name == stored.getString("visualizerStyle", "") } ?: VisualizerStyle.Spectrum
+        } else {
+            null
+        },
+    )
+        private set
+
+    fun choose(choice: VisualizerStyle?) {
+        style = choice
+        stored.edit().putBoolean("showsVisualizer", choice != null).apply {
+            if (choice != null) putString("visualizerStyle", choice.name)
+        }.apply()
     }
 }

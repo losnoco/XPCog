@@ -24,6 +24,7 @@
 #include "BridgeAccess.hpp"
 #include "JniSupport.hpp"
 #include "PlaylistBridge.hpp"
+#include "VisualizerBridge.hpp"
 #include "Preferences.hpp"
 #include "PlaybackController.hpp"
 #include "Session.hpp"
@@ -33,6 +34,7 @@
 #include "xpcog/core/PluginRegistry.hpp"
 #include "xpcog/core/Settings.hpp"
 #include "xpcog/core/Url.hpp"
+#include "xpcog/core/audio/Waveform.hpp"
 #include "xpcog/core/library/Library.hpp"
 #include "xpcog/core/library/PlaylistView.hpp"
 #include "xpcog/platform/SettingsStore.hpp"
@@ -208,6 +210,13 @@ public:
             ++stateRevision_;
         }));
         subscriptions_.push_back(session_->status.connect([this](const std::string&) { ++stateRevision_; }));
+        // The seek bar's shape: null when off, stopped or unreadable, partial
+        // while the analysis runs.
+        subscriptions_.push_back(session_->waveformUpdated.connect(
+            [this](const std::shared_ptr<const WaveformSummary>& summary) {
+                waveform_ = summary;
+                ++waveformRevision_;
+            }));
 
         session_->attachDesktop(nullptr);
         session_->start();
@@ -231,6 +240,8 @@ public:
     int          scanTotal_ = 0;
     std::int64_t stateRevision_    = 0;
     std::int64_t playlistRevision_ = 0;
+    std::shared_ptr<const WaveformSummary> waveform_;
+    std::int64_t                           waveformRevision_ = 0;
 
 private:
     /// The catalogue to load. The setting when it names one; when it is empty,
@@ -425,6 +436,30 @@ jint nativeCurrentRow(JNIEnv*, jobject) {
 
 jlong nativeStateRevision(JNIEnv*, jobject) { return ready() ? g_engine->stateRevision_ : 0; }
 jlong nativePlaylistRevision(JNIEnv*, jobject) { return ready() ? g_engine->playlistRevision_ : 0; }
+
+jlong nativeWaveformRevision(JNIEnv*, jobject) { return ready() ? g_engine->waveformRevision_ : 0; }
+
+/// The playing track's waveform as bytes: bucket count and buckets analysed,
+/// each four bytes little-endian, then the peaks, then the RMS levels; empty
+/// without one.
+jbyteArray nativeWaveform(JNIEnv* env, jobject) {
+    const std::shared_ptr<const WaveformSummary> shape = ready() ? g_engine->waveform_ : nullptr;
+    if (!shape || shape->bucketCount == 0 || shape->peak.size() < shape->bucketCount ||
+        shape->rms.size() < shape->bucketCount) {
+        return env->NewByteArray(0);
+    }
+    const std::uint32_t count = shape->bucketCount;
+    std::vector<std::uint8_t> bytes(8 + 2 * static_cast<std::size_t>(count));
+    for (int i = 0; i < 4; ++i) {
+        bytes[i]     = static_cast<std::uint8_t>(count >> (8 * i));
+        bytes[4 + i] = static_cast<std::uint8_t>(shape->analysed >> (8 * i));
+    }
+    std::copy_n(shape->peak.begin(), count, bytes.begin() + 8);
+    std::copy_n(shape->rms.begin(), count, bytes.begin() + 8 + count);
+    jbyteArray out = env->NewByteArray(static_cast<jsize>(bytes.size()));
+    env->SetByteArrayRegion(out, 0, static_cast<jsize>(bytes.size()), reinterpret_cast<const jbyte*>(bytes.data()));
+    return out;
+}
 jboolean nativeIsPlaying(JNIEnv*, jobject) { return ready() && g_engine->playing_ ? JNI_TRUE : JNI_FALSE; }
 jboolean nativeIsPaused(JNIEnv*, jobject) { return ready() && g_engine->paused_ ? JNI_TRUE : JNI_FALSE; }
 jdouble nativePosition(JNIEnv*, jobject) { return ready() ? g_engine->position_ : 0.0; }
@@ -486,6 +521,8 @@ const JNINativeMethod kMethods[] = {
     {"currentRow", "()I", reinterpret_cast<void*>(nativeCurrentRow)},
     {"stateRevision", "()J", reinterpret_cast<void*>(nativeStateRevision)},
     {"playlistRevision", "()J", reinterpret_cast<void*>(nativePlaylistRevision)},
+    {"waveformRevision", "()J", reinterpret_cast<void*>(nativeWaveformRevision)},
+    {"waveform", "()[B", reinterpret_cast<void*>(nativeWaveform)},
     {"isPlaying", "()Z", reinterpret_cast<void*>(nativeIsPlaying)},
     {"isPaused", "()Z", reinterpret_cast<void*>(nativeIsPaused)},
     {"position", "()D", reinterpret_cast<void*>(nativePosition)},
@@ -547,6 +584,9 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
         return JNI_ERR;
     }
     if (!xpcog::android::registerPlaylist(env)) {
+        return JNI_ERR;
+    }
+    if (!xpcog::android::registerVisualizer(env)) {
         return JNI_ERR;
     }
     return JNI_VERSION_1_6;

@@ -38,6 +38,8 @@ object Engine {
         val scanning: Boolean = false,
         val scanDone: Int = 0,
         val scanTotal: Int = 0,
+        /** Changes as the playing track's waveform arrives or fills in (NativeEngine.waveform). */
+        val waveformRevision: Long = 0,
     ) {
         /** Playing and not paused: what the transport button and Media3's playWhenReady mean. */
         val audible: Boolean get() = playing && !paused
@@ -154,12 +156,13 @@ object Engine {
             scanning = scan[0] != 0,
             scanDone = scan[1],
             scanTotal = scan[2],
+            waveformRevision = NativeEngine.waveformRevision(),
         )
         if (next == previous) {
             return
         }
         mutableState.value = next
-        if (next.copy(position = 0.0) != previous.copy(position = 0.0)) {
+        if (next.copy(position = 0.0, waveformRevision = 0) != previous.copy(position = 0.0, waveformRevision = 0)) {
             listeners.toList().forEach { it() }
         }
     }

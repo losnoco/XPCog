@@ -79,6 +79,9 @@ jstring nativeGet(JNIEnv* env, jclass, jstring key) {
 
 void nativeSet(JNIEnv* env, jclass, jstring key, jstring value) {
     store(toUtf8(env, key), toUtf8(env, value));
+    // What the player shows of a setting is read again on the next state
+    // revision: Now Playing's menus and the seek bar's waveform among them.
+    bumpStateRevision();
 }
 
 /// set() without writing the file: for a value changed many times a second

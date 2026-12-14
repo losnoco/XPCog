@@ -95,6 +95,16 @@
     <string name="numbers">Numbers</string>
     <string name="position">Position</string>
     <string name="reload_tags">Reload Tags</string>
+    <string name="scrub_full">Hi-Speed Scrubbing</string>
+    <string name="scrub_half">Half-Speed Scrubbing</string>
+    <string name="scrub_quarter">Quarter-Speed Scrubbing</string>
+    <string name="scrub_fine">Fine Scrubbing</string>
+    <string name="show_waveform">Show Waveform</string>
+    <string name="logarithmic_scale">Logarithmic Scale</string>
+    <string name="rectified">Rectified</string>
+    <string name="visualizer">Visualizer</string>
+    <string name="spectrum">Spectrum</string>
+    <string name="oscilloscope">Oscilloscope</string>
     <string name="folders_title">Music folders</string>
     <string name="folders_grant">Add a folder</string>
     <string name="folders_remove">Stop reading this folder</string>

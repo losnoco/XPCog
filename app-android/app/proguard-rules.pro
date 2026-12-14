@@ -3,6 +3,7 @@
 -keep class co.losno.xpcog.engine.NativeEngine { native <methods>; }
 -keep class co.losno.xpcog.engine.NativePreferences { native <methods>; }
 -keep class co.losno.xpcog.engine.NativePlaylist { native <methods>; }
+-keep class co.losno.xpcog.engine.NativeVisualizer { native <methods>; }
 
 # The HTTP transport finds PlatformHttp.perform by name from native code and
 # registers its callbacks the same way (app-android/jni/AndroidHttp.cpp).

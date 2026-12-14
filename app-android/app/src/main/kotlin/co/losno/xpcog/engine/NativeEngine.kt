@@ -70,6 +70,9 @@ object NativeEngine {
     external fun nowArtist(): String
     external fun nowAlbum(): String
     external fun status(): String
+    external fun waveformRevision(): Long
+    /** Bucket count and buckets analysed (4 bytes each, little-endian), the peaks, then the RMS levels; empty without one. */
+    external fun waveform(): ByteArray
     /** Scanning (0 or 1), files done, files in all; the total is 0 while folders are still counted. */
     external fun scan(): IntArray
     external fun cancelScans()

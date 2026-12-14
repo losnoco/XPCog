@@ -94,6 +94,16 @@
     <string name="numbers">Números</string>
     <string name="position">Posición</string>
     <string name="reload_tags">Recargar etiquetas</string>
+    <string name="scrub_full">Búsqueda a alta velocidad</string>
+    <string name="scrub_half">Búsqueda a media velocidad</string>
+    <string name="scrub_quarter">Búsqueda a un cuarto de velocidad</string>
+    <string name="scrub_fine">Búsqueda precisa</string>
+    <string name="show_waveform">Mostrar forma de onda</string>
+    <string name="logarithmic_scale">Escala logarítmica</string>
+    <string name="rectified">Rectificada</string>
+    <string name="visualizer">Visualizador</string>
+    <string name="spectrum">Analizador</string>
+    <string name="oscilloscope">Osciloscopio</string>
     <string name="folders_title">Carpetas de música</string>
     <string name="folders_grant">Añadir una carpeta</string>
     <string name="folders_remove">Dejar de leer esta carpeta</string>
