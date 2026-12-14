@@ -31,6 +31,7 @@ add_library(xpcog-core STATIC
     src/audio/WaveformFile.cpp
     src/audio/WaveformProvider.cpp
     src/AssetPath.cpp
+    src/FileAccess.cpp
     src/AudioChunk.cpp
     src/AudioFormat.cpp
     src/library/FolderArtwork.cpp

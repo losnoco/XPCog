@@ -1,6 +1,7 @@
 #include "midi/SoundFontSynth.hpp"
 
 #include "xpcog/core/AssetPath.hpp"
+#include "xpcog/core/FileAccess.hpp"
 #include "xpcog/core/FilePath.hpp"
 
 #include <spessasynth/sflist/sflist.h>
@@ -12,6 +13,7 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <string_view>
 
@@ -72,9 +74,57 @@ constexpr std::array<std::string_view, 7> kBankExtensions{
     return extension == "sflist" || extension == "json";
 }
 
+/// The largest bank read into memory when it cannot be opened by name. A bank
+/// that size is a full orchestral set; beyond it, the device's memory gives out
+/// before the bank would load.
+constexpr std::int64_t kMaxBankBytes = std::int64_t{1} << 30;
+
+/// A bank, or a bank list, as spessasynth's file primitive. By name where the
+/// platform lets a library open the path itself, which keeps a large bank
+/// mapped from disk rather than copied; otherwise read through the file access
+/// seam into a buffer that spessasynth takes over and frees -- which is how a
+/// bank beside a MIDI file in a folder granted through Android's storage
+/// framework gets loaded.
+[[nodiscard]] SS_File* openBankFile(const std::filesystem::path& path) {
+    const auto access = fileAccess();
+    if (access->opensByPath(path)) {
+        return ss_file_open_from_file(pathToUtf8(path).c_str());
+    }
+    const ReadableFilePtr file = access->openRead(path);
+    if (!file) {
+        return nullptr;
+    }
+    const std::int64_t size = file->size();
+    if (size <= 0 || size > kMaxBankBytes) {
+        return nullptr;
+    }
+    auto* buffer = static_cast<std::uint8_t*>(std::malloc(static_cast<std::size_t>(size)));
+    if (buffer == nullptr) {
+        return nullptr;
+    }
+    std::int64_t done = 0;
+    while (done < size) {
+        const std::int64_t got = file->readAt(buffer + done, size - done, done);
+        if (got <= 0) {
+            std::free(buffer);
+            return nullptr;
+        }
+        done += got;
+    }
+    SS_File* opened = ss_file_open_from_memory(buffer, static_cast<std::size_t>(size), true);
+    if (opened == nullptr) {
+        std::free(buffer);
+    }
+    return opened;
+}
+
+/// sflist's way of opening each bank a list names, by the path it joined.
+SS_File* openListedBank(void* /*context*/, const char* path) {
+    return path == nullptr ? nullptr : openBankFile(pathFromUtf8(path));
+}
+
 [[nodiscard]] SS_SoundBank* loadBank(const std::filesystem::path& path) {
-    const std::string utf8 = pathToUtf8(path);
-    SS_File*          file = ss_file_open_from_file(utf8.c_str());
+    SS_File* file = openBankFile(path);
     if (file == nullptr) {
         return nullptr;
     }
@@ -87,8 +137,7 @@ constexpr std::array<std::string_view, 7> kBankExtensions{
 }
 
 [[nodiscard]] SS_FilteredBanks* loadBankList(const std::filesystem::path& path) {
-    const std::string utf8 = pathToUtf8(path);
-    SS_File*          file = ss_file_open_from_file(utf8.c_str());
+    SS_File* file = openBankFile(path);
     if (file == nullptr) {
         return nullptr;
     }
@@ -103,7 +152,8 @@ constexpr std::array<std::string_view, 7> kBankExtensions{
     // list and the banks it names travel together.
     const std::string base = pathToUtf8(path.parent_path());
     std::array<char, sflist_max_error> error{};
-    return sflist_load(text.data(), text.size(), base.c_str(), error.data());
+    return sflist_load_callback(text.data(), text.size(), base.c_str(), error.data(),
+                                &openListedBank, nullptr);
 }
 
 }  // namespace
@@ -131,8 +181,7 @@ std::optional<std::filesystem::path> findCompanionBank(
             std::filesystem::path candidate = stems[i];
             candidate += ".";
             candidate += std::filesystem::path{extension};
-            std::error_code error;
-            if (std::filesystem::is_regular_file(candidate, error)) {
+            if (isRegularFile(candidate)) {
                 return candidate;
             }
         }

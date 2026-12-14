@@ -10,17 +10,21 @@
 
 #include "TagLibChapters.hpp"
 
+#include "xpcog/core/FileAccess.hpp"
+#include "xpcog/core/FilePath.hpp"
 #include "xpcog/core/PluginRegistry.hpp"
 
 #include <fileref.h>
 #include <tdebuglistener.h>
 #include <tfile.h>
+#include <tiostream.h>
 #include <tpropertymap.h>
 #include <tvariant.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <variant>
 #include <vector>
@@ -60,6 +64,83 @@ void silenceTagLibOnce() {
     static_cast<void>(installed);
 }
 
+/// A read-only TagLib stream over a file opened through the file access seam,
+/// for a path TagLib may not open by name itself -- a folder granted through
+/// Android's storage framework. Only reading is ever asked of it: the writer
+/// opens files by name and so declines these, which leaves tag editing where
+/// the platform allows it.
+class SeamStream final : public TagLib::IOStream {
+public:
+    SeamStream(std::string name, ReadableFilePtr file)
+        : name_(std::move(name)), file_(std::move(file)), size_(file_->size()) {}
+
+    TagLib::FileName name() const override { return name_.c_str(); }
+
+    TagLib::ByteVector readBlock(size_t length) override {
+        TagLib::ByteVector block(static_cast<unsigned int>(length), 0);
+        const std::int64_t got =
+            length == 0 ? 0
+                        : file_->readAt(block.data(), static_cast<std::int64_t>(length), position_);
+        block.resize(static_cast<unsigned int>(got > 0 ? got : 0));
+        position_ += block.size();
+        return block;
+    }
+
+    void writeBlock(const TagLib::ByteVector& /*data*/) override {}
+    void insert(const TagLib::ByteVector& /*data*/, TagLib::offset_t /*start*/,
+                size_t /*replace*/) override {}
+    void removeBlock(TagLib::offset_t /*start*/, size_t /*length*/) override {}
+    bool readOnly() const override { return true; }
+    bool isOpen() const override { return true; }
+
+    void seek(TagLib::offset_t offset, Position p) override {
+        TagLib::offset_t target = offset;
+        if (p == Current) {
+            target += position_;
+        } else if (p == End) {
+            target += size_;
+        }
+        position_ = target < 0 ? 0 : target;
+    }
+
+    TagLib::offset_t tell() const override { return position_; }
+    TagLib::offset_t length() override { return size_; }
+    void truncate(TagLib::offset_t /*length*/) override {}
+
+private:
+    std::string      name_;
+    ReadableFilePtr  file_;
+    TagLib::offset_t size_     = 0;
+    TagLib::offset_t position_ = 0;
+};
+
+/// TagLib open on one file, with the stream it reads from when there is one.
+struct TagFile {
+    // Declared first, so it outlives the FileRef that reads from it.
+    std::unique_ptr<SeamStream> stream;
+    TagLib::FileRef             ref;
+};
+
+/// By name where the platform lets TagLib open the path itself, which is
+/// everywhere but Android, and then exactly as before; otherwise over a stream
+/// through the file access seam. TagLib picks the format from the name's
+/// extension either way, and the stream carries the real path for that.
+[[nodiscard]] TagFile openTagFile(const std::filesystem::path& path, bool audioProperties) {
+    TagFile    opened;
+    const auto access = fileAccess();
+    if (access->opensByPath(path)) {
+        opened.ref = TagLib::FileRef{TagLib::FileName{path.c_str()}, audioProperties};
+        return opened;
+    }
+    ReadableFilePtr file = access->openRead(path);
+    if (!file) {
+        return opened;
+    }
+    opened.stream = std::make_unique<SeamStream>(pathToUtf8(path), std::move(file));
+    opened.ref    = TagLib::FileRef{opened.stream.get(), audioProperties};
+    return opened;
+}
+
 MetadataMap readWithTagLib(const Url& url) {
     silenceTagLibOnce();
 
@@ -75,8 +156,8 @@ MetadataMap readWithTagLib(const Url& url) {
 
     // A fragment names a cue track or subsong, not a different file: the tags
     // belong to the file itself.
-    TagLib::FileRef file{TagLib::FileName{path->c_str()},
-                         /*readAudioProperties=*/false};
+    TagFile         opened = openTagFile(*path, /*audioProperties=*/false);
+    TagLib::FileRef& file  = opened.ref;
     if (file.isNull() || file.file() == nullptr) {
         return tags;
     }
@@ -132,11 +213,11 @@ ChapterList readChaptersWithTagLib(const Url& url) {
     }
 
     // With audio properties: the last MP4 chapter ends at the file's length.
-    TagLib::FileRef file{TagLib::FileName{path->c_str()}, /*readAudioProperties=*/true};
-    if (file.isNull() || file.file() == nullptr) {
+    TagFile opened = openTagFile(*path, /*audioProperties=*/true);
+    if (opened.ref.isNull() || opened.ref.file() == nullptr) {
         return {};
     }
-    return readTagLibChapters(file);
+    return readTagLibChapters(opened.ref);
 }
 
 }  // namespace

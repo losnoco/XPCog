@@ -2,7 +2,14 @@
 
 #include "common/TextEncoding.hpp"
 
+#include "xpcog/core/FileAccess.hpp"
+
 #include <archive_entry.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <memory>
+#include <vector>
 
 namespace xpcog::codecs {
 namespace {
@@ -25,12 +32,89 @@ constexpr std::size_t kBlockSize = 64U * 1024U;
     return slash == std::string_view::npos ? name : name.substr(slash + 1);
 }
 
+/// An archive libarchive cannot open by name, read through the file access
+/// seam instead. Seekable, because zip and 7z find their directories from the
+/// end of the file.
+struct SeamArchive {
+    ReadableFilePtr        file;
+    std::int64_t           position = 0;
+    std::int64_t           size     = 0;
+    std::vector<std::byte> block    = std::vector<std::byte>(kBlockSize);
+};
+
+la_ssize_t seamRead(struct archive* /*handle*/, void* data, const void** buffer) {
+    auto*              self = static_cast<SeamArchive*>(data);
+    const std::int64_t got  = self->file->readAt(
+        self->block.data(), static_cast<std::int64_t>(self->block.size()), self->position);
+    if (got < 0) {
+        return ARCHIVE_FATAL;
+    }
+    self->position += got;
+    *buffer = self->block.data();
+    return static_cast<la_ssize_t>(got);
+}
+
+la_int64_t seamSeek(struct archive* /*handle*/, void* data, la_int64_t offset, int whence) {
+    auto*        self   = static_cast<SeamArchive*>(data);
+    std::int64_t target = offset;
+    if (whence == SEEK_CUR) {
+        target += self->position;
+    } else if (whence == SEEK_END) {
+        target += self->size;
+    }
+    if (target < 0) {
+        return ARCHIVE_FATAL;
+    }
+    self->position = target;
+    return target;
+}
+
+la_int64_t seamSkip(struct archive* /*handle*/, void* data, la_int64_t request) {
+    auto*              self = static_cast<SeamArchive*>(data);
+    const std::int64_t skip =
+        std::max<std::int64_t>(0, std::min<std::int64_t>(request, self->size - self->position));
+    self->position += skip;
+    return skip;
+}
+
+int seamClose(struct archive* /*handle*/, void* data) {
+    delete static_cast<SeamArchive*>(data);
+    return ARCHIVE_OK;
+}
+
+[[nodiscard]] bool openThroughSeam(struct archive* handle, const std::filesystem::path& path) {
+    auto self  = std::make_unique<SeamArchive>();
+    self->file = fileAccess()->openRead(path);
+    if (!self->file) {
+        return false;
+    }
+    self->size = self->file->size();
+    if (self->size < 0) {
+        return false;
+    }
+    archive_read_set_read_callback(handle, &seamRead);
+    archive_read_set_seek_callback(handle, &seamSeek);
+    archive_read_set_skip_callback(handle, &seamSkip);
+    archive_read_set_close_callback(handle, &seamClose);
+    // Handed over here: from now on the close callback frees it, whether the
+    // open succeeds or not.
+    archive_read_set_callback_data(handle, self.release());
+    return archive_read_open1(handle) == ARCHIVE_OK;
+}
+
 }  // namespace
 
 ArchivePtr openArchiveFile(const std::filesystem::path& path) {
     ArchivePtr handle = newReader();
     if (!handle) {
         return {nullptr, &archive_read_free};
+    }
+
+    if (!fileAccess()->opensByPath(path)) {
+        if (!openThroughSeam(handle.get(), path)) {
+            return {nullptr, &archive_read_free};
+        }
+        return handle;
     }
 
 #ifdef _WIN32

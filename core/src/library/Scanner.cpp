@@ -1,5 +1,6 @@
 #include "xpcog/core/library/Scanner.hpp"
 
+#include "xpcog/core/FileAccess.hpp"
 #include "xpcog/core/FilePath.hpp"
 #include "xpcog/core/NaturalOrder.hpp"
 #include "xpcog/core/library/FolderArtwork.hpp"
@@ -7,7 +8,6 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -16,6 +16,10 @@
 
 namespace xpcog {
 namespace {
+
+/// A folder's cover image is read whole into the playlist's artwork; a file
+/// larger than this is not a cover anybody meant.
+constexpr std::int64_t kMaxFolderArtworkBytes = 64 * 1024 * 1024;
 
 /// How deep a playlist may point at another playlist. Cog expands one level;
 /// going further is useful (an .m3u of .cue files is a real thing) but has to
@@ -126,7 +130,6 @@ void Scanner::collectFiles(const Url& directory, std::vector<Url>& out) const {
     }
 
     std::vector<std::filesystem::path> found;
-    std::error_code                    error;
 
     // A name test, so it costs nothing per file that a scan was not already
     // paying. Only folder walks are filtered: a file named on the command line
@@ -136,41 +139,44 @@ void Scanner::collectFiles(const Url& directory, std::vector<Url>& out) const {
         return options_.skipAppleDoubleFiles && isAppleDoubleSidecar(path);
     };
 
-    if (options_.recursive) {
-        // skip_permission_denied rather than throwing: one unreadable folder in
-        // a music library must not abort the whole scan.
-        auto iterator = std::filesystem::recursive_directory_iterator{
-            *root, std::filesystem::directory_options::skip_permission_denied, error};
-        const auto end = std::filesystem::recursive_directory_iterator{};
-        for (; !error && iterator != end; iterator.increment(error)) {
-            if (cancelled()) {
-                return;
-            }
-            if (iterator->is_regular_file(error) && !isSkipped(iterator->path())) {
-                found.push_back(iterator->path());
-                // The Url is built only when somebody is listening: this is the
-                // hot loop of a walk over a whole music library, and a report
-                // nobody asked for should not cost it a percent-encode.
-                if (activity_) {
-                    report(Phase::Finding, Url::fromLocalPath(found.back()),
-                           found.size());
-                }
-            }
+    // Walked through the file access seam rather than a directory iterator, so
+    // that a folder granted through Android's storage framework walks the same
+    // as one on disk. A folder that cannot be listed is passed over, as the
+    // iterator's skip_permission_denied did: one unreadable folder in a music
+    // library must not abort the whole scan. Links to folders are not followed,
+    // which is also what the iterator did, so a link cannot lead round a loop.
+    const auto access = fileAccess();
+    std::vector<std::filesystem::path> pending{*root};
+    while (!pending.empty()) {
+        if (cancelled()) {
+            return;
         }
-    } else {
-        auto iterator = std::filesystem::directory_iterator{
-            *root, std::filesystem::directory_options::skip_permission_denied, error};
-        const auto end = std::filesystem::directory_iterator{};
-        for (; !error && iterator != end; iterator.increment(error)) {
-            if (iterator->is_regular_file(error) && !isSkipped(iterator->path())) {
-                found.push_back(iterator->path());
-                // The Url is built only when somebody is listening: this is the
-                // hot loop of a walk over a whole music library, and a report
-                // nobody asked for should not cost it a percent-encode.
-                if (activity_) {
-                    report(Phase::Finding, Url::fromLocalPath(found.back()),
-                           found.size());
+        const std::filesystem::path folder = std::move(pending.back());
+        pending.pop_back();
+        const auto entries = access->list(folder);
+        if (!entries) {
+            continue;
+        }
+        for (const DirectoryEntry& entry : *entries) {
+            if (entry.kind == FileKind::Directory) {
+                if (options_.recursive) {
+                    pending.push_back(folder / entry.name);
                 }
+                continue;
+            }
+            if (entry.kind != FileKind::File) {
+                continue;
+            }
+            std::filesystem::path path = folder / entry.name;
+            if (isSkipped(path)) {
+                continue;
+            }
+            found.push_back(std::move(path));
+            // The Url is built only when somebody is listening: this is the
+            // hot loop of a walk over a whole music library, and a report
+            // nobody asked for should not cost it a percent-encode.
+            if (activity_) {
+                report(Phase::Finding, Url::fromLocalPath(found.back()), found.size());
             }
         }
     }
@@ -250,8 +256,7 @@ std::vector<Url> Scanner::expand(std::span<const Url> inputs) const {
             break;
         }
         const auto path = input.localPath();
-        std::error_code error;
-        if (path && std::filesystem::is_directory(*path, error)) {
+        if (path && isDirectory(*path)) {
             collectFiles(input, candidates);
         } else {
             candidates.push_back(input);
@@ -342,17 +347,9 @@ void Scanner::attachFolderArtwork(const Url& url, MetadataMap& tags) const {
     if (cached == folderArtwork_.end()) {
         std::shared_ptr<const std::vector<std::byte>> image;
         if (const auto cover = findFolderArtwork(folder)) {
-            std::ifstream in{*cover, std::ios::binary | std::ios::ate};
-            const auto    size = in.tellg();
-            if (in && size > 0) {
-                std::vector<std::byte> bytes(static_cast<std::size_t>(size));
-                in.seekg(0);
-                in.read(reinterpret_cast<char*>(bytes.data()),
-                        static_cast<std::streamsize>(bytes.size()));
-                if (in) {
-                    image = std::make_shared<const std::vector<std::byte>>(
-                        std::move(bytes));
-                }
+            auto bytes = readWholeFile(*cover, kMaxFolderArtworkBytes);
+            if (bytes && !bytes->empty()) {
+                image = std::make_shared<const std::vector<std::byte>>(std::move(*bytes));
             }
         }
         cached = folderArtwork_.emplace(key, std::move(image)).first;

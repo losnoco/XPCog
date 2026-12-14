@@ -18,7 +18,9 @@
 // their mangled names, so the Kotlin class can move without a rename here going
 // unnoticed until a call fails at run time: a missing method fails the load.
 
+#include "AndroidFiles.hpp"
 #include "AndroidHttp.hpp"
+#include "JniSupport.hpp"
 #include "PlaybackController.hpp"
 #include "Session.hpp"
 #include "Translations.hpp"
@@ -433,7 +435,11 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
     env->DeleteLocalRef(engine);
     // Before the engine exists, so its first request already goes through the
     // platform's stack.
+    xpcog::android::setJavaVm(vm);
     if (!xpcog::android::installPlatformHttp(vm, env)) {
+        return JNI_ERR;
+    }
+    if (!xpcog::android::installPlatformFiles(env)) {
         return JNI_ERR;
     }
     return JNI_VERSION_1_6;

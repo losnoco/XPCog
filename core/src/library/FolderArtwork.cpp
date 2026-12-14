@@ -1,5 +1,6 @@
 #include "xpcog/core/library/FolderArtwork.hpp"
 
+#include "xpcog/core/FileAccess.hpp"
 #include "xpcog/core/FilePath.hpp"
 
 #include <array>
@@ -68,25 +69,24 @@ constexpr std::array<std::string_view, 3> kExtensions = {"jpg", "jpeg", "png"};
 
 std::optional<std::filesystem::path> findFolderArtwork(
     const std::filesystem::path& directory) {
-    std::error_code error;
-    std::filesystem::directory_iterator it{directory, error};
-    if (error) {
+    const auto entries = fileAccess()->list(directory);
+    if (!entries) {
         return std::nullopt;
     }
 
     std::optional<std::filesystem::path> best;
     std::size_t                          bestRank = std::string::npos;
-    for (const auto& entry : it) {
-        // is_regular_file() rather than !is_directory(): a dangling symlink
+    for (const DirectoryEntry& entry : *entries) {
+        // A file rather than anything not a directory: a dangling symlink
         // named cover.jpg is neither, and would be found and then fail to
         // open.
-        if (!entry.is_regular_file(error)) {
+        if (entry.kind != FileKind::File) {
             continue;
         }
-        const std::size_t rank = rankOf(entry.path().filename());
+        const std::size_t rank = rankOf(entry.name);
         if (rank < bestRank) {
             bestRank = rank;
-            best     = entry.path();
+            best     = directory / entry.name;
         }
     }
     return best;

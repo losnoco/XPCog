@@ -1,10 +1,10 @@
 #include "xpcog/core/lyrics/Lrc.hpp"
 
+#include "xpcog/core/FileAccess.hpp"
 #include "xpcog/core/Utf8.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <fstream>
 #include <iterator>
 #include <system_error>
 
@@ -265,16 +265,12 @@ std::optional<std::string> readSidecarLrc(const Url& url) {
         return std::nullopt;  // the track *is* an .lrc; nothing sits beside it
     }
 
-    std::error_code ec;
-    const auto      size = std::filesystem::file_size(sidecar, ec);
-    if (ec || size == 0 || size > kMaxSidecarBytes) {
+    const auto data =
+        readWholeFile(sidecar, static_cast<std::int64_t>(kMaxSidecarBytes));
+    if (!data || data->empty()) {
         return std::nullopt;
     }
-    std::ifstream in(sidecar, std::ios::binary);
-    if (!in) {
-        return std::nullopt;
-    }
-    std::string bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    std::string bytes(reinterpret_cast<const char*>(data->data()), data->size());
 
     if (bytes.starts_with("\xEF\xBB\xBF")) {
         bytes.erase(0, 3);

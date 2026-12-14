@@ -47,8 +47,11 @@ Three findings shape the whole plan:
    code are hard plugin locks.
 
 `SandboxBroker` (559 lines), `urlBookmark` and the `SandboxToken` entity exist solely
-for the Mac App Store sandbox. They are **excised deliberately**, not translated —
-but behind a no-op `IFileAccess` seam so the call sites survive.
+for the Mac App Store sandbox. They are **excised deliberately**, not translated.
+An `IFileAccess` seam was planned in their place and not built until 5.1.0, when
+the Android player needed one for the Storage Access Framework
+(`core/include/xpcog/core/FileAccess.hpp`); on the filesystem it answers as
+before.
 
 ---
 

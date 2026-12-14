@@ -80,14 +80,28 @@ install or update: 13 MB, once. The bridge passes that directory to
 
 ## Files
 
-The engine opens files by path. Cue sheets, playlists, minipsfs and MIDI banks
-all open the files beside them by path too. So the player asks for **All files
-access** (`MANAGE_EXTERNAL_STORAGE`) and browses shared storage itself. Google
-Play does not grant that permission to a music player; a Play build needs the
-Storage Access Framework, which is phase 4 of
-[`docs/ANDROIDPORT.md`](../docs/ANDROIDPORT.md).
+No storage permission. The listener grants folders with the system's folder
+picker, and the player reads them through the Storage Access Framework, as an
+app from Play has to.
+
+The engine still names every file by its path, `/storage/emulated/0/Music/...`.
+Cue sheets, playlists, minipsfs, vgmstream's `.txth` and MIDI banks join a name
+onto a path to find the file beside them, and that has to keep working. So the
+paths stay, and only the reading changes: core asks an `IFileAccess`
+(`core/include/xpcog/core/FileAccess.hpp`), and `jni/AndroidFiles.cpp` answers
+for anything under `/storage` by turning the path into a document in whichever
+granted folder holds it (`storage/MusicFolders.kt`, `storage/PlatformFiles.kt`).
+On the device's own storage and on an SD card a document's ID is its path
+inside the volume, `primary:Music/...`, so no folder walk is needed. A folder
+from any other provider (a cloud drive, another app's) has no path and is
+declined when picked.
+
+A library that opens a file by name itself (TagLib, libarchive, spessasynth,
+libvgm's ROM loader) is handed the bytes, or a stream over them, for these
+paths instead. Tag editing needs a path to write to, and Android has none:
+the player does not edit tags.
 
 ## Not yet
 
-Preferences, the library browser, the tag editor and visualisers. A release
+Preferences, the library browser and visualisers. A release
 signing key.

@@ -2,6 +2,7 @@
 
 #include "archive/ArchiveReader.hpp"
 
+#include "xpcog/core/FileAccess.hpp"
 #include "xpcog/core/Sha256.hpp"
 
 #include <archive_entry.h>
@@ -126,47 +127,23 @@ private:
     std::map<std::string, std::vector<std::byte>>   roms_;
 };
 
-[[nodiscard]] std::optional<std::vector<std::byte>> readWholeFile(
-    const std::filesystem::path& path, std::uintmax_t size) {
-    std::FILE* file = nullptr;
-#ifdef _WIN32
-    file = _wfopen(path.c_str(), L"rb");
-#else
-    file = std::fopen(path.c_str(), "rb");
-#endif
-    if (file == nullptr) {
-        return std::nullopt;
-    }
-    std::vector<std::byte> data(static_cast<std::size_t>(size));
-    const std::size_t got = std::fread(data.data(), 1, data.size(), file);
-    std::fclose(file);
-    if (got != data.size()) {
-        return std::nullopt;
-    }
-    return data;
-}
-
 [[nodiscard]] std::optional<Sc55RomSet> loadFromDirectory(
     const std::filesystem::path& path) {
-    SetBuilder      builder;
-    std::error_code error;
+    SetBuilder builder;
     // Not recursive, which is Cog's behaviour too: a ROM set is a flat handful
     // of files, and descending would mean walking whatever else the folder
     // happens to contain.
-    for (const std::filesystem::directory_entry& entry :
-         std::filesystem::directory_iterator{path, error}) {
-        if (error) {
-            break;
-        }
-        if (!entry.is_regular_file(error) || error) {
+    const auto entries = fileAccess()->list(path);
+    if (!entries) {
+        return builder.build();
+    }
+    for (const DirectoryEntry& entry : *entries) {
+        if (entry.kind != FileKind::File) {
             continue;
         }
-        const std::uintmax_t size = entry.file_size(error);
-        if (error || size == 0 || size > kMaxRomBytes) {
-            continue;
-        }
-        auto data = readWholeFile(entry.path(), size);
-        if (!data) {
+        auto data = readWholeFile(path / entry.name,
+                                  static_cast<std::int64_t>(kMaxRomBytes));
+        if (!data || data->empty()) {
             continue;
         }
         if (!builder.offer(std::move(*data))) {
@@ -217,11 +194,11 @@ std::optional<Sc55RomSet> loadSc55Roms(const std::filesystem::path& path) {
     if (path.empty()) {
         return std::nullopt;
     }
-    std::error_code error;
-    if (std::filesystem::is_directory(path, error) && !error) {
+    const auto status = fileAccess()->status(path);
+    if (status && status->kind == FileKind::Directory) {
         return loadFromDirectory(path);
     }
-    if (!std::filesystem::is_regular_file(path, error) || error) {
+    if (!status || status->kind != FileKind::File) {
         return std::nullopt;
     }
     return loadFromArchive(path);

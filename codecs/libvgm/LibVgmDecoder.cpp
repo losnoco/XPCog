@@ -55,6 +55,7 @@
 #include "common/SourceBytes.hpp"
 #include "common/TextEncoding.hpp"
 
+#include "xpcog/core/FileAccess.hpp"
 #include "xpcog/core/Plugin.hpp"
 #include "xpcog/core/PluginRegistry.hpp"
 #include "xpcog/core/Settings.hpp"
@@ -339,6 +340,7 @@ public:
         loader_.reset();
         fileData_.clear();
         fileData_.shrink_to_fit();
+        companions_.clear();
         scratch_.clear();
         tags_ = {};
         codec_.clear();
@@ -485,7 +487,12 @@ private:
         // agree: a path the code page cannot spell fails to open rather than
         // opening the wrong file. Anyone keeping a ROM under such a path is one
         // rebuild away from having it compiled in instead.
-        const auto* self = static_cast<const LibVgmDecoder*>(userParam);
+        //
+        // Where the platform will not let a library open the path by name --
+        // a folder granted through Android's storage framework -- the ROM is
+        // read through the file access seam instead and handed over from
+        // memory, kept until close() because the loader only points at it.
+        auto* self = static_cast<LibVgmDecoder*>(userParam);
         if (self == nullptr) {
             return nullptr;
         }
@@ -493,12 +500,21 @@ private:
         if (!path) {
             return nullptr;
         }
-        std::error_code    error;
         const std::filesystem::path beside = path->parent_path() / fileName;
-        if (!std::filesystem::exists(beside, error)) {
+        if (!isRegularFile(beside)) {
             return nullptr;
         }
-        return load(FileLoader_Init(beside.string().c_str()));
+        if (fileAccess()->opensByPath(beside)) {
+            return load(FileLoader_Init(beside.string().c_str()));
+        }
+        auto data = readWholeFile(beside, kMaxCompanionBytes);
+        if (!data || data->empty()) {
+            return nullptr;
+        }
+        const auto& kept = self->companions_.emplace_back(
+            std::make_unique<std::vector<std::byte>>(std::move(*data)));
+        return load(MemoryLoader_Init(reinterpret_cast<const std::uint8_t*>(kept->data()),
+                                      static_cast<std::uint32_t>(kept->size())));
     }
 
     const Settings* settings_ = nullptr;
@@ -506,6 +522,11 @@ private:
     std::unique_ptr<PlayerA> player_;
     LoaderPtr                loader_;
     std::vector<std::byte>   fileData_;
+    /// Files a track asked for by name and that were read into memory for it;
+    /// see requestFile().
+    std::vector<std::unique_ptr<std::vector<std::byte>>> companions_;
+    /// A companion file is a sample ROM: the YRW801 is 2 MB.
+    static constexpr std::int64_t kMaxCompanionBytes = 64 * 1024 * 1024;
     Url                      trackUrl_;
 
     AudioFormat  format_{};

@@ -15,8 +15,10 @@
     <string name="previous">Previous</string>
     <string name="empty_playlist">The playlist is empty. Add files or folders with the + button.</string>
     <string name="nothing_playing">Nothing playing</string>
-    <string name="access_title">XPCog needs access to your files</string>
-    <string name="access_body">XPCog reads music by its path on the device, as it does everywhere else: cue sheets, playlists and game rips open the files beside them. Allow it to manage all files, then come back.</string>
-    <string name="access_button">Open settings</string>
+    <string name="folders_title">Music folders</string>
+    <string name="folders_grant">Add a folder</string>
+    <string name="folders_remove">Stop reading this folder</string>
+    <string name="folders_empty">XPCog reads music from folders you choose. Add the folder your music is in; cue sheets, playlists and game rips inside it can open the files beside them.</string>
+    <string name="folders_unsupported">Choose a folder on this device\'s storage or on an SD card.</string>
     <string name="engine_failed">The audio engine could not start.</string>
 </resources>

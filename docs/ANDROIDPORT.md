@@ -264,7 +264,8 @@ the C++ side links none.
    sideloaded build with All-files access.
 3. **Parity**: library, playlists, preferences, lyrics, scrobbling -- `uicore`
    already does the work; this is the interface over it.
-4. **Play Store**: the `content://` source and the sibling resolver above.
+4. **Play Store**: reading through the Storage Access Framework, without
+   All-files access. Done; see *Phase 4: the Storage Access Framework* below.
 
 ## Risks not measured
 
@@ -362,7 +363,8 @@ Neither is being done for now: the player came first.
   250 ms tick and reads playlist rows only as they scroll into view.
 - **Interface.** Compose and Material 3, in the wallpaper's colours. It has a
   playlist, a now-playing bar with a seek slider and the transport, and a
-  folder browser over shared storage behind All-files access.
+  folder browser over shared storage. (All-files access, at first; phase 4
+  replaced it with folder grants.)
 - **Background playback.** A Media3 `MediaSessionService` over a
   `SimpleBasePlayer` that describes the engine rather than playing anything.
   That gives the notification, the lock screen and headset and Bluetooth
@@ -419,4 +421,44 @@ storage on the first launch after an install or update, with a stamp written
 last so a copy cut short is redone. Core's new `setAssetDirectory()` then
 answers instead of the executable's layout. That first launch took 1.3 s on the
 phone against 1.2 s for later ones, which copy nothing.
+
+### Phase 4: the Storage Access Framework
+
+Every Android build now reads shared storage through folders the listener
+grants with the system picker, with no storage permission at all, as Play
+requires. There is one build, not a sideloaded one beside a Play one.
+
+The design kept the paths. The plan above expected a `content://` source and a
+sibling resolver threaded through every codec that opens a second file. Instead
+the URLs stay `file:///storage/...`, so every codec that joins a sibling's name
+onto a path is unchanged, and only the opening moved behind a seam:
+`IFileAccess` in core (`FileAccess.hpp`), with open, status, list and
+`opensByPath()`. The filesystem is the default and answers as before; the
+Android player installs one that maps a path under `/storage` to a document in
+the granted tree that holds it. The external storage provider's document IDs
+are the path inside the volume (`primary:Music/Album/01.flac`), so the mapping
+is arithmetic, not a walk. Only that provider is accepted.
+
+What went through the seam:
+
+- `FileSource`, now over a descriptor with its own 64 KiB read buffer. Every
+  codec that opens its siblings through the registry (psflib's `_lib`,
+  vgmstream's companions and `.txth`, playlists and cue sheets, APL) follows
+  without a change.
+- The scanner's folder walk, folder artwork, `.lrc` sidecars, the plugin
+  cache's file stamps (the same numbers as before on the filesystem, so no
+  cached row is invalidated), the MIDI companion bank and the SC-55 ROMs.
+- Libraries that open by name: TagLib gets an `IOStream`, libarchive read
+  callbacks, spessasynth a buffer (and sflist its open callback), libvgm's
+  companion ROM a memory loader. Each only where `opensByPath()` is false, so
+  the desktop players hand them paths exactly as before.
+
+Tag writing stays path-only; Android has no tag editor and is not getting one.
+
+Checked on the phone with Beatles FLACs, MIDI through the shipped bank and a
+set of game rips that exercise each sibling route: USF, GSF and 2SF with their
+libraries, NSF, NSFe and GBS through m3u, Spider-Man 2's streams through a
+hidden `.vgmstream.txth`, Fall Guys' `.txtp` files naming FMOD banks, and a
+folder cover beside PC-88 VGMs. Everything played. On Linux the suite is
+unchanged: 916 passed, 104 skipped.
 

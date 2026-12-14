@@ -501,8 +501,8 @@ cd app-android && ANDROID_HOME=~/Android/Sdk ./gradlew installDebug
 ```
 
 Gradle wants JDK 17 or later in `JAVA_HOME`; Android Studio ships one. The APK
-is sideloaded: it reads files by path with All-files access, which Play does
-not grant to a music player.
+asks for no storage permission: it reads the folders the listener grants
+through the Storage Access Framework, which is what Play requires.
 
 `ctest` runs the suite **on a device**, through
 [`tools/android-run`](../tools/android-run/README.md): a phone with USB or

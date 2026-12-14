@@ -1,8 +1,7 @@
 #include "xpcog/core/library/PluginCache.hpp"
 
-#include <chrono>
-#include <filesystem>
-#include <system_error>
+#include "xpcog/core/FileAccess.hpp"
+
 #include <utility>
 
 namespace xpcog {
@@ -13,25 +12,14 @@ PluginCache::Stamp PluginCache::stampFor(const Url& url) {
         return {};
     }
 
-    std::error_code error;
-    const auto      written = std::filesystem::last_write_time(*path, error);
-    if (error) {
+    // Through the file access seam, which on the filesystem gives the same
+    // seconds count this always stored (FileAccess.cpp says how), so existing
+    // cache rows stay valid; on Android it is the storage provider's own date.
+    const auto status = fileAccess()->status(*path);
+    if (!status || status->kind != FileKind::File) {
         return {};
     }
-    const std::int64_t size =
-        static_cast<std::int64_t>(std::filesystem::file_size(*path, error));
-    if (error) {
-        return {};
-    }
-
-    // file_time_type's epoch is unspecified. Only the difference matters here,
-    // so the raw tick count is used rather than converting to a wall clock --
-    // which is not portable before C++20's clock_cast and buys nothing.
-    const auto ticks = written.time_since_epoch();
-    return Stamp{
-        std::chrono::duration_cast<std::chrono::seconds>(ticks).count(),
-        size,
-    };
+    return Stamp{status->modified, status->size};
 }
 
 std::optional<PlaylistEntry> PluginCache::lookup(const Url& url, const Stamp& stamp) const {
