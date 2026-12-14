@@ -46,11 +46,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.losno.xpcog.R
 import co.losno.xpcog.engine.Engine
+import co.losno.xpcog.engine.tr
 import co.losno.xpcog.engine.NativeEngine.Column as Col
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlaylistScreen(state: Engine.State, onAdd: () -> Unit) {
+fun PlaylistScreen(
+    state: Engine.State,
+    onAdd: () -> Unit,
+    onLyrics: () -> Unit,
+    onPreferences: () -> Unit,
+) {
     var askingForUrl by remember { mutableStateOf(false) }
     if (askingForUrl) {
         AddUrlDialog(onDismiss = { askingForUrl = false })
@@ -65,6 +71,12 @@ fun PlaylistScreen(state: Engine.State, onAdd: () -> Unit) {
                     }
                     IconButton(onClick = onAdd) {
                         Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add))
+                    }
+                    IconButton(onClick = onLyrics) {
+                        Icon(painterResource(R.drawable.ic_lyrics), contentDescription = tr("Lyrics"))
+                    }
+                    IconButton(onClick = onPreferences) {
+                        Icon(painterResource(R.drawable.ic_settings), contentDescription = tr("Preferences"))
                     }
                 },
             )

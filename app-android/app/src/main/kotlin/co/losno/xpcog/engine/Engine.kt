@@ -3,6 +3,7 @@ package co.losno.xpcog.engine
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.LocaleList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,7 +62,8 @@ object Engine {
         // On the main thread, before the engine looks anything up: 13 MB on the
         // first launch after an install or update, nothing on any other.
         val assets = ShippedAssets.extract(context)?.absolutePath ?: ""
-        if (!NativeEngine.start(context.filesDir.absolutePath, context.cacheDir.absolutePath, assets)) {
+        val languages = LocaleList.getDefault().toLanguageTags()
+        if (!NativeEngine.start(context.filesDir.absolutePath, context.cacheDir.absolutePath, assets, languages)) {
             return false
         }
         mutableState.value = mutableState.value.copy(started = true)

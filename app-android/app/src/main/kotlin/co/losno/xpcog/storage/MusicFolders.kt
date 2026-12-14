@@ -72,8 +72,23 @@ object MusicFolders {
     }
 
     /** The path of a granted tree: `primary:Music` is /storage/emulated/0/Music. */
-    private fun pathOf(tree: Uri): String? {
-        val id = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull() ?: return null
+    private fun pathOf(tree: Uri): String? =
+        runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull()?.let(::pathOfId)
+
+    /**
+     * The path of a document the system's file picker returned, when it is
+     * inside a granted folder -- which is the only place the engine can read
+     * it from -- and null otherwise.
+     */
+    fun pathOfDocument(document: Uri): String? {
+        if (document.authority != AUTHORITY) {
+            return null
+        }
+        val id = runCatching { DocumentsContract.getDocumentId(document) }.getOrNull() ?: return null
+        return pathOfId(id)?.takeIf { documentFor(it) != null }
+    }
+
+    private fun pathOfId(id: String): String? {
         val volume = id.substringBefore(':', missingDelimiterValue = "")
         if (volume.isEmpty()) {
             return null

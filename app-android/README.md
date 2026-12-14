@@ -110,7 +110,34 @@ not restored, so a restored playlist waits for its folders to be granted again.
 The privacy policy on the website says app data may be backed up; a change here
 is a change there.
 
+## Preferences
+
+The Preferences screen (`ui/PreferencesScreen.kt`) has the desktop pages that
+mean something on a phone: General, Playlist, Output, the equaliser, Pitch &
+Tempo, MIDI, ListenBrainz and Advanced. Its rows are the desktop rows'
+msgids, looked up in the shared catalogue through `NativePreferences.translate`,
+so they read and translate as the GTK and WinUI ones do; a row writes its
+setting by key and the session acts on the change (`jni/Preferences.cpp`).
+Left out: Appearance, Notifications, Visualizers, Remote, the output device,
+exclusive mode and the tag editor. A bank or ROM path is picked with the
+system's file picker and has to be inside a granted music folder.
+
+The Lyrics screen (`ui/LyricsScreen.kt`) uses the desktop panes' presenter,
+so the file's lyrics, a `.lrc` beside it and LRCLIB come in the same order,
+and timed lyrics follow the playing line.
+
+The Language setting's "Follow the system" follows Android's language list,
+which Kotlin hands the engine at start.
+
+## Secrets
+
+The ListenBrainz token goes in `platform::SecretStore` on every platform. Here
+that is `storage/Secrets.kt`: an AES key in the Android Keystore, which never
+leaves it, encrypting records kept in a private SharedPreferences file. The
+bridge installs it through `platform::setSecretStoreFactory()`
+(`jni/AndroidSecrets.cpp`). That file is not in the backup rules, and would be
+no use restored: the key stays on the device.
+
 ## Not yet
 
-Preferences, the library browser and visualisers. A release
-signing key.
+The library browser and visualisers. A release signing key.

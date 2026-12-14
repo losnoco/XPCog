@@ -5,6 +5,7 @@ import android.util.Log
 import co.losno.xpcog.engine.Engine
 import co.losno.xpcog.storage.MusicFolders
 import co.losno.xpcog.storage.PlatformFiles
+import co.losno.xpcog.storage.Secrets
 
 /**
  * Starts the engine once per process, before any activity or service asks for
@@ -17,6 +18,9 @@ class XPCogApplication : Application() {
         // and those are read through the granted folders.
         MusicFolders.init(this)
         PlatformFiles.init(this)
+        // Before the engine too: the ListenBrainz account reads its token as the
+        // session starts.
+        Secrets.init(this)
         if (!Engine.start(this)) {
             Log.e("XPCog", "the engine did not start")
         }

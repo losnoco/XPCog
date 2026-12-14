@@ -73,6 +73,8 @@ class MainActivity : ComponentActivity() {
 private sealed interface Screen {
     data object Playlist : Screen
     data object Folders : Screen
+    data object Lyrics : Screen
+    data object Preferences : Screen
     /** A folder inside the granted folder at [root]. */
     data class Browser(val root: String, val path: String) : Screen
 }
@@ -100,7 +102,15 @@ private fun XPCogApp() {
         Screen.Playlist -> PlaylistScreen(
             state = state,
             onAdd = { screen = Screen.Folders },
+            onLyrics = { screen = Screen.Lyrics },
+            onPreferences = { screen = Screen.Preferences },
         )
+        Screen.Lyrics -> {
+            BackHandler { screen = Screen.Playlist }
+            LyricsScreen(state = state, onBack = { screen = Screen.Playlist })
+        }
+        // Handles Back itself: it steps out of a page before leaving.
+        Screen.Preferences -> PreferencesScreen(onBack = { screen = Screen.Playlist })
         Screen.Folders -> {
             BackHandler { screen = Screen.Playlist }
             FoldersScreen(

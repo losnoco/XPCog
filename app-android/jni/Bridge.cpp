@@ -20,7 +20,10 @@
 
 #include "AndroidFiles.hpp"
 #include "AndroidHttp.hpp"
+#include "AndroidSecrets.hpp"
+#include "BridgeAccess.hpp"
 #include "JniSupport.hpp"
+#include "Preferences.hpp"
 #include "PlaybackController.hpp"
 #include "Session.hpp"
 #include "Translations.hpp"
@@ -47,6 +50,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -123,7 +127,7 @@ struct NowPlaying {
 class Engine {
 public:
     bool start(const std::string& filesDir, const std::string& cacheDir,
-               const std::string& assetDir) {
+               const std::string& assetDir, const std::string& systemLanguages) {
         // CommonSettings finds the settings file, the library and the cache by
         // the XDG variables -- which is what they are for -- so the app's own
         // directories go there before anything reads them. See
@@ -149,7 +153,7 @@ public:
         store_    = platform::makeNativeSettingsStore();
         settings_ = std::make_unique<Settings>(*store_);
         settings_->applyMigrations();
-        app::installNeutralTranslations(settings_->Language());
+        app::installNeutralTranslations(languageFor(settings_->Language(), systemLanguages));
 
         registry_ = std::make_unique<PluginRegistry>();
         registry_->setSettings(settings_.get());
@@ -192,6 +196,8 @@ public:
     }
 
     app::Session& session() { return *session_; }
+    Settings&     settings() { return *settings_; }
+    void          post(std::function<void()> work) { queue_.post(std::move(work)); }
 
     [[nodiscard]] bool started() const { return session_ != nullptr; }
 
@@ -203,6 +209,38 @@ public:
     std::int64_t playlistRevision_ = 0;
 
 private:
+    /// The catalogue to load. The setting when it names one; when it is empty,
+    /// which is "follow the system", the first of the system's languages that
+    /// has a catalogue -- the list Android's own locale settings give, most
+    /// preferred first, as BCP 47 tags separated by commas. English otherwise,
+    /// which is the msgids as written. The GTK player does the same with
+    /// GLib's list (app-gtk/src/Localization.cpp).
+    static std::string languageFor(const std::string& setting, const std::string& system) {
+        const auto options = app::availableLanguages();
+        const auto known   = [&](std::string_view code) {
+            for (const app::LanguageOption& option : options) {
+                if (!option.code.empty() && option.code == code) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (!setting.empty()) {
+            return known(setting) ? setting : std::string{};
+        }
+        std::string_view rest = system;
+        while (!rest.empty()) {
+            const std::size_t comma = rest.find(',');
+            std::string_view  tag   = rest.substr(0, comma);
+            rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1);
+            const std::string_view language = tag.substr(0, tag.find('-'));
+            if (known(language)) {
+                return std::string{language};
+            }
+        }
+        return {};
+    }
+
     MainThreadQueue                  queue_;
     std::unique_ptr<ISettingsStore>  store_;
     std::unique_ptr<Settings>        settings_;
@@ -247,13 +285,13 @@ bool ready() { return g_engine != nullptr && g_engine->started(); }
 // --- the methods ---------------------------------------------------------
 
 jboolean nativeStart(JNIEnv* env, jobject, jstring filesDir, jstring cacheDir,
-                     jstring assetDir) {
+                     jstring assetDir, jstring systemLanguages) {
     if (ready()) {
         return JNI_TRUE;
     }
     g_engine = new Engine;
     return g_engine->start(toString(env, filesDir), toString(env, cacheDir),
-                           toString(env, assetDir))
+                           toString(env, assetDir), toString(env, systemLanguages))
                ? JNI_TRUE
                : JNI_FALSE;
 }
@@ -392,7 +430,7 @@ jbyteArray nativeNowArtwork(JNIEnv* env, jobject) {
 }
 
 const JNINativeMethod kMethods[] = {
-    {"start", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z",
+    {"start", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z",
      reinterpret_cast<void*>(nativeStart)},
     {"tick", "()V", reinterpret_cast<void*>(nativeTick)},
     {"save", "()V", reinterpret_cast<void*>(nativeSave)},
@@ -422,6 +460,25 @@ const JNINativeMethod kMethods[] = {
 
 }  // namespace
 
+namespace xpcog::android {
+
+app::Session* bridgeSession() { return ready() ? &g_engine->session() : nullptr; }
+Settings*     bridgeSettings() { return ready() ? &g_engine->settings() : nullptr; }
+
+void postToMain(std::function<void()> work) {
+    if (g_engine != nullptr) {
+        g_engine->post(std::move(work));
+    }
+}
+
+void bumpStateRevision() {
+    if (g_engine != nullptr) {
+        ++g_engine->stateRevision_;
+    }
+}
+
+}  // namespace xpcog::android
+
 extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
     JNIEnv* env = nullptr;
     if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
@@ -440,6 +497,12 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
         return JNI_ERR;
     }
     if (!xpcog::android::installPlatformFiles(env)) {
+        return JNI_ERR;
+    }
+    if (!xpcog::android::installPlatformSecrets(env)) {
+        return JNI_ERR;
+    }
+    if (!xpcog::android::registerPreferences(env)) {
         return JNI_ERR;
     }
     return JNI_VERSION_1_6;

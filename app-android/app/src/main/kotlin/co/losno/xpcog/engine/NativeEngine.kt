@@ -25,9 +25,11 @@ object NativeEngine {
     /**
      * Builds the session and puts the last one back. False if the engine could
      * not start. [assetDir] holds the shipped assets copied out of the APK, or
-     * is empty when there are none.
+     * is empty when there are none. [systemLanguages] is the system's language
+     * list, most preferred first, as comma-separated BCP 47 tags: what an
+     * empty Language setting follows.
      */
-    external fun start(filesDir: String, cacheDir: String, assetDir: String): Boolean
+    external fun start(filesDir: String, cacheDir: String, assetDir: String, systemLanguages: String): Boolean
 
     /** The playback controller's heartbeat, every PlaybackController::kTickIntervalMs. */
     external fun tick()

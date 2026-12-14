@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -54,5 +55,12 @@ public:
     /// when there was nothing to begin with.
     virtual bool erase(const std::string& service) = 0;
 };
+
+/// Where create() gets its store on a platform whose store this library cannot
+/// reach itself -- Android's, which is the Keystore behind the player's JNI
+/// bridge. Set once, before anything asks for a store. Ignored by a build that
+/// has a store of its own (libsecret, the Credential Manager); with none set,
+/// create() answers with the store that refuses everything.
+void setSecretStoreFactory(std::function<std::unique_ptr<SecretStore>()> factory);
 
 }  // namespace xpcog::platform

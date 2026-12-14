@@ -462,3 +462,23 @@ hidden `.vgmstream.txth`, Fall Guys' `.txtp` files naming FMOD banks, and a
 folder cover beside PC-88 VGMs. Everything played. On Linux the suite is
 unchanged: 916 passed, 104 skipped.
 
+### Phase 3, first part: preferences, scrobbling and lyrics
+
+A Preferences screen in Compose with the desktop pages that apply on a phone,
+built on a generic bridge rather than a native method per row: get and set by
+stored key, which runs `Session::settingChanged()` as the desktop dialogs do,
+the closed lists from `SettingChoices.hpp`, and the catalogue's translations
+by msgid, so the rows share the desktop wording and its Spanish. The Advanced
+page is generated from `Settings::all()` as on the desktop, less the internal
+keys. The equaliser gets its own page, with the presets, genre tracking and the
+31 bands, where the desktop players have a pane.
+
+ListenBrainz needed somewhere to keep its token. `platform::SecretStore` gained
+a factory hook, `setSecretStoreFactory()`, used only where no store is built
+in, and the Android bridge installs a Keystore-backed store through it. LRCLIB
+is a setting like any other; what it needed was somewhere to show its answers,
+so the player has a lyrics screen over the desktop panes' `LyricsPresenter`.
+
+An empty Language setting now follows Android's own language list, passed in
+at start, as the GTK player follows GLib's.
+

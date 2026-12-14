@@ -1,5 +1,7 @@
 #include "xpcog/platform/SecretStore.hpp"
 
+#include <utility>
+
 namespace xpcog::platform {
 namespace {
 
@@ -30,7 +32,16 @@ public:
     bool erase(const std::string&) override { return true; }
 };
 
+std::function<std::unique_ptr<SecretStore>()>& factory() {
+    static std::function<std::unique_ptr<SecretStore>()> made;
+    return made;
+}
+
 }  // namespace
+
+void setSecretStoreFactory(std::function<std::unique_ptr<SecretStore>()> made) {
+    factory() = std::move(made);
+}
 
 // One definition, and the platforms that have a real store take it away.
 //
@@ -40,6 +51,11 @@ public:
 // what lets that be one condition instead of three.
 #if !defined(XPCOG_HAS_SECRET_STORE)
 std::unique_ptr<SecretStore> SecretStore::create() {
+    if (factory()) {
+        if (auto store = factory()()) {
+            return store;
+        }
+    }
     return std::make_unique<NullSecretStore>();
 }
 #endif

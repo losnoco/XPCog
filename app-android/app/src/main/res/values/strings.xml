@@ -8,6 +8,8 @@
     <string name="add_url_invalid">That is not a URL.</string>
     <string name="add_url_confirm">Add</string>
     <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="prefs_paths_in_folders">A bank or ROM file has to be inside one of your music folders, which is where XPCog can read it.</string>
     <string name="back">Back</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
