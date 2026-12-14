@@ -152,11 +152,12 @@ the presets now do; see *Progress*.
 **The skips are the thing to watch**, as on every platform, and here they split
 in two:
 
-- about 100 are the opt-in corpora (PSF, VGM, SC-55 ROMs, …), the same set a
-  Linux host without them skips;
-- about **110 are encoders that do not exist on a phone** -- `flac` (64),
-  `ffmpeg` (37), `lame` (6), `mpcenc`, `wavpack`. Those are the gapless, seek and
-  cue-span tests, which is most of what makes the engine's claims testable.
+- **100 are the opt-in corpora**, the same set a Linux host without them
+  skips (counted by skip message in *Progress*);
+- **111 are encoders that do not exist on a phone** -- `flac` (64),
+  `ffmpeg` (37), `lame` (6), `mpcenc` (3), `wavpack` (1). Those are the gapless,
+  seek and cue-span tests, which is most of what makes the engine's claims
+  testable.
 
 So the 807 is the floor, not the coverage. Closing the gap means the fixtures
 are built on the host and pushed with the binary, which the suite does not
@@ -311,6 +312,38 @@ the C++ side links none.
 100% tests passed out of 1020   (811 passed, 209 skipped)
 Total Test time (real) =  24.37 sec
 ```
+
+What the 209 are, from one more run of the whole suite in a single process
+with Catch2's compact reporter, which prints each skip's message. That run
+skipped 211, not 209: two tests skip when they share a process with the rest,
+and run when ctest gives each its own. Which two was not established.
+
+| Missing on the phone | Skips |
+|---|---:|
+| `flac` (and `metaflac`) | 64 |
+| `ffmpeg`, with or without libmp3lame | 37 |
+| `lame` | 6 |
+| `mpcenc` | 3 |
+| `wavpack` | 1 |
+| **Encoders** | **111** |
+| `XPCOG_PSF_CORPUS` | 44 |
+| `XPCOG_VGM_CORPUS` | 9 |
+| `XPCOG_SC55_ROMS` | 8 |
+| `XPCOG_SYNTRAX_CORPUS`, `XPCOG_DSD_CORPUS`, `XPCOG_ADPLUG_CORPUS` | 6 each |
+| `XPCOG_HIVELY_CORPUS`, `XPCOG_SOUNDFONT` | 5 each |
+| `XPCOG_DSD_FILE`, `XPCOG_SID_CORPUS` | 3 each |
+| `XPCOG_ORGANYA_CORPUS`, `XPCOG_MIDI_CORPUS` | 2 each |
+| `XPCOG_SHORTEN_FILE` | 1 |
+| **Corpora and files** | **100** |
+
+**A pass that tested nothing.** The conformance test -- every codec against the
+asymmetric reference signal, the check for swapped, duplicated or silent
+channels -- *passes* on the phone, and says why only in a warning: it found no
+encoder for FLAC, Vorbis, Opus, MP3, WavPack, AAC or ALAC, so "conformance was
+not exercised". `test_ogg_chained` does the same for its Vorbis and Opus
+cases. Neither appears in the skip count. On a device the 811 overstates what
+ran, and the codecs' bit-exactness rests on the spike's hand comparison under
+*Codecs* above, not on the suite.
 
 ### Set aside from phase 1
 
