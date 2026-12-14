@@ -245,3 +245,18 @@ cd app-android
 
 A debug build needs no key. Neither does the emulator's CI job.
 
+### In CI
+
+The `Android APK` job builds the release APK on every push and pull request,
+on the self-hosted runner, and leaves it unsigned on purpose
+(`XPCOG_SIGNING_UNSIGNED=true`). Without that setting, a release build with no
+key is refused. The release job signs the APK with `apksigner` and publishes it
+as `XPCog-<version>-arm64.apk` beside the installer and the tarball.
+
+The key is kept in the repository's `release` environment, which only `main`
+may deploy to: `ANDROID_KEYSTORE` (the `.jks`, base64-encoded),
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+The release job is the only job that enters that environment. It checks the
+signed APK against the certificate's SHA-256 fingerprint, which is written into
+the workflow, so a secret replaced with a different key fails the release
+instead of publishing an APK that cannot update anyone's installed copy.

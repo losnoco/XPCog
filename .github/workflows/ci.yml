@@ -818,6 +818,86 @@ jobs:
           "$ANDROID_HOME/platform-tools/adb" -s "$ANDROID_SERIAL" emu kill 2>/dev/null || true
           pkill -f 'qemu-system-x86_64.*xpcog-ci' 2>/dev/null || true
 
+  android-apk:
+    # The Android player as it ships: android-arm64-release, the engine for
+    # phones, and the release APK over it, R8 and all. Built on every push
+    # and pull request, as the installer and the tarball are, so a release
+    # build that broke shows here rather than on the day of a release.
+    #
+    # Unsigned, on purpose. The release key is in the `release` environment,
+    # which only the release job below may enter, and it signs there, on
+    # GitHub's throwaway machine. This job runs on the self-hosted runner,
+    # which keeps its disk between jobs, and for pull requests too; neither is
+    # a place for the key. XPCOG_SIGNING_UNSIGNED says so to Gradle, which
+    # otherwise refuses a release build with no key (app-android/README.md).
+    name: Android APK
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "ubuntu-26.04"]') }}
+    timeout-minutes: 120
+    env:
+      NDK_VERSION: "30.0.16248370"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pkg-config autoconf autoconf-archive automake libtool nasm \
+            unzip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # The emulator job's packages less the emulator and its image.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-37.2
+            build-tools;36.0.0
+            ndk;${{ env.NDK_VERSION }}
+
+      - name: Set up vcpkg
+        uses: lukka/run-vcpkg@v11
+        with:
+          runVcpkgInstall: false
+          # See the matrix job: the overlay ports' manifests must not be read
+          # as the project's own.
+          vcpkgJsonIgnores: "['**/vcpkg/**', '**/ports/**']"
+
+      - name: Connect vcpkg to the binary cache
+        uses: ./.github/actions/vcpkg-cache
+        with:
+          access-key-id: ${{ runner.environment == 'github-hosted' && secrets.R2_ACCESS_KEY_ID || '' }}
+          secret-access-key: ${{ runner.environment == 'github-hosted' && secrets.R2_SECRET_ACCESS_KEY || '' }}
+          endpoint: ${{ runner.environment == 'github-hosted' && secrets.R2_ENDPOINT || '' }}
+
+      - name: Configure
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION" cmake --preset android-arm64-release
+
+      # Only the player's library. The tests are the emulator job's, and they
+      # are built for x86_64 there.
+      - name: Build
+        run: cmake --build --preset android-arm64-release --target xpcog-android
+
+      - name: Build the APK
+        working-directory: app-android
+        env:
+          XPCOG_SIGNING_UNSIGNED: "true"
+        run: ./gradlew assembleRelease -Pxpcog.preset=android-arm64-release --no-daemon --stacktrace
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: XPCog-android-arm64-apk
+          path: app-android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
   installer:
     # The Windows installer, built the way it would ship rather than merely
     # proved to compile.
@@ -1209,12 +1289,15 @@ jobs:
     # thing somebody can see and yank, rather than a packaged build nobody can
     # have because an unrelated job broke.
     name: Release
-    needs: [version, installer, linux-package]
+    needs: [version, installer, linux-package, android-apk]
     if: >-
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
       && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Where the Android release key is: environment secrets, which this job
+    # alone is let into, and only from main (the environment's branch policy).
+    environment: release
 
     # The only job in this file that writes anything. See the top of the file.
     # `actions: read` is for download-artifact, which is reading this run's own
@@ -1269,6 +1352,64 @@ jobs:
           name: XPCog-linux-x86_64-tarball
           path: dist
 
+      - name: Download the Android APK
+        if: steps.check.outputs.needed == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: XPCog-android-arm64-apk
+          path: unsigned
+
+      # Signed with XPCog's own key, the one Play App Signing is enrolled with,
+      # so a sideloaded copy and a Play copy update over each other. The
+      # keystore is written to the runner's temporary directory and nowhere
+      # else, and the job's machine is discarded after it.
+      #
+      # The certificate is checked against the one fingerprint it may have.
+      # A secret replaced by mistake with another key would otherwise sign
+      # happily, and every phone with the real one installed would refuse the
+      # update -- found by users, after the tag.
+      - name: Sign the APK
+        if: steps.check.outputs.needed == 'true'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CERT_SHA256: c51538ac2c4a4b34490f94489d90b750023f2727b1c4c6db88719bdd6acdddac
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+              echo "::error::the release environment has no Android key; see app-android/README.md"
+              exit 1
+          fi
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keystore="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$keystore"
+
+          # The key's own password when it has one, else the store's: a
+          # keytool key made without -keypass shares the store's.
+          key_pass=KEY_PASSWORD
+          [ -n "$KEY_PASSWORD" ] || key_pass=KEYSTORE_PASSWORD
+
+          apk="dist/XPCog-$VERSION-arm64.apk"
+          "$tools/apksigner" sign --ks "$keystore" \
+              --ks-pass env:KEYSTORE_PASSWORD \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass "env:$key_pass" \
+              --out "$apk" unsigned/app-release-unsigned.apk
+          rm -f "$apk.idsig"
+
+          # Every signer line, whatever the build-tools version calls it
+          # ("Signer #1" in 36, "V3.0 Signer: (...)" in 38), and all of them
+          # must be the one key.
+          digest=$("$tools/apksigner" verify --print-certs "$apk" \
+              | grep 'certificate SHA-256 digest:' | awk '{print $NF}' | sort -u)
+          if [ "$digest" != "$CERT_SHA256" ]; then
+              echo "::error::the APK is signed by $digest, not XPCog's release key ($CERT_SHA256)"
+              exit 1
+          fi
+          echo "Signed with XPCog's release key."
+
       # The names are checked against the version, and this is not a formality.
       # The packaging jobs build from their own checkout of the same commit, so a
       # mismatch here means the version this job read is not the version that got
@@ -1281,9 +1422,10 @@ jobs:
 
           exe="dist/XPCog-$VERSION-x64-setup.exe"
           tgz="dist/XPCog-$VERSION-x86_64.tar.gz"
+          apk="dist/XPCog-$VERSION-arm64.apk"
 
           missing=0
-          for f in "$exe" "$tgz"; do
+          for f in "$exe" "$tgz" "$apk"; do
               if [ ! -f "$f" ]; then
                   echo "::error::expected $f in the artifacts and it is not there."
                   missing=1
@@ -1310,8 +1452,11 @@ jobs:
             44, Arch, or any distribution on GNOME 50 or later. Ubuntu 24.04 and
             Debian 13 are below that line. GTK, libadwaita and libsecret come
             from your distribution; the codecs are linked in.
+          - **\`XPCog-$VERSION-arm64.apk\`** — Android 9 or later, 64-bit Arm, which
+            is every phone of the last several years. Allow your browser or file
+            manager to install apps, then open it. Later versions install over it.
 
-          There is no macOS build: XPCog is for Windows and Linux, and Cog itself
+          There is no macOS build: XPCog is for Windows, Linux and Android, and Cog itself
           is the player on the Mac.
 
           Built from \`${GITHUB_SHA:0:12}\` by [run $GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
@@ -1354,7 +1499,8 @@ jobs:
               --title "XPCog $VERSION" \
               --notes-file notes.md \
               "dist/XPCog-$VERSION-x64-setup.exe" \
-              "dist/XPCog-$VERSION-x86_64.tar.gz"
+              "dist/XPCog-$VERSION-x86_64.tar.gz" \
+              "dist/XPCog-$VERSION-arm64.apk"
 
           echo "Released v$VERSION." >> "$GITHUB_STEP_SUMMARY"
           gh release view "v$VERSION" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
