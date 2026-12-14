@@ -104,6 +104,15 @@
     <string name="visualizer">Visualizador</string>
     <string name="spectrum">Analizador</string>
     <string name="oscilloscope">Osciloscopio</string>
+    <string name="settings_folders_note">Las carpetas a las que le diste acceso a XPCog; reproduce lo que hay en ellas donde está.</string>
+    <string name="settings_playback">Reproducción</string>
+    <string name="settings_replaygain_note">Si un archivo no tiene ganancia de álbum, se usa la de la pista.</string>
+    <string name="settings_seek_bar">Barra de reproducción</string>
+    <string name="settings_more">Más ajustes</string>
+    <string name="now_playing">En reproducción</string>
+    <string name="not_playing">No se está reproduciendo</string>
+    <string name="always_dark">Siempre oscuro</string>
+    <string name="always_dark_note">Las pistas sin carátula también se ven en colores oscuros, como las que tienen carátula se ven en los colores del álbum.</string>
     <string name="folders_title">Carpetas de música</string>
     <string name="folders_grant">Añadir una carpeta</string>
     <string name="folders_remove">Dejar de leer esta carpeta</string>

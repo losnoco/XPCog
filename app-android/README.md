@@ -135,9 +135,21 @@ the art (`ui/Visualizer.kt`) are the desktop panes' `SpectrumAnalyzer`,
 `TapCursor` and trigger, asked for one frame per drawn frame
 (`jni/VisualizerBridge.cpp`).
 
+Now Playing follows the window rather than the device. Half folded with the
+hinge across the screen (the razr's flex mode, from Jetpack WindowManager's
+`FoldingFeature`), it comes up by itself with the art above the hinge and the
+controls below. Wider than tall, the art sits beside the controls, which keep
+the width they need; that is also the cover screen's layout. A wide window,
+landscape or a tablet, shows the playlist with Now Playing beside it and no
+mini player.
+
+Settings open on MobileCog's sections: the music folders, playback,
+ReplayGain, the seek bar, Now Playing's Always Dark, lyrics and ListenBrainz,
+with the remaining desktop pages under More Settings.
+
 ## Preferences
 
-The Preferences screen (`ui/PreferencesScreen.kt`) has the desktop pages that
+The Settings screen (`ui/PreferencesScreen.kt`) has the desktop pages that
 mean something on a phone: General, Playlist, Output, the equaliser, Pitch &
 Tempo, MIDI, ListenBrainz and Advanced. Its rows are the desktop rows'
 msgids, looked up in the shared catalogue through `NativePreferences.translate`,
@@ -165,4 +177,4 @@ no use restored: the key stays on the device.
 
 ## Not yet
 
-The library browser and a layout for large screens. A release signing key.
+The library browser. A release signing key.

@@ -97,9 +97,12 @@ private class Revision {
     }
 }
 
+/** The pages listed under "More Settings", after MobileCog's sections. */
+private val morePages = listOf(Page.Playlist, Page.Output, Page.General, Page.Advanced)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PreferencesScreen(onBack: () -> Unit) {
+fun PreferencesScreen(onBack: () -> Unit, onFolders: () -> Unit) {
     var page by remember { mutableStateOf<Page?>(null) }
     val revision = remember { Revision() }
     val back = { if (page != null) page = null else onBack() }
@@ -108,7 +111,7 @@ fun PreferencesScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(page?.let { tr(it.msgid) } ?: tr("Preferences")) },
+                title = { Text(page?.let { tr(it.msgid) } ?: stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = back) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
@@ -122,13 +125,7 @@ fun PreferencesScreen(onBack: () -> Unit) {
             // shape can follow its values (Pitch & Tempo's engine, MIDI's synth).
             revision.value
             when (page) {
-                null -> items(Page.entries.toList()) { entry ->
-                    ListItem(
-        colors = rowColors(),
-                        modifier = Modifier.clickable { page = entry },
-                        headlineContent = { Text(tr(entry.msgid)) },
-                    )
-                }
+                null -> overview(revision, onPage = { page = it }, onFolders = onFolders)
                 Page.General -> general(revision)
                 Page.Playlist -> playlist(revision)
                 Page.Output -> output(revision)
@@ -167,6 +164,111 @@ private fun Panel(page: Page) {
 
 // --- the pages -----------------------------------------------------------
 
+/**
+ * The first page, in MobileCog's sections (iOS/App/SettingsView.swift): the
+ * music folders, playback, ReplayGain, the seek bar, Now Playing, lyrics and
+ * ListenBrainz, then the rest of the desktop pages. Rows keep the desktop
+ * players' wording; the headings and the Now Playing row are MobileCog's.
+ */
+private fun LazyListScope.overview(revision: Revision, onPage: (Page) -> Unit, onFolders: () -> Unit) {
+    item {
+        val count = MusicFolders.folders.value.size
+        ListItem(
+            colors = rowColors(),
+            modifier = Modifier.clickable { onFolders() },
+            headlineContent = { Text(stringResource(R.string.folders_title)) },
+            trailingContent = { Text(count.toString()) },
+        )
+    }
+    item { Note(stringResource(R.string.settings_folders_note)) }
+
+    item { Heading(stringResource(R.string.settings_playback)) }
+    item { Toggle(tr("Fade on seek and stop"), "enableFading", revision) }
+    item { Toggle(tr("Stop after every track"), "alwaysStopAfterCurrent", revision) }
+    item {
+        Toggle(
+            tr("Resume playback on startup"), "resumePlaybackOnStartup", revision,
+            tr("Continue the last track from where it stopped. The track is selected either way."),
+        )
+    }
+    item { PageRow(Page.Equalizer, onPage) }
+    item { PageRow(Page.PitchTempo, onPage) }
+    item { PageRow(Page.Midi, onPage) }
+
+    item { Heading("ReplayGain") }
+    item { Choice(tr("Volume scaling"), "volumeScaling", revision) }
+    item { Note(stringResource(R.string.settings_replaygain_note)) }
+
+    item { Heading(stringResource(R.string.settings_seek_bar)) }
+    item {
+        Toggle(
+            tr("Show the waveform in the seek bar"), "waveformSeekBar", revision,
+            tr("The track's shape behind the playhead, analysed the first time it plays and kept for every play after."),
+        )
+    }
+    item {
+        val on = remember(revision.value) { Prefs.get("waveformSeekBar") == "true" }
+        Toggle(tr("Logarithmic: draw levels in decibels"), "waveformLogScale", revision, enabled = on)
+    }
+    item {
+        val on = remember(revision.value) { Prefs.get("waveformSeekBar") == "true" }
+        Toggle(
+            tr("Rectified: stand the waveform on the bottom edge"), "waveformRectified", revision,
+            tr("Instead of mirroring it about the centre line."), enabled = on,
+        )
+    }
+
+    item { Heading(stringResource(R.string.now_playing)) }
+    item { AlwaysDarkRow() }
+
+    item { Heading(tr("Lyrics")) }
+    item { Toggle(tr("Follow timed lyrics line by line"), "lyricsSynced", revision) }
+    item { Toggle(tr("Look up lyrics on LRCLIB when the file has none"), "enableLrclib", revision) }
+    item {
+        Note(
+            tr(
+                "The artist, title, album and length of the track you are looking at are sent to LRCLIB, a free lyrics service with no accounts. Each answer is kept in the library, so a track is asked about once.",
+            ),
+        )
+    }
+    item { Link(tr("About LRCLIB"), "https://lrclib.net/") }
+
+    item { Heading(tr("ListenBrainz")) }
+    item { ListenBrainzAccount(revision) }
+    item { PageRow(Page.ListenBrainz, onPage, label = tr("Server")) }
+
+    item { Heading(stringResource(R.string.settings_more)) }
+    morePages.forEach { entry -> item { PageRow(entry, onPage) } }
+}
+
+/** A row that opens one of the desktop pages. */
+@Composable
+private fun PageRow(page: Page, onPage: (Page) -> Unit, label: String = tr(page.msgid)) {
+    ListItem(
+        colors = rowColors(),
+        modifier = Modifier.clickable { onPage(page) },
+        headlineContent = { Text(label) },
+        trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+    )
+}
+
+/** MobileCog's Always Dark: Now Playing in dark colours for a track without art too. Kept on the device. */
+@Composable
+private fun AlwaysDarkRow() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(NowPlayingLook.alwaysDark(context)) }
+    ListItem(
+        colors = rowColors(),
+        modifier = Modifier.clickable(role = Role.Switch) {
+            on = !on
+            NowPlayingLook.setAlwaysDark(context, on)
+        },
+        headlineContent = { Text(stringResource(R.string.always_dark)) },
+        supportingContent = { Text(stringResource(R.string.always_dark_note)) },
+        trailingContent = { Switch(checked = on, onCheckedChange = null) },
+    )
+}
+
 private fun LazyListScope.general(revision: Revision) {
     item {
         val languages = Prefs.languages().toList().chunked(2).map { it[0] to it[1] }
@@ -178,7 +280,6 @@ private fun LazyListScope.general(revision: Revision) {
         Note(tr("How much of an internet radio stream is read ahead. Raise it for a slow or distant station."))
     }
     item { Heading(tr("Lyrics")) }
-    item { Toggle(tr("Follow timed lyrics line by line"), "lyricsSynced", revision) }
     item {
         Note(
             tr(
@@ -186,20 +287,10 @@ private fun LazyListScope.general(revision: Revision) {
             ),
         )
     }
-    item { Toggle(tr("Look up lyrics on LRCLIB when the file has none"), "enableLrclib", revision) }
-    item {
-        Note(
-            tr(
-                "The artist, title, album and length of the track you are looking at are sent to LRCLIB, a free lyrics service with no accounts. Each answer is kept in the library, so a track is asked about once.",
-            ),
-        )
-    }
-    item { Link(tr("About LRCLIB"), "https://lrclib.net/") }
     item { TextRow(tr("API address"), "lrclibUrl", revision) }
 }
 
 private fun LazyListScope.playlist(revision: Revision) {
-    item { Toggle(tr("Stop after every track"), "alwaysStopAfterCurrent", revision) }
     item {
         Toggle(
             tr("Follow the playing track in the playlist"), "selectionFollowsPlayback", revision,
@@ -214,12 +305,6 @@ private fun LazyListScope.playlist(revision: Revision) {
             ),
         )
     }
-    item {
-        Toggle(
-            tr("Resume playback on startup"), "resumePlaybackOnStartup", revision,
-            tr("Continue the last track from where it stopped. The track is selected either way."),
-        )
-    }
     item { Toggle(tr("Read cue sheets when adding folders"), "readCueSheetsInFolders", revision) }
     item { Toggle(tr("Read playlists when adding folders"), "readPlaylistsInFolders", revision) }
     item {
@@ -231,7 +316,6 @@ private fun LazyListScope.playlist(revision: Revision) {
 }
 
 private fun LazyListScope.output(revision: Revision) {
-    item { Choice(tr("Volume scaling"), "volumeScaling", revision) }
     item { Choice(tr("Resampler quality"), "resampling", revision) }
     item {
         Toggle(
@@ -253,7 +337,6 @@ private fun LazyListScope.output(revision: Revision) {
             tr("Uses FreeSurround. Takes effect when the device is next opened."),
         )
     }
-    item { Toggle(tr("Fade on seek and stop"), "enableFading", revision) }
     item {
         Toggle(
             tr("Release the device while paused"), "suspendOutputOnPause", revision,

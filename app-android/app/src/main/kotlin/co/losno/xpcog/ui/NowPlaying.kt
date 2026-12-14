@@ -18,6 +18,13 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Checkbox
 import co.losno.xpcog.engine.NativeEngine
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -208,10 +215,16 @@ enum class NowPlayingSheet { Lyrics, Equalizer, Speed, Info }
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) {
-    val palette = rememberPalette(artHash)
-    var sheet by remember { mutableStateOf<NowPlayingSheet?>(null) }
+fun NowPlayingScreen(
+    state: Engine.State,
+    artHash: String,
+    onClose: () -> Unit,
+    embedded: Boolean = false,
+    fold: Fold? = null,
+) {
     val context = LocalContext.current
+    val palette = rememberPalette(artHash) ?: if (NowPlayingLook.alwaysDark(context)) NowPlayingLook.dark else null
+    var sheet by remember { mutableStateOf<NowPlayingSheet?>(null) }
     val visualizer = remember { VisualizerChoice(context) }
     val dragged = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -219,7 +232,7 @@ fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) 
 
     // Light icons over the album's dark colours; without art, the system's
     // own choice, which the rest of the app follows.
-    LightSystemBars(dark = palette != null || isSystemInDarkTheme())
+    if (!embedded) LightSystemBars(dark = palette != null || isSystemInDarkTheme())
 
     AlbumTheme(palette) {
         Box(
@@ -227,7 +240,8 @@ fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) 
                 .fillMaxSize()
                 .graphicsLayer { translationY = dragged.value }
                 .albumBackground(palette)
-                .pointerInput(Unit) {
+                .pointerInput(embedded) {
+                    if (embedded) return@pointerInput
                     detectVerticalDragGestures(
                         onDragEnd = {
                             if (dragged.value > closeDistance) {
@@ -243,52 +257,74 @@ fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) 
                 },
         ) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onClose) {
-                        Icon(painterResource(R.drawable.ic_expand_more), contentDescription = stringResource(R.string.close))
+                if (!embedded) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onClose) {
+                            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = stringResource(R.string.close))
+                        }
                     }
                 }
-                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                    val art = minOf(maxWidth - 64.dp, maxHeight * 0.45f, 360.dp)
-                    Column(
-                        Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        Box(Modifier.shadow(12.dp, RoundedCornerShape(16.dp))) {
-                            ArtworkView(artHash, art, 16.dp)
-                            // The spectrum or the trace rises over the art's
-                            // lower half, darkened to carry it.
-                            val style = visualizer.style
-                            // Fading out, it keeps drawing what it was.
-                            var lastStyle by remember { mutableStateOf(VisualizerStyle.Spectrum) }
-                            if (style != null) lastStyle = style
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = style != null,
-                                enter = fadeIn(),
-                                exit = fadeOut(),
-                                modifier = Modifier.align(Alignment.BottomCenter),
-                            ) {
-                                Visualizer(
-                                    style = lastStyle,
-                                    playing = state.audible,
-                                    color = (palette?.accent ?: Color.White).copy(alpha = 0.8f),
-                                    modifier = Modifier
-                                        .size(art, art * 0.45f)
-                                        .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
-                                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                )
+                var top by remember { mutableFloatStateOf(0f) }
+                BoxWithConstraints(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .onGloballyPositioned { top = it.positionInWindow().y },
+                ) {
+                    val density = LocalDensity.current
+                    val width = maxWidth
+                    val height = maxHeight
+                    // Half folded, with the hinge across the screen: the art
+                    // above it, the controls below, where a hand reaches.
+                    val hinge = fold?.let {
+                        with(density) { (it.top - top).toDp() to (it.bottom - it.top).toDp() }
+                    }?.takeIf { (above, _) -> above > 120.dp && above < height - 120.dp }
+                    // Short of height, the controls close up and the buttons shrink.
+                    val compact = height < 560.dp
+                    val controls: @Composable () -> Unit = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 720.dp)) {
+                            WhatPlays(state, compact)
+                            Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+                            ProgressBar(state)
+                            Spacer(Modifier.height(if (compact) 8.dp else 24.dp))
+                            Transport(state, palette != null, compact)
+                            Spacer(Modifier.height(if (compact) 8.dp else 24.dp))
+                            ModeRow(state, visualizer, onSheet = { sheet = it })
+                        }
+                    }
+                    when {
+                        hinge != null -> {
+                            val (above, thickness) = hinge
+                            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.fillMaxWidth().height(above), contentAlignment = Alignment.Center) {
+                                    ArtAndVisualizer(artHash, minOf(width - 64.dp, above - 32.dp, 560.dp), state, visualizer, palette)
+                                }
+                                Spacer(Modifier.height(thickness))
+                                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { controls() }
                             }
                         }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 720.dp)) {
-                            WhatPlays(state)
-                            Spacer(Modifier.height(16.dp))
-                            ProgressBar(state)
-                            Spacer(Modifier.height(24.dp))
-                            Transport(state, palette != null)
-                            Spacer(Modifier.height(24.dp))
-                            ModeRow(state, visualizer, onSheet = { sheet = it })
+                        // Wider than tall: the art beside the controls, which
+                        // keep the width they need; the art takes what is left,
+                        // and is left out when that is too little to show.
+                        width > height -> Row(
+                            Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+                        ) {
+                            val art = minOf(height - 32.dp, width - (if (compact) COMPACT_CONTROLS_WIDTH else CONTROLS_WIDTH) - 72.dp, 560.dp)
+                            if (art >= 96.dp) ArtAndVisualizer(artHash, art, state, visualizer, palette)
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { controls() }
+                        }
+                        else -> Column(
+                            Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            ArtAndVisualizer(
+                                artHash, minOf(width - 64.dp, height * 0.45f, if (embedded) 560.dp else 360.dp),
+                                state, visualizer, palette,
+                            )
+                            controls()
                         }
                     }
                 }
@@ -312,13 +348,13 @@ fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) 
 }
 
 @Composable
-private fun WhatPlays(state: Engine.State) {
+private fun WhatPlays(state: Engine.State, compact: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 24.dp)) {
         Text(
             state.title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            maxLines = 2,
+            maxLines = if (compact) 1 else 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
@@ -346,7 +382,12 @@ private fun ProgressBar(state: Engine.State) {
     var menu by remember { mutableStateOf(false) }
     val length = state.duration
     val position = scrubbing ?: state.position
-    val format = remember(state.stateRevision, state.title) { NativePlaylist.nowFormat(true) }
+    val full = remember(state.stateRevision, state.title) { NativePlaylist.nowFormat(true) }
+    val short = remember(state.stateRevision, state.title) { NativePlaylist.nowFormat(false) }
+    // Without the bitrate when the whole will not fit, as MobileCog's
+    // ViewThatFits has it; tried again for the next track.
+    var fits by remember(state.title) { mutableStateOf(true) }
+    val format = if (fits) full else short
     val settingsRevision = state.stateRevision
     val showsWaveform = remember(settingsRevision, menu) { NativePreferences.get("waveformSeekBar") == "true" }
     val logarithmic = remember(settingsRevision, menu) { NativePreferences.get("waveformLogScale") == "true" }
@@ -373,16 +414,26 @@ private fun ProgressBar(state: Engine.State) {
         ) {
             val style = MaterialTheme.typography.labelMedium
             val color = MaterialTheme.colorScheme.onSurfaceVariant
-            Text(formatTime(position), style = style, color = color, modifier = Modifier.align(Alignment.CenterStart))
+            val elapsed = formatTime(position)
+            val remaining = "-" + formatTime(maxOf(0.0, length - position))
+            // The label stays centred, kept clear of the wider of the two
+            // times as they are, not as long as they could be.
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val clear = with(density) {
+                maxOf(measurer.measure(elapsed, style).size.width, measurer.measure(remaining, style).size.width).toDp()
+            } + 8.dp
+            Text(elapsed, style = style, color = color, modifier = Modifier.align(Alignment.CenterStart))
             Text(
                 speed?.let { stringResource(it.label) } ?: format,
                 style = style,
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
+                onTextLayout = { layout -> if (speed == null && fits && layout.hasVisualOverflow) fits = false },
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = clear),
             )
-            Text("-" + formatTime(maxOf(0.0, length - position)), style = style, color = color, modifier = Modifier.align(Alignment.CenterEnd))
+            Text(remaining, style = style, color = color, modifier = Modifier.align(Alignment.CenterEnd))
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 WaveformToggle(R.string.show_waveform, showsWaveform, enabled = true) { NativePreferences.set("waveformSeekBar", it) }
                 WaveformToggle(R.string.logarithmic_scale, logarithmic, enabled = showsWaveform) { NativePreferences.set("waveformLogScale", it) }
@@ -403,8 +454,9 @@ private fun WaveformToggle(label: Int, checked: Boolean, enabled: Boolean, onSet
 }
 
 @Composable
-private fun Transport(state: Engine.State, onArt: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+private fun Transport(state: Engine.State, onArt: Boolean, compact: Boolean = false) {
+    val play = if (compact) 64.dp else 80.dp
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 28.dp else 40.dp)) {
         HoldButton(
             icon = R.drawable.ic_skip_previous,
             label = stringResource(R.string.previous),
@@ -412,12 +464,12 @@ private fun Transport(state: Engine.State, onArt: Boolean) {
             onTap = { Engine.previous() },
             onHold = { held -> if (held) Seeking.beginRewind() else Seeking.endRewind() },
         )
-        IconButton(onClick = { Engine.playPause() }, modifier = Modifier.size(80.dp)) {
+        IconButton(onClick = { Engine.playPause() }, modifier = Modifier.size(play)) {
             Icon(
                 painterResource(if (state.audible) R.drawable.ic_pause_circle else R.drawable.ic_play_circle),
                 contentDescription = stringResource(if (state.audible) R.string.pause else R.string.play),
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(80.dp).shadow(if (onArt) 6.dp else 3.dp, CircleShape, clip = false),
+                modifier = Modifier.size(play).shadow(if (onArt) 6.dp else 3.dp, CircleShape, clip = false),
             )
         }
         HoldButton(
@@ -742,4 +794,76 @@ class VisualizerChoice(context: android.content.Context) {
             if (choice != null) putString("visualizerStyle", choice.name)
         }.apply()
     }
+}
+
+/**
+ * MobileCog's Always Dark: a track without art shows Now Playing in dark
+ * colours too, as a track with art does in the album's. Kept on the device,
+ * under MobileCog's key.
+ */
+object NowPlayingLook {
+    private const val KEY = "nowPlayingAlwaysDark"
+    /** The colours a track without art takes when Always Dark is on. */
+    val dark = AlbumPalette(top = Color(0xFF2C2C30), bottom = Color(0xFF121214), accent = Color(0xFFEBEBEB))
+
+    private fun stored(context: android.content.Context) =
+        context.getSharedPreferences("view", android.content.Context.MODE_PRIVATE)
+
+    fun alwaysDark(context: android.content.Context) = stored(context).getBoolean(KEY, false)
+
+    fun setAlwaysDark(context: android.content.Context, on: Boolean) {
+        stored(context).edit().putBoolean(KEY, on).apply()
+    }
+}
+
+/** What the controls need across, beside the art: the transport and the mode row with room. */
+private val CONTROLS_WIDTH = 340.dp
+
+/** The same, with the compact transport: the cover screen and a short landscape window. */
+private val COMPACT_CONTROLS_WIDTH = 300.dp
+
+/** The art, with the visualiser rising over its lower half when one is on. */
+@Composable
+private fun ArtAndVisualizer(artHash: String, art: Dp, state: Engine.State, visualizer: VisualizerChoice, palette: AlbumPalette?) {
+    Box(Modifier.shadow(12.dp, RoundedCornerShape(16.dp))) {
+        ArtworkView(artHash, art, 16.dp)
+        // The spectrum or the trace rises over the art's lower half, darkened
+        // to carry it.
+        val style = visualizer.style
+        // Fading out, it keeps drawing what it was.
+        var lastStyle by remember { mutableStateOf(VisualizerStyle.Spectrum) }
+        if (style != null) lastStyle = style
+        androidx.compose.animation.AnimatedVisibility(
+            visible = style != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            Visualizer(
+                style = lastStyle,
+                playing = state.audible,
+                color = (palette?.accent ?: Color.White).copy(alpha = 0.8f),
+                modifier = Modifier
+                    .size(art, art * 0.45f)
+                    .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+/** A hinge across the window, half folded: its top and bottom, in window pixels. */
+data class Fold(val top: Float, val bottom: Float)
+
+/** The fold, when the device is half folded with the hinge across the screen; null otherwise. */
+@Composable
+fun rememberFold(): Fold? {
+    val activity = LocalContext.current as? android.app.Activity ?: return null
+    val flow = remember(activity) { WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity) }
+    val info by flow.collectAsStateWithLifecycle(initialValue = null)
+    return info?.displayFeatures
+        ?.filterIsInstance<FoldingFeature>()
+        ?.firstOrNull { it.state == FoldingFeature.State.HALF_OPENED && it.orientation == FoldingFeature.Orientation.HORIZONTAL }
+        ?.let { Fold(it.bounds.top.toFloat(), it.bounds.bottom.toFloat()) }
 }

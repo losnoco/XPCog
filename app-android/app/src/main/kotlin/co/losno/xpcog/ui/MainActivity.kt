@@ -14,6 +14,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -91,6 +95,8 @@ private fun XPCogApp() {
     val folders by MusicFolders.folders.collectAsStateWithLifecycle()
     var screen by remember { mutableStateOf<Screen>(Screen.Playlist) }
     var nowPlaying by rememberSaveable { mutableStateOf(false) }
+    var foldersFromSettings by rememberSaveable { mutableStateOf(false) }
+    val fold = rememberFold()
     val context = LocalContext.current
 
     // The system's folder picker. What it returns is kept as a persisted grant,
@@ -106,11 +112,38 @@ private fun XPCogApp() {
         return
     }
     when (val current = screen) {
-        Screen.Playlist -> Box(Modifier.fillMaxSize()) {
+        Screen.Playlist -> BoxWithConstraints(Modifier.fillMaxSize()) {
             // A current track, playing, paused or stopped where it was: what
             // the mini player and Now Playing show.
             val hasTrack = state.title.isNotEmpty()
             val artHash = remember(state.stateRevision, state.title) { NativePlaylist.nowArtHash() }
+            // Room for both, as MobileCog has on an iPad: the playlist with
+            // Now Playing beside it, and no mini player.
+            val wide = maxWidth >= 840.dp || (maxWidth >= 600.dp && maxWidth > maxHeight)
+            // Landscape, Now Playing takes the larger side: it lays its art
+            // beside its controls, and both need the width.
+            val nowPlayingShare = if (maxWidth > maxHeight) 0.55f else 0.45f
+            if (wide) {
+                Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f - nowPlayingShare).fillMaxHeight()) {
+                        PlaylistScreen(
+                            state = state,
+                            onAdd = { screen = Screen.Folders },
+                            onPreferences = { screen = Screen.Preferences },
+                            bottomBar = {},
+                        )
+                    }
+                    VerticalDivider()
+                    Box(Modifier.weight(nowPlayingShare).fillMaxHeight()) {
+                        if (hasTrack) {
+                            NowPlayingScreen(state, artHash, onClose = {}, embedded = true, fold = fold)
+                        } else {
+                            NotPlaying()
+                        }
+                    }
+                }
+                return@BoxWithConstraints
+            }
             PlaylistScreen(
                 state = state,
                 onAdd = { screen = Screen.Folders },
@@ -125,24 +158,40 @@ private fun XPCogApp() {
             LaunchedEffect(hasTrack) {
                 if (!hasTrack) nowPlaying = false
             }
+            // Half folded, standing on its lower half, the phone is a little
+            // player: Now Playing comes up, straddling the fold.
+            LaunchedEffect(fold != null) {
+                if (fold != null && hasTrack) nowPlaying = true
+            }
             AnimatedVisibility(
                 visible = nowPlaying && hasTrack,
                 enter = slideInVertically { it },
                 exit = slideOutVertically { it },
             ) {
-                NowPlayingScreen(state, artHash, onClose = { nowPlaying = false })
+                NowPlayingScreen(state, artHash, onClose = { nowPlaying = false }, fold = fold)
             }
         }
         // Handles Back itself: it steps out of a page before leaving.
-        Screen.Preferences -> PreferencesScreen(onBack = { screen = Screen.Playlist })
+        Screen.Preferences -> PreferencesScreen(
+            onBack = { screen = Screen.Playlist },
+            onFolders = {
+                foldersFromSettings = true
+                screen = Screen.Folders
+            },
+        )
         Screen.Folders -> {
-            BackHandler { screen = Screen.Playlist }
+            // Back to Settings when that is where the folders were opened from.
+            val leave = {
+                screen = if (foldersFromSettings) Screen.Preferences else Screen.Playlist
+                foldersFromSettings = false
+            }
+            BackHandler { leave() }
             FoldersScreen(
                 folders = folders,
                 onOpen = { screen = Screen.Browser(it.path, it.path) },
                 onRemove = { MusicFolders.remove(it) },
                 onGrant = { picker.launch(null) },
-                onBack = { screen = Screen.Playlist },
+                onBack = leave,
             )
         }
         is Screen.Browser -> {
@@ -172,5 +221,17 @@ private fun Message(text: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** Now Playing's side of the wide layout, before anything has played. */
+@Composable
+private fun NotPlaying() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            stringResource(R.string.not_playing),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

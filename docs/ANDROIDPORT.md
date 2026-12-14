@@ -498,3 +498,12 @@ code: the session already analysed and cached waveforms for the desktop seek
 bars, and the spectrum and oscilloscope read the playback tap with the
 desktop's analyser, cursor and trigger. A setting written from the player now
 bumps the bridge's state revision, so what shows a setting reads it again.
+
+Last, the layouts. The razr is a clamshell, so the inner screen is wide only
+in landscape; what it has that a slab phone does not is flex mode, half folded
+on a table, and a cover screen that keeps the app running when closed. Now
+Playing straddles the hinge in flex mode, puts the art beside the controls in
+any window wider than tall, the cover screen's included, and sits beside the
+playlist in a wide window. Settings were regrouped into MobileCog's sections,
+the desktop pages kept beneath them.
+

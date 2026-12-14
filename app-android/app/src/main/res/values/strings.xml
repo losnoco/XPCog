@@ -105,6 +105,15 @@
     <string name="visualizer">Visualizer</string>
     <string name="spectrum">Spectrum</string>
     <string name="oscilloscope">Oscilloscope</string>
+    <string name="settings_folders_note">Folders you have given XPCog; it plays what is in them where it is.</string>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_replaygain_note">Album gain falls back to track gain when a file has no album gain.</string>
+    <string name="settings_seek_bar">Seek Bar</string>
+    <string name="settings_more">More Settings</string>
+    <string name="now_playing">Now Playing</string>
+    <string name="not_playing">Not Playing</string>
+    <string name="always_dark">Always Dark</string>
+    <string name="always_dark_note">Tracks without album art play in dark colors too, as tracks with art do in the album\'s.</string>
     <string name="folders_title">Music folders</string>
     <string name="folders_grant">Add a folder</string>
     <string name="folders_remove">Stop reading this folder</string>

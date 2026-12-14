@@ -190,6 +190,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    // Folding features: Now Playing straddles the hinge when half folded.
+    implementation("androidx.window:window:1.5.0")
 
     implementation("androidx.media3:media3-session:1.11.1")
 }
