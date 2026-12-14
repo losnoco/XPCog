@@ -635,6 +635,189 @@ jobs:
         run: |
           build/linux-minimal/bin/xpcog-cli --version
           build/linux-minimal/bin/xpcog-cli codecs
+  android:
+    # The Android player, built and run: the engine and the tests for x86_64,
+    # the APK over them, and both on an emulator -- the APK launched and
+    # watched for a crash, then xpcog-tests run on the emulator through
+    # tools/android-run, as on a phone. x86_64 rather than the arm64 a phone
+    # wants because an x86_64 host runs an x86_64 image at native speed under
+    # KVM and an arm64 one not at all. What this cannot check is the phone
+    # itself: AAudio on real hardware, the fold, the cover screen.
+    #
+    # On the self-hosted Ubuntu runner, which has nested virtualisation, so
+    # /dev/kvm is there for the emulator. The SDK lives in the runner's home
+    # and is kept between jobs, as the vcpkg cache is; a fresh machine gets it
+    # on the first run. A pull request from a fork runs on GitHub's image
+    # instead, where the SDK is preinstalled and KVM has to be switched on.
+    name: Android (emulator)
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "ubuntu-26.04"]') }}
+    # A cold run builds every port for x64-android before anything else;
+    # see the matrix job for why there is a limit at all.
+    timeout-minutes: 150
+    env:
+      # app-android/app/build.gradle.kts pins the same NDK, so the strip at
+      # packaging time is the toolchain that built libxpcog.so.
+      NDK_VERSION: "30.0.16248370"
+      # API 36, what the app targets. google_apis rather than an ATD image,
+      # which drops services the player's media session talks to.
+      AVD_IMAGE: "system-images;android-36;google_apis;x86_64"
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pkg-config autoconf autoconf-archive automake libtool nasm \
+            unzip
+
+      # Gradle and the SDK's tools want a JDK; the build file targets 17, and
+      # any later one builds it.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # GitHub's Ubuntu image has KVM but leaves /dev/kvm to root.
+      - name: Let the emulator use KVM (hosted)
+        if: runner.environment == 'github-hosted'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Without KVM the emulator falls back to software and an x86_64 image
+      # takes the better part of an hour to boot, which reads as a hang. Said
+      # here, in a second, rather than at the timeout.
+      - name: Check for KVM
+        run: |
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            ls -l /dev/kvm || true
+            echo "::error::/dev/kvm is missing or not usable by $(id -un) ($(id -Gn)); the runner needs nested virtualisation and the kvm group"
+            exit 1
+          fi
+
+      # The command-line tools, then the packages the build and the emulator
+      # need. Kept in the runner's home on the self-hosted machine, where a run
+      # that finds them installed downloads nothing.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools
+            emulator
+            platforms;android-37.2
+            build-tools;36.0.0
+            ndk;${{ env.NDK_VERSION }}
+            ${{ env.AVD_IMAGE }}
+
+      - name: Set up vcpkg
+        uses: lukka/run-vcpkg@v11
+        with:
+          runVcpkgInstall: false
+          # See the matrix job: the overlay ports' manifests must not be read
+          # as the project's own.
+          vcpkgJsonIgnores: "['**/vcpkg/**', '**/ports/**']"
+
+      - name: Connect vcpkg to the binary cache
+        uses: ./.github/actions/vcpkg-cache
+        with:
+          access-key-id: ${{ runner.environment == 'github-hosted' && secrets.R2_ACCESS_KEY_ID || '' }}
+          secret-access-key: ${{ runner.environment == 'github-hosted' && secrets.R2_SECRET_ACCESS_KEY || '' }}
+          endpoint: ${{ runner.environment == 'github-hosted' && secrets.R2_ENDPOINT || '' }}
+
+      # vcpkg reads ANDROID_NDK_HOME as well as CMake, for its own toolchain.
+      - name: Configure
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION" cmake --preset android-x64-debug
+
+      - name: Build
+        run: cmake --build --preset android-x64-debug
+
+      - name: Build the APK
+        working-directory: app-android
+        run: ./gradlew assembleDebug -Pxpcog.preset=android-x64-debug --no-daemon --stacktrace
+
+      # Booted in the background and waited for. -no-snapshot so every run
+      # starts from the same cold boot; -gpu swiftshader_indirect because the
+      # runner has no GPU and the player draws with Compose.
+      - name: Start the emulator
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" -s "$ANDROID_SERIAL" emu kill 2>/dev/null || true
+          # avdmanager from PATH: setup-android puts its own cmdline-tools
+          # there, under a versioned directory rather than latest/.
+          echo no | avdmanager create avd \
+            --force --name xpcog-ci --package "$AVD_IMAGE" --device pixel_7
+          nohup "$ANDROID_HOME/emulator/emulator" -avd xpcog-ci -port 5554 \
+            -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator=$!
+          # Polled rather than `adb wait-for-device`, which waits forever for
+          # an emulator that has already exited, and says nothing.
+          for _ in $(seq 300); do
+            if ! kill -0 "$emulator" 2>/dev/null; then
+              cat "$RUNNER_TEMP/emulator.log"
+              echo "::error::the emulator exited while booting"
+              exit 1
+            fi
+            [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          if [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then
+            tail -50 "$RUNNER_TEMP/emulator.log"
+            echo "::error::the emulator did not finish booting in ten minutes"
+            exit 1
+          fi
+          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+            "$adb" shell settings put global "$scale" 0
+          done
+          "$adb" shell getprop ro.build.version.release
+
+      # The player installed and opened, and given time to start its engine
+      # and media session: what fails here is the APK -- a native method R8
+      # renamed, a library missing from the package, a crash on launch --
+      # rather than the engine, which the suite below covers.
+      - name: Smoke-test the APK
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" install -r app-android/app/build/outputs/apk/debug/app-debug.apk
+          "$adb" logcat -c
+          "$adb" shell am start -W -n co.losno.xpcog/.ui.MainActivity
+          sleep 15
+          pid="$("$adb" shell pidof co.losno.xpcog | tr -d '\r')"
+          crashes="$("$adb" logcat -d -b crash)"
+          if [ -z "$pid" ] || [ -n "$crashes" ] || "$adb" logcat -d | grep -q 'the engine did not start'; then
+            echo "$crashes"
+            "$adb" logcat -d | grep -E 'XPCog|xpcog|AndroidRuntime' | tail -100
+            echo "::error::the player did not stay up on the emulator"
+            exit 1
+          fi
+          echo "running as pid $pid"
+
+      - name: Test
+        run: ctest --preset android-x64-debug -j4
+
+      # libvgmstream.so goes with it, as tests/CMakeLists.txt pushes it for
+      # the suite: the one dependency vcpkg builds shared.
+      - name: Smoke-test the CLI
+        run: |
+          run="tools/android-run/android-run.sh --libdir build/android-x64-debug/vcpkg_installed/x64-android/debug/lib --"
+          $run build/android-x64-debug/bin/xpcog-cli --version
+          $run build/android-x64-debug/bin/xpcog-cli codecs
+
+      # The runner keeps running between jobs, so the emulator does not get
+      # to outlive this one.
+      - name: Stop the emulator
+        if: always()
+        run: |
+          "$ANDROID_HOME/platform-tools/adb" -s "$ANDROID_SERIAL" emu kill 2>/dev/null || true
+          pkill -f 'qemu-system-x86_64.*xpcog-ci' 2>/dev/null || true
+
   installer:
     # The Windows installer, built the way it would ship rather than merely
     # proved to compile.

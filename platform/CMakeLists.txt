@@ -90,6 +90,7 @@ elseif(ANDROID)
         src/common/NullAccentColour.cpp
         src/common/NullSecretStore.cpp
         src/common/NullNotifier.cpp
+        src/common/NullOpenUrl.cpp
         src/common/CommonSettings.cpp)
 elseif(UNIX)
     target_sources(xpcog-platform PRIVATE
