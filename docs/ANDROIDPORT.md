@@ -1,0 +1,287 @@
+# Android: a feasibility spike
+
+`docs/WINUIPORT.md` and `docs/GTKPORT.md` record frontends that were built.
+This one records a question: can XPCog run on Android at all, and what would a
+real port cost? The answer came from building the engine for Android and running
+it on a phone rather than from reading the code, and everything below traces to
+that run. Nothing here has shipped; there is no `android-*` preset, no
+`app-android/`, and the spike's patches are not on `main` (they are reproduced
+below where they matter).
+
+**Short answer: the engine is portable as it stands.** Every vcpkg port and all
+36 codecs the presets turn on built for `arm64-android` after two small port
+fixes, with no change to `core/` or `codecs/` source. On the phone it decodes
+lossless formats bit-identically to the Linux host, plays through AAudio,
+plays gaplessly, seeks, and passes every test that has its fixtures. The work of
+a real port is the frontend, and two OS conventions the engine currently
+assumes: that HTTP is ours to do, and that files are paths.
+
+## What was run
+
+| | |
+|---|---|
+| Device | motorola razr 60 ultra, `arm64-v8a`, Android 16 (API 36) |
+| Toolchain | NDK r30 (`30.0.16248370`), `ANDROID_PLATFORM=android-28` |
+| vcpkg | triplet `arm64-android` (static libraries) |
+| Build | `XPCOG_BUILD_APP=OFF`, `base` preset's features and codec options |
+| Connection | wireless debugging (`adb pair`); a USB push through a hub dropped the link twice |
+
+Configured by hand, since there is no preset yet:
+
+```sh
+export ANDROID_NDK_HOME=~/Android/Sdk/ndk/30.0.16248370
+cmake -S . -B build/android-arm64-spike -G Ninja \
+  -D CMAKE_BUILD_TYPE=RelWithDebInfo \
+  -D CMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake \
+  -D VCPKG_CHAINLOAD_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
+  -D VCPKG_TARGET_TRIPLET=arm64-android -D ANDROID_ABI=arm64-v8a \
+  -D ANDROID_PLATFORM=android-28 -D XPCOG_BUILD_APP=OFF \
+  -D "VCPKG_MANIFEST_FEATURES=ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm" \
+  -D XPCOG_WITH_FFMPEG=ON -D XPCOG_WITH_VGMSTREAM=ON -D XPCOG_WITH_PSF=ON \
+  -D XPCOG_WITH_SID=ON -D XPCOG_WITH_MUSEPACK=ON -D XPCOG_WITH_MIDI=ON \
+  -D XPCOG_WITH_ADPLUG=ON -D XPCOG_WITH_LIBVGM=ON -D XPCOG_WITH_REST=ON
+```
+
+API 28 is the floor because `core/src/remote/Token.cpp` calls `getentropy()`,
+which Bionic has from 28.
+
+The binaries were stripped (`xpcog-cli` 270 MB → 38 MB, `xpcog-tests` 358 MB →
+44 MB), pushed to `/data/local/tmp`, and run from `adb shell`.
+
+## What builds
+
+### The ports: two fixes
+
+Of 48 packages, two failed, both for reasons particular to Android rather than to
+arm64:
+
+- **libmpcdec's `tools` feature.** `mpcenc`, the Musepack reference encoder the
+  test suite builds fixtures with, includes `<fpu_control.h>` under
+  `__linux__`, and Bionic defines `__linux__` but has no such header. The
+  library itself compiles. Fixed in `vcpkg.json` by requesting `tools`
+  everywhere but Android -- an Android `mpcenc` could not run on the host to
+  build fixtures anyway:
+
+  ```json
+  { "name": "libmpcdec", "features": ["tools"], "platform": "!android" },
+  { "name": "libmpcdec", "platform": "android" }
+  ```
+
+- **sleef, via rubberband.** `ports/rubberband` picks sleef for its FFT on
+  anything that is not Apple, Emscripten or 32-bit Windows. sleef's DFT needs
+  OpenMP, CMake finds the NDK's OpenMP for C but not for C++, and the sleef port
+  sets `SLEEF_ENFORCE_DFT`, so its configure stops. Fixed in the overlay by
+  choosing Rubber Band's built-in FFT on Android (`FFT_LIB builtin`) and adding
+  `& !android` to the sleef dependency's platform expression. Whether the
+  built-in FFT costs anything audible or measurable in time-stretch was not
+  tested.
+
+FFmpeg needed nothing. It took 30 s on 24 cores: only avcodec, avformat and
+swresample, `--disable-autodetect`, no external libraries, and no MSYS. The
+port enabled `--enable-jni --enable-mediacodec` by itself, which links
+`libmediandk.so`; nothing uses MediaCodec today.
+
+### The code: nothing
+
+`core`, `codecs`, `vendor` and `tools/cli` compiled for Android with no source
+change. The emulator cores were the expected risk and were not one:
+`vendor/lazyusf2` already takes its interpreter and NEON paths on aarch64, and
+vio2sf's recompiler has an AArch64 backend. libc++ is linked statically; the
+only shared libraries the binaries need are the system's (`libandroid`,
+`libmediandk`, `liblog`, `libc`, `libm`, `libdl`) and **`libvgmstream.so`**,
+which the vgmstream overlay builds shared even under a static triplet. It has to
+ship beside the binary (or in the APK's `lib/arm64-v8a/`).
+
+### The build system: one step
+
+`catch_discover_tests` runs the test binary at build time to list its tests,
+which on a cross build means running an arm64 Android executable on the x86
+host. The link succeeds and the post-build step fails. A real preset needs
+`DISCOVERY_MODE PRE_TEST` (and a `CMAKE_CROSSCOMPILING_EMULATOR` that runs
+through `adb`), or a plain `add_test()` as `xpcog-gtk-tests` already has.
+
+## What runs
+
+### Codecs
+
+`xpcog-cli codecs` lists 30 decoders and 4 sources, the same set as Linux. Each
+fixture was decoded on the phone and on the Linux host, and the PCM compared:
+
+| File | Result |
+|---|---|
+| FLAC, WavPack, WAV | **bit-identical** |
+| MP3, Opus | max difference 3 × 10⁻⁸ (−150 dBFS) |
+| Vorbis | max difference 5 × 10⁻⁸ (−146 dBFS) |
+| AAC (`.m4a`, FFmpeg) | 3 × 10⁻⁸ where both have samples; the phone decodes **208 more frames** at the end |
+
+The lossy differences are float rounding, NEON against SSE. The AAC tail is
+probably not Android: the host build links the system's FFmpeg 9.1 and the phone
+vcpkg's 8.1.2, and the difference is end-padding trimming. That was not
+confirmed against a host build of 8.1.2.
+
+Cue sheets expand to their tracks and M3U playlists to their files.
+
+### Playback
+
+`xpcog-cli play` reaches the speaker through miniaudio with no change -- its
+default backend order on Android tries AAudio first. Two FLACs cut from one
+continuous sine at 6 s played **with no audible seam**, by ear on the device.
+
+Seeking, through `xpcog-cli serve` and the REST remote control over an `adb
+forward`, on a file of three 10-second tones: position 3.07 s before a seek to
+22 s, 23.08 s one second after it, 26.15 s three seconds later. The REST server
+itself is evidence too: it is cpp-httplib listening on the phone with no change.
+
+### Tests
+
+`xpcog-tests` on the phone, 16 seconds:
+
+```
+test cases:   1020 |    807 passed | 2 failed | 211 skipped
+assertions: 222685 | 222683 passed | 2 failed |   0 skipped
+```
+
+**Both failures are the harness, not the engine.** `test_remote_assets.cpp`
+and `test_freesurround.cpp` open a reference file by an absolute path into the
+source tree, baked in at configure time (`XPCOG_SWAGGER_DIR`,
+`XPCOG_GOLDEN_DIR`), which on the phone names `/home/...`. A cross build needs
+those fixtures pushed with the binary and the path given at run time.
+
+**The skips are the thing to watch**, as on every platform, and here they split
+in two:
+
+- about 100 are the opt-in corpora (PSF, VGM, SC-55 ROMs, …), the same set a
+  Linux host without them skips;
+- about **110 are encoders that do not exist on a phone** -- `flac` (64),
+  `ffmpeg` (37), `lame` (6), `mpcenc`, `wavpack`. Those are the gapless, seek and
+  cue-span tests, which is most of what makes the engine's claims testable.
+
+So the 807 is the floor, not the coverage. Closing the gap means the fixtures
+are built on the host and pushed with the binary, which the suite does not
+support today: its fixtures are built by the test that needs them, through
+`tests/TestShell.hpp`.
+
+## What does not fit Android as it stands
+
+### HTTP is not ours to do
+
+Out of the box, every `https://` URL fails on the phone with curl error 60
+(certificate not trusted). The vcpkg OpenSSL looks in `/etc/ssl`, which Android
+does not have. Pointing `CURLOPT_CAPATH` at Android's store does not work
+either, and the reason is worth knowing: Android names its CA files by OpenSSL's
+**old** MD5-based subject hash (`01419da9.0` is `-subject_hash_old`; OpenSSL 3
+looks for `8d89cda1.0`), so OpenSSL 3 never finds a file in that directory.
+Reading the store's PEM files into one buffer and passing it as
+`CURLOPT_CAINFO_BLOB` works -- the Conscrypt APEX's 145 certificates first
+(`/apex/com.android.conscrypt/cacerts`, the store Android 14+ updates), the
+legacy `/system/etc/security/cacerts` (149) as fallback -- and with it the HTTPS
+file and an HTTPS Icecast stream both opened.
+
+**That is the proof, not the design.** curl with OpenSSL is a second networking
+stack beside Android's, and it ignores everything Android lets a listener and
+an app configure:
+
+- user-installed CAs and the app's network security config;
+- the system and per-Wi-Fi HTTP proxy;
+- the cleartext-traffic policy;
+- metered networks and Data Saver.
+
+On Android the HTTP goes through the platform's stack instead, behind two seams
+that already exist:
+
+- **`IHttpClient`** (`core/include/xpcog/core/net/HttpClient.hpp`) is an
+  interface. Scrobbling, lyrics and ListenBrainz get an Android implementation
+  that calls `HttpURLConnection` (or OkHttp) through JNI.
+- **`HttpSource`** is an `ISource` chosen by scheme. An Android source that
+  claims `http` and `https` at a higher priority streams through the same Java
+  stack. The ICY demultiplexer and the stream buffer (`IcyDemux`,
+  `StreamBuffer`) are already their own classes, and are shared.
+
+curl stays for Linux, Windows and the headless CLI. The CA-blob code is worth
+keeping only for `xpcog-cli` run from `adb shell`, where there is no Java
+runtime to call.
+
+### Files are not paths
+
+`FileSource` opens `url.localPath()` with `fopen`, and several codecs open a
+*second* file by path beside the first: `codecs/psf/PsfFile.cpp` (`_lib`),
+`codecs/libvgm/LibVgmDecoder.cpp`, `codecs/apl/AplDecoder.cpp`,
+`codecs/common/PlaylistText.cpp` (M3U, PLS, cue sheets),
+`codecs/midi/SoundFontSynth.cpp` and `Sc55Roms.cpp`, and `codecs/archive/`.
+
+That is fine wherever a path can be had: the spike, and a sideloaded or F-Droid
+build that requests `MANAGE_EXTERNAL_STORAGE` ("All files access"). Google Play
+does not grant that permission to a music player, so a Play build gets
+`content://` URIs from the Storage Access Framework, and two things are needed:
+
+- a `content://` `ISource` over a file descriptor from
+  `ContentResolver.openFileDescriptor()`, read with `pread` -- small;
+- a way for a codec to ask for a *sibling* by name -- `DocumentsContract`
+  under a tree the listener granted -- in place of `std::filesystem`. That
+  touches every codec in the list above, and it is the larger part of the
+  difference between a sideloaded build and a Play Store one.
+
+## A real port
+
+### Build
+
+- `cmake/XPCogOptions.cmake`: an `ANDROID` branch that sets an
+  `XPCOG_BUILD_ANDROID_APP`, beside WinUI's and GTK's, and stops refusing
+  `XPCOG_BUILD_APP` there.
+- `platform/CMakeLists.txt`: an `elseif(ANDROID)` **before** `elseif(UNIX)`,
+  which Android otherwise falls into and fails on GIO. Most seams take the
+  `Null*` implementations that already exist in `platform/src/common/` (tray,
+  taskbar, accent colour, desktop identity, foreground); `MediaIntegration`,
+  `Notifier`, `SecretStore`, `OpenUrl` and `FileManager` get JNI-backed ones.
+- Settings and paths: `CommonSettings.cpp` derives them from `HOME` and `XDG_*`.
+  On Android they come from `Context.getFilesDir()`/`getCacheDir()` across JNI;
+  `Session` already takes the library and cache locations by injection.
+- An `android-arm64-*` preset family (and `android-x64-*` for the emulator), the
+  two port fixes above, and test discovery that does not run the binary.
+  Adding a platform, presets and options is a **MINOR** bump when it ships.
+
+### Interface
+
+`app-android/`: a Gradle project, Kotlin and Jetpack Compose, over `uicore`
+through a JNI bridge. That is the pattern the other two frontends already
+follow -- each platform's own native toolkit over the shared application layer
+-- and `cmake/CheckNoToolkit.cmake` keeps holding: the toolkit is in Kotlin, and
+the C++ side links none.
+
+- **Dispatcher**: `platform::Dispatcher` posts to the main `Looper`
+  (`Handler.post` across JNI).
+- **Playback in the background**: a Media3 `MediaSessionService` as the
+  `MediaIntegration` -- the lock-screen and notification controls, Bluetooth and
+  headset buttons, Android Auto, and the foreground service Android requires
+  before it lets a process keep playing behind the screen.
+- **Translations**: `uicore`'s `tr()` catalogue is reachable through the
+  bridge; whether Android's own string resources are a better fit for the
+  Compose half is undecided.
+- **Packaging**: `libxpcog.so` (one shared library holding engine, codecs and
+  bridge) plus `libvgmstream.so`, in the APK's `lib/arm64-v8a/`.
+
+### Phases
+
+1. **Headless engine in CI**: the presets, the two port fixes, a test job that
+   runs `xpcog-tests` on an emulator, and host-built fixtures pushed beside it so
+   the encoder-gated tests stop skipping.
+2. **A player**: the Compose shell, playback, the media session, settings
+   through `Context`, and HTTP through the platform. Files by path, for a
+   sideloaded build with All-files access.
+3. **Parity**: library, playlists, preferences, lyrics, scrobbling -- `uicore`
+   already does the work; this is the interface over it.
+4. **Play Store**: the `content://` source and the sibling resolver above.
+
+## Risks not measured
+
+- **The real-time callback under AAudio's low-latency mode.** The output
+  callback is written to the rule (no lock, allocation or logging), but on a
+  phone the scheduler, thermal throttling and Doze are different, and the
+  spike played two short files.
+- **Battery**: decoding and the emulator cores on a phone CPU, and how long
+  the feeder thread keeps the device awake.
+- **Size**: 38 MB stripped for the CLI, most of it FFmpeg and the emulator cores;
+  an APK can split by ABI but not easily by codec.
+- **Play policy** beyond storage: foreground-service types, and whether a
+  player that reads game rips raises review questions.
+- **The x86_64 emulator** was not tried; everything here is arm64 on a device.
