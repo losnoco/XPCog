@@ -114,6 +114,8 @@
     <string name="always_dark">Siempre oscuro</string>
     <string name="always_dark_note">Las pistas sin carátula también se ven en colores oscuros, como las que tienen carátula se ven en los colores del álbum.</string>
     <string name="acknowledgements">Agradecimientos</string>
+    <string name="open_failed">XPCog no pudo abrir ese archivo.</string>
+    <string name="open_unsupported">XPCog no reproduce %1$s.</string>
     <string name="folders_title">Carpetas de música</string>
     <string name="folders_grant">Añadir una carpeta</string>
     <string name="folders_remove">Dejar de leer esta carpeta</string>

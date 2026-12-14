@@ -135,6 +135,11 @@ public:
     /// negative. Queued behind any scan already running; see ScanRequest.
     void addUrls(const std::vector<Url>& urls, int atRow = -1);
 
+    /// What MobileCog does with a file another app hands it: scans `urls`,
+    /// adds to the end what the playlist on screen does not hold yet, and plays
+    /// the first of them -- from where it already is, when it was there.
+    void openUrls(const std::vector<Url>& urls);
+
     /// Re-reads the tags of `ids` in place, keeping what the playlist knows and
     /// the files do not. Through the same queue, and for the same reason.
     void reloadTracks(const std::vector<TrackId>& ids);
@@ -395,6 +400,10 @@ private:
         /// for, because the listener may change tabs while it runs.
         PlaylistSet::Id playlist = PlaylistSet::kFirstId;
 
+        /// Opened rather than added (openUrls): what is already there is not
+        /// added again, and the first of what was opened plays.
+        bool play = false;
+
         /// A chapter rebuild: inputs is one file, and the results replace the
         /// rows that file holds in `playlist`, at the first of their positions
         /// -- computed when the scan lands, since other rebuilds may have
@@ -405,7 +414,7 @@ private:
 
     void pumpScanQueue();
     void addScannedEntries(std::vector<PlaylistEntry> entries, int atRow, bool cancelled,
-                           PlaylistSet::Id target);
+                           PlaylistSet::Id target, bool play = false);
     void rebuildRows(std::vector<PlaylistEntry> entries, const Url& file, bool cancelled,
                      PlaylistSet::Id target);
     void onPlaylistsChanged(const PlaylistSet::Change& change);

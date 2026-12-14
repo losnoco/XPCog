@@ -107,6 +107,19 @@ object Engine {
 
     fun cancelScans() = command { NativeEngine.cancelScans() }
 
+    fun openPaths(paths: List<String>) = command { NativeEngine.openPaths(paths.toTypedArray()) }
+
+    fun openUrl(url: String): Boolean {
+        if (!mutableState.value.started) {
+            return false
+        }
+        val opened = NativeEngine.openUrl(url.trim())
+        publish()
+        return opened
+    }
+
+    fun canOpen(name: String): Boolean = mutableState.value.started && NativeEngine.canOpen(name)
+
     fun save() {
         if (mutableState.value.started) {
             NativeEngine.save()

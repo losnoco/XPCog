@@ -1,6 +1,7 @@
 package co.losno.xpcog.ui
 
 import android.content.ComponentName
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -45,6 +46,7 @@ import co.losno.xpcog.engine.Engine
 import co.losno.xpcog.engine.NativePlaylist
 import co.losno.xpcog.playback.PlaybackService
 import co.losno.xpcog.storage.MusicFolders
+import co.losno.xpcog.storage.OpenedFiles
 import com.google.common.util.concurrent.ListenableFuture
 
 @UnstableApi
@@ -54,6 +56,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Opened from another app. Not again when the activity is recreated:
+        // the intent it was started with is still this one.
+        if (savedInstanceState == null) {
+            OpenedFiles.handle(this, intent)
+        }
         setContent {
             XPCogTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -61,6 +68,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        OpenedFiles.handle(this, intent)
     }
 
     override fun onStart() {
@@ -97,6 +110,22 @@ private fun XPCogApp() {
     var foldersFromSettings by rememberSaveable { mutableStateOf(false) }
     val fold = rememberFold()
     val context = LocalContext.current
+
+    // A file opened from another app plays; the playlist comes forward to
+    // show it, as MobileCog reveals it.
+    LaunchedEffect(Unit) {
+        OpenedFiles.outcomes.collect { outcome ->
+            when (outcome) {
+                OpenedFiles.Outcome.Opened -> screen = Screen.Playlist
+                is OpenedFiles.Outcome.Unsupported -> Toast.makeText(
+                    context,
+                    if (outcome.names.isEmpty()) context.getString(R.string.open_failed)
+                    else context.getString(R.string.open_unsupported, outcome.names.joinToString(", ")),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
 
     // The system's folder picker. What it returns is kept as a persisted grant,
     // which is all the access XPCog has to shared storage.

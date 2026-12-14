@@ -397,6 +397,16 @@ void Session::addUrls(const std::vector<Url>& urls, int atRow) {
     pumpScanQueue();
 }
 
+void Session::openUrls(const std::vector<Url>& urls) {
+    if (urls.empty()) {
+        return;
+    }
+    ScanRequest request{urls, -1, /*reload=*/false, {}, playlists_.shownId()};
+    request.play = true;
+    pendingScans_.push_back(std::move(request));
+    pumpScanQueue();
+}
+
 void Session::reloadTracks(const std::vector<TrackId>& ids) {
     std::vector<Url> urls;
     for (const TrackId id : ids) {
@@ -483,8 +493,9 @@ void Session::pumpScanQueue() {
     const int  atRow  = request.atRow;
     const PlaylistSet::Id target = request.playlist;
     const bool reload = request.reload;
+    const bool play   = request.play;
     subscriptions_.push_back(scan_->finished.connect(
-        [this, atRow, reload, rebuildFile, target](const std::vector<PlaylistEntry>& entries,
+        [this, atRow, reload, rebuildFile, target, play](const std::vector<PlaylistEntry>& entries,
                                                    bool cancelled) {
             // The task owns the thread it is still returning from, so it cannot
             // be destroyed from inside its own callback. Handing it to the event
@@ -514,7 +525,7 @@ void Session::pumpScanQueue() {
             } else if (rebuildFile) {
                 rebuildRows(entries, *rebuildFile, cancelled, target);
             } else {
-                addScannedEntries(entries, atRow, cancelled, target);
+                addScannedEntries(entries, atRow, cancelled, target, play);
             }
             pumpScanQueue();
         }));
@@ -524,9 +535,34 @@ void Session::pumpScanQueue() {
 }
 
 void Session::addScannedEntries(std::vector<PlaylistEntry> entries, int atRow, bool cancelled,
-                                PlaylistSet::Id target) {
+                                PlaylistSet::Id target, bool play) {
     if (entries.empty()) {
         setStatus(cancelled ? tr("Nothing was added.") : tr("Nothing playable was found."));
+        return;
+    }
+
+    // Opened: what the playlist already holds is played from where it is
+    // rather than added again, and the first of what was opened plays.
+    if (play) {
+        const Url first = entries.front().url;
+        Playlist* destination = playlists_.playlist(target);
+        if (destination == nullptr) {
+            destination = &playlists_.shown();
+        }
+        const auto held = [destination](const Url& url) {
+            const auto& have = destination->entries();
+            return std::find_if(have.begin(), have.end(),
+                                [&url](const PlaylistEntry& entry) { return entry.url == url; });
+        };
+        std::erase_if(entries, [&](const PlaylistEntry& entry) {
+            return held(entry.url) != destination->entries().end();
+        });
+        if (!entries.empty()) {
+            addScannedEntries(std::move(entries), atRow, cancelled, target);
+        }
+        if (const auto found = held(first); found != destination->entries().end()) {
+            playback_->playTrack(found->id);
+        }
         return;
     }
 

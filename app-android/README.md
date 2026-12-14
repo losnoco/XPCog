@@ -101,6 +101,20 @@ libvgm's ROM loader) is handed the bytes, or a stream over them, for these
 paths instead. Tag editing needs a path to write to, and Android has none:
 the player does not edit tags.
 
+### Files from other apps
+
+"Open with" and sharing hand XPCog a single document with a grant that ends
+with the activity, so `storage/OpenedFiles.kt` copies it into the app's own
+Music folder and opens it from there, as MobileCog keeps what is shared with
+it. That folder is in internal storage, not the external files directory: a
+path under `/storage` is read through the granted folders, and the app's own
+directory is not one. A file of the same name and size is reused rather than
+copied again. Typeless files are accepted, since game music mostly arrives
+without a MIME type, and anything no decoder or container claims is turned
+away before it is copied. `Session::openUrls` adds what the playlist does not
+hold and plays the first of it. The copies are not backed up, and nothing in
+the interface lists them yet.
+
 ## Backup
 
 Android's backup is on, and set explicitly: `res/xml/data_extraction_rules.xml`

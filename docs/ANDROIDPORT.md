@@ -507,3 +507,10 @@ any window wider than tall, the cover screen's included, and sits beside the
 playlist in a wide window. Settings were regrouped into MobileCog's sections,
 the desktop pages kept beneath them.
 
+Files handed over by other apps ("Open with", sharing) are copied into the
+app's internal storage and opened from there, through `Session::openUrls`,
+which plays the first of them and does not add again what the playlist
+already holds. The app's external files directory was tried first and
+failed: it lives under `/storage`, which `AndroidFiles` reads only through
+granted folders.
+

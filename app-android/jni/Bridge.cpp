@@ -45,6 +45,8 @@
 #include <jni.h>
 #include <unistd.h>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdlib>
 #include <deque>
@@ -224,6 +226,7 @@ public:
     }
 
     app::Session& session() { return *session_; }
+    [[nodiscard]] const PluginRegistry& registry() const { return *registry_; }
     Settings&     settings() { return *settings_; }
     void          post(std::function<void()> work) { queue_.post(std::move(work)); }
 
@@ -398,6 +401,60 @@ void nativeAddPaths(JNIEnv* env, jobject, jobjectArray paths) {
     g_engine->session().addUrls(urls);
 }
 
+/// Files another app handed the player: added unless the playlist has them,
+/// and the first played (Session::openUrls).
+void nativeOpenPaths(JNIEnv* env, jobject, jobjectArray paths) {
+    if (!ready() || paths == nullptr) {
+        return;
+    }
+    std::vector<Url> urls;
+    const jsize      count = env->GetArrayLength(paths);
+    for (jsize i = 0; i < count; ++i) {
+        auto* path = static_cast<jstring>(env->GetObjectArrayElement(paths, i));
+        urls.push_back(Url::fromLocalPath(std::filesystem::path{toString(env, path)}));
+        env->DeleteLocalRef(path);
+    }
+    g_engine->session().openUrls(urls);
+}
+
+/// A stream another app handed the player, opened the same way.
+jboolean nativeOpenUrl(JNIEnv* env, jobject, jstring text) {
+    if (!ready()) {
+        return JNI_FALSE;
+    }
+    const auto url = Url::parse(toString(env, text));
+    if (!url) {
+        return JNI_FALSE;
+    }
+    g_engine->session().openUrls({*url});
+    return JNI_TRUE;
+}
+
+/// Whether a file by this name is one the player can open: a decoder's
+/// extension, or a container's (a playlist, a cue sheet, an archive).
+jboolean nativeCanOpen(JNIEnv* env, jobject, jstring name) {
+    if (!ready()) {
+        return JNI_FALSE;
+    }
+    std::string extension = std::filesystem::path{toString(env, name)}.extension().string();
+    if (extension.size() < 2) {
+        return JNI_FALSE;
+    }
+    extension.erase(0, 1);
+    std::ranges::transform(extension, extension.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const PluginRegistry& registry = g_engine->registry();
+    if (registry.isPlayableExtension(extension)) {
+        return JNI_TRUE;
+    }
+    for (const ContainerDescriptor& container : registry.containers()) {
+        if (std::ranges::find(container.extensions, extension) != container.extensions.end()) {
+            return JNI_TRUE;
+        }
+    }
+    return JNI_FALSE;
+}
+
 /// A stream or a remote file, by URL. False when the text is not one.
 jboolean nativeAddUrl(JNIEnv* env, jobject, jstring text) {
     if (!ready()) {
@@ -516,6 +573,9 @@ const JNINativeMethod kMethods[] = {
     {"playRow", "(I)V", reinterpret_cast<void*>(nativePlayRow)},
     {"addPaths", "([Ljava/lang/String;)V", reinterpret_cast<void*>(nativeAddPaths)},
     {"addUrl", "(Ljava/lang/String;)Z", reinterpret_cast<void*>(nativeAddUrl)},
+    {"openPaths", "([Ljava/lang/String;)V", reinterpret_cast<void*>(nativeOpenPaths)},
+    {"openUrl", "(Ljava/lang/String;)Z", reinterpret_cast<void*>(nativeOpenUrl)},
+    {"canOpen", "(Ljava/lang/String;)Z", reinterpret_cast<void*>(nativeCanOpen)},
     {"rowCount", "()I", reinterpret_cast<void*>(nativeRowCount)},
     {"rowText", "(II)Ljava/lang/String;", reinterpret_cast<void*>(nativeRowText)},
     {"currentRow", "()I", reinterpret_cast<void*>(nativeCurrentRow)},

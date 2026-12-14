@@ -50,6 +50,15 @@ object NativeEngine {
     /** A stream or a remote file. False when [url] does not parse as one. */
     external fun addUrl(url: String): Boolean
 
+    /** Files another app handed over: added unless the playlist has them, and the first played. */
+    external fun openPaths(paths: Array<String>)
+
+    /** A stream another app handed over, opened the same way. False when it does not parse. */
+    external fun openUrl(url: String): Boolean
+
+    /** Whether a file by this name has an extension a decoder or a container claims. */
+    external fun canOpen(name: String): Boolean
+
     external fun rowCount(): Int
     external fun rowText(row: Int, column: Int): String
 

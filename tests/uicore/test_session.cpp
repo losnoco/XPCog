@@ -374,6 +374,44 @@ TEST_CASE("two scans queue rather than interleave", "[uicore][session]") {
     CHECK(h.session.playlist().entries()[1].title() == "queued-two");
 }
 
+TEST_CASE("opening a file plays it, and adds it only once", "[uicore][session]") {
+    if (!test::haveTool("flac")) {
+        SKIP("flac encoder not on PATH");
+    }
+    const auto held   = makeFlac("open-held", 4.0, 440.0);
+    const auto opened = makeFlac("open-new", 4.0, 660.0);
+    REQUIRE(held);
+    REQUIRE(opened);
+
+    Harness h;
+    h.add({*held, *opened});
+    REQUIRE(h.session.playlist().size() == 2);
+    const TrackId heldId = h.session.playlist().entries().front().id;
+
+    // Already in the playlist: played from where it is, not added again.
+    h.session.openUrls({Url::fromLocalPath(*held)});
+    REQUIRE(h.loop.waitFor(
+        h.session, [&] { return h.scansFinished == 2 && !h.session.scanning(); },
+        std::chrono::seconds(20)));
+    CHECK(h.session.playlist().size() == 2);
+    REQUIRE(h.loop.waitFor(h.session, [&] { return h.session.currentTrack() == heldId; },
+                           std::chrono::seconds(10)));
+
+    // Not there yet: added at the end and played.
+    const auto fresh = makeFlac("open-fresh", 4.0, 550.0);
+    REQUIRE(fresh);
+    h.session.openUrls({Url::fromLocalPath(*fresh)});
+    REQUIRE(h.loop.waitFor(
+        h.session, [&] { return h.scansFinished == 3 && !h.session.scanning(); },
+        std::chrono::seconds(20)));
+    REQUIRE(h.session.playlist().size() == 3);
+    const TrackId freshId = h.session.playlist().entries().back().id;
+    CHECK(h.session.playlist().entries().back().title() == "open-fresh");
+    REQUIRE(h.loop.waitFor(h.session, [&] { return h.session.currentTrack() == freshId; },
+                           std::chrono::seconds(10)));
+    h.session.playback().stop();
+}
+
 TEST_CASE("a track plays through and the window is told each step", "[uicore][session]") {
     if (!test::haveTool("flac")) {
         SKIP("flac encoder not on PATH");
