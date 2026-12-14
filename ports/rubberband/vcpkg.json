@@ -1,7 +1,7 @@
 {
   "name": "rubberband",
   "version": "4.0.0",
-  "port-version": 2,
+  "port-version": 3,
   "description": "A high quality software library for audio time-stretching and pitch-shifting.",
   "homepage": "https://www.breakfastquay.com/rubberband/",
   "license": "GPL-2.0-or-later",
@@ -17,7 +17,7 @@
       "features": [
         "dft"
       ],
-      "platform": "!(arm & windows) & !(x86 & windows) & !ios & !osx & !emscripten"
+      "platform": "!(arm & windows) & !(x86 & windows) & !ios & !osx & !emscripten & !android"
     },
     {
       "name": "vcpkg-tool-meson",

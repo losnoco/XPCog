@@ -23,6 +23,11 @@ if(
     OR VCPKG_TARGET_IS_EMSCRIPTEN
 )
     set(FFT_LIB "fftw")
+elseif(VCPKG_TARGET_IS_ANDROID)
+    # sleef's DFT needs OpenMP for C++, which the NDK's CMake probe does not
+    # find, so its port refuses to build (SLEEF_ENFORCE_DFT). Rubber Band's own
+    # FFT needs nothing.
+    set(FFT_LIB "builtin")
 else()
     set(FFT_LIB "sleef")
 endif()

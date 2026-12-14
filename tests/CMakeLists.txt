@@ -75,8 +75,17 @@ if(XPCOG_WITH_REST)
     # The MANIFEST is read at run time rather than baked in, so the test fails
     # when the file and the embedded bytes disagree rather than when someone
     # remembers to update a constant.
-    target_compile_definitions(xpcog-tests PRIVATE
-        XPCOG_SWAGGER_DIR="${CMAKE_SOURCE_DIR}/assets/swagger-ui")
+    #
+    # On Android the source tree is on another machine, so the directory is
+    # pushed beside the binary and named relative to it; see the end of this
+    # section.
+    if(ANDROID)
+        target_compile_definitions(xpcog-tests PRIVATE XPCOG_SWAGGER_DIR="swagger-ui")
+        list(APPEND XPCOG_ANDROID_TEST_DATA "${CMAKE_SOURCE_DIR}/assets/swagger-ui")
+    else()
+        target_compile_definitions(xpcog-tests PRIVATE
+            XPCOG_SWAGGER_DIR="${CMAKE_SOURCE_DIR}/assets/swagger-ui")
+    endif()
     target_include_directories(xpcog-tests PRIVATE "${CMAKE_SOURCE_DIR}/core/src/remote")
 endif()
 
@@ -426,8 +435,13 @@ target_link_libraries(xpcog-tests PRIVATE
 # Where the golden captures live. Passed as a path rather than copied beside the
 # binary: the fixtures are inputs to a comparison, not build outputs, and a copy
 # is one more thing that can silently be stale.
-target_compile_definitions(xpcog-tests
-    PRIVATE "XPCOG_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/golden\"")
+if(ANDROID)
+    target_compile_definitions(xpcog-tests PRIVATE "XPCOG_GOLDEN_DIR=\"golden\"")
+    list(APPEND XPCOG_ANDROID_TEST_DATA "${CMAKE_CURRENT_SOURCE_DIR}/golden")
+else()
+    target_compile_definitions(xpcog-tests
+        PRIVATE "XPCOG_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/golden\"")
+endif()
 
 set_target_properties(xpcog-tests PROPERTIES FOLDER tests)
 
@@ -436,7 +450,35 @@ set_target_properties(xpcog-tests PROPERTIES FOLDER tests)
 add_dependencies(xpcog-tests xpcog-assets)
 
 include(Catch)
-catch_discover_tests(xpcog-tests)
+if(ANDROID)
+    # The binary runs on a device, not here. tools/android-run pushes it there
+    # and runs it through adb, with the same arguments, output and exit status,
+    # which is the contract CROSSCOMPILING_EMULATOR asks for -- so ctest drives
+    # the suite on a phone or emulator as it would on the host.
+    #
+    # Discovery has to wait for ctest too. POST_BUILD would run the binary as
+    # the last step of the build, and a build must not need a device attached.
+    #
+    # libvgmstream is the one shared library the suite needs that the device
+    # does not have; ports/vgmstream explains why it is shared.
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(_xpcog_android_libdir "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/lib")
+    else()
+        set(_xpcog_android_libdir "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib")
+    endif()
+    set(_xpcog_android_run
+        "${CMAKE_SOURCE_DIR}/tools/android-run/android-run.sh"
+        --strip "${CMAKE_STRIP}"
+        --libdir "${_xpcog_android_libdir}")
+    foreach(_dir IN LISTS XPCOG_ANDROID_TEST_DATA)
+        list(APPEND _xpcog_android_run --data "${_dir}")
+    endforeach()
+    list(APPEND _xpcog_android_run --)
+    set_target_properties(xpcog-tests PROPERTIES CROSSCOMPILING_EMULATOR "${_xpcog_android_run}")
+    catch_discover_tests(xpcog-tests DISCOVERY_MODE PRE_TEST)
+else()
+    catch_discover_tests(xpcog-tests)
+endif()
 
 # ---------------------------------------------------------------------------
 # The toolkit-free half of the application layer, tested without one.

@@ -131,7 +131,12 @@
           "name": "libmpcdec",
           "features": [
             "tools"
-          ]
+          ],
+          "platform": "!android"
+        },
+        {
+          "name": "libmpcdec",
+          "platform": "android"
         }
       ]
     },

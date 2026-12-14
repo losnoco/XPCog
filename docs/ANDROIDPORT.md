@@ -4,9 +4,10 @@
 This one records a question: can XPCog run on Android at all, and what would a
 real port cost? The answer came from building the engine for Android and running
 it on a phone rather than from reading the code, and everything below traces to
-that run. Nothing here has shipped; there is no `android-*` preset, no
-`app-android/`, and the spike's patches are not on `main` (they are reproduced
-below where they matter).
+that run. Since then the first phase has started: the `android-*` presets, the
+two port fixes and a `ctest` that runs on a device are on `main` (see
+*Progress* at the end). There is still no `app-android/`, and the spike's
+HTTP patch is not on `main`, deliberately.
 
 **Short answer: the engine is portable as it stands.** Every vcpkg port and all
 36 codecs the presets turn on built for `arm64-android` after two small port
@@ -145,7 +146,8 @@ assertions: 222685 | 222683 passed | 2 failed |   0 skipped
 and `test_freesurround.cpp` open a reference file by an absolute path into the
 source tree, baked in at configure time (`XPCOG_SWAGGER_DIR`,
 `XPCOG_GOLDEN_DIR`), which on the phone names `/home/...`. A cross build needs
-those fixtures pushed with the binary and the path given at run time.
+those fixtures pushed with the binary and named relative to it -- which is what
+the presets now do; see *Progress*.
 
 **The skips are the thing to watch**, as on every platform, and here they split
 in two:
@@ -285,3 +287,35 @@ the C++ side links none.
 - **Play policy** beyond storage: foreground-service types, and whether a
   player that reads game rips raises review questions.
 - **The x86_64 emulator** was not tried; everything here is arm64 on a device.
+
+## Progress
+
+### Phase 1, first part
+
+- **Presets**: `android-arm64-debug`, `android-arm64-release` and
+  `android-x64-debug` (the emulator), headless, from `ANDROID_NDK_HOME`. See
+  `docs/BUILDING.md`.
+- **The two port fixes** above, in `vcpkg.json` and `ports/rubberband`.
+- **`ctest` on a device.** `tools/android-run/android-run.sh` is `xpcog-tests`'
+  `CROSSCOMPILING_EMULATOR`: it pushes the binary, the assets beside it,
+  `libvgmstream.so` and the test data once per build and device, runs each case
+  over `adb shell` with its arguments and exit status intact, and pulls back the
+  listing file Catch2's discovery asks for -- discovery being deferred to test
+  time (`DISCOVERY_MODE PRE_TEST`), so a build never needs a device.
+- **The two harness failures**: on Android the golden captures and the
+  swagger-ui directory are pushed with the binary and named relative to it.
+
+`ctest --preset android-arm64-debug -j8` on the phone over wireless debugging:
+
+```
+100% tests passed out of 1020   (811 passed, 209 skipped)
+Total Test time (real) =  24.37 sec
+```
+
+### Still to do in phase 1
+
+- **Fixtures built on the host.** The skips are now the whole of the gap: about
+  110 tests that build their fixtures with `flac`, `ffmpeg`, `lame`, `mpcenc` or
+  `wavpack` when they run, none of which a phone has.
+- **A CI job** that builds `android-x64-debug` and runs it on an emulator.
+

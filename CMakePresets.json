@@ -194,6 +194,66 @@
         "XPCOG_WITH_FFMPEG": "OFF",
         "VCPKG_MANIFEST_FEATURES": "vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm"
       }
+    },
+    {
+      "name": "android",
+      "hidden": true,
+      "inherits": "base",
+      "description": "The engine cross-compiled for Android with the NDK named by ANDROID_NDK_HOME, which vcpkg reads as well. Headless: there is no Android player yet, so XPCOG_BUILD_APP is off and what is built is core, codecs, xpcog-cli and xpcog-tests. API 28 is the floor because core calls getentropy(). ctest runs the suite on whatever device adb sees, through tools/android-run; see docs/ANDROIDPORT.md.",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
+        "ANDROID_PLATFORM": "android-28",
+        "XPCOG_BUILD_APP": "OFF",
+        "VCPKG_MANIFEST_FEATURES": "ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm"
+      }
+    },
+    {
+      "name": "android-arm64",
+      "hidden": true,
+      "inherits": "android",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "arm64-android",
+        "ANDROID_ABI": "arm64-v8a"
+      }
+    },
+    {
+      "name": "android-x64",
+      "hidden": true,
+      "inherits": "android",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-android",
+        "ANDROID_ABI": "x86_64"
+      }
+    },
+    {
+      "name": "android-arm64-debug",
+      "displayName": "Android arm64 (Debug)",
+      "inherits": [
+        "android-arm64",
+        "debug"
+      ]
+    },
+    {
+      "name": "android-arm64-release",
+      "displayName": "Android arm64 (Release)",
+      "inherits": [
+        "android-arm64",
+        "release"
+      ]
+    },
+    {
+      "name": "android-x64-debug",
+      "displayName": "Android x86_64 (Debug)",
+      "description": "For the emulator on an x86_64 host, which runs x86_64 system images at native speed and arm64 ones not at all.",
+      "inherits": [
+        "android-x64",
+        "debug"
+      ]
     }
   ],
   "buildPresets": [
@@ -244,6 +304,18 @@
     {
       "name": "windows-app-release",
       "configurePreset": "windows-app-release"
+    },
+    {
+      "name": "android-arm64-debug",
+      "configurePreset": "android-arm64-debug"
+    },
+    {
+      "name": "android-arm64-release",
+      "configurePreset": "android-arm64-release"
+    },
+    {
+      "name": "android-x64-debug",
+      "configurePreset": "android-x64-debug"
     }
   ],
   "testPresets": [
@@ -278,6 +350,20 @@
     {
       "name": "windows-debug",
       "configurePreset": "windows-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "android-arm64-debug",
+      "configurePreset": "android-arm64-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "android-x64-debug",
+      "configurePreset": "android-x64-debug",
       "output": {
         "outputOnFailure": true
       }

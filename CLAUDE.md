@@ -97,6 +97,11 @@ those:
 - `linux-headless` — `XPCOG_BUILD_APP=OFF`, no toolkit built at all. The fastest
   way to exercise `core` and `codecs`, and the shape a headless build takes on
   any other platform.
+- `android-arm64-debug` / `android-arm64-release` / `android-x64-debug` — the
+  engine cross-compiled with the NDK (`ANDROID_NDK_HOME`), headless: there is no
+  Android player yet. `ctest` runs `xpcog-tests` on whatever device adb sees,
+  through `tools/android-run/` as the cross-compiling emulator, with discovery
+  deferred to test time. `docs/ANDROIDPORT.md` is the plan.
 - `linux-repo-debug` / `linux-repo-release` — Linux, taking every dependency the
   distribution already has via pkg-config and asking vcpkg only for the rest
   (`XPCOG_USE_SYSTEM_LIBS=ON`, probed in `cmake/XPCogSystemDeps.cmake` **before**

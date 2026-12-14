@@ -483,6 +483,32 @@ cmake --preset linux-headless && cmake --build --preset linux-headless
 ./build/linux-headless/bin/xpcog-cli codecs
 ```
 
+## Android: the headless engine
+
+There is no Android player yet. What builds is the engine — core, codecs,
+`xpcog-cli` and `xpcog-tests` — cross-compiled with the NDK, which is the first
+phase of [`docs/ANDROIDPORT.md`](ANDROIDPORT.md). From a Linux host, with the
+Android SDK's NDK installed and `ANDROID_NDK_HOME` pointing at it (vcpkg reads
+it too):
+
+```sh
+export ANDROID_NDK_HOME=~/Android/Sdk/ndk/30.0.16248370
+cmake --preset android-arm64-debug && cmake --build --preset android-arm64-debug
+ctest --preset android-arm64-debug
+```
+
+`ctest` runs the suite **on a device**, through
+[`tools/android-run`](../tools/android-run/README.md): a phone with USB or
+wireless debugging on, or an emulator — `android-x64-debug` builds for the
+x86_64 one, which an x86_64 host runs at native speed. With several attached,
+`ANDROID_SERIAL` picks. With none, `ctest` stops before running anything: it
+cannot even list the tests, and the runner says it found no device. A large push over USB through a hub has been seen to drop the
+connection; wireless debugging (`adb pair`) did not.
+
+The skip count matters more here than anywhere: a phone has none of the
+encoders, so all the tests that build fixtures with them skip, on top of the
+corpus-gated ones. API 28 is the floor, because core calls `getentropy()`.
+
 ## Last.fm credentials
 
 Last.fm is currently disabled at build time: `XPCOG_WITH_LASTFM` is `OFF` in
