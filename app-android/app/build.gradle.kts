@@ -119,6 +119,32 @@ val stageLauncherIcon = tasks.register<StageLauncherIcon>("stageLauncherIcon") {
     icon.set(repoRoot.resolve("assets/icons/xpcog-256.png"))
 }
 
+/**
+ * The release key, from outside the repository: a Gradle property in
+ * ~/.gradle/gradle.properties, or the environment variable of the same name
+ * in capitals with underscores (XPCOG_SIGNING_STORE_FILE...), which is the
+ * form a CI secret takes.
+ *
+ * One key for every build that leaves this machine, sideloaded or uploaded
+ * to Play -- Play App Signing is enrolled with "use my own key" -- so an APK
+ * from either source updates over the other. Android installs an update
+ * only over the same signature, and a lost key cannot be replaced: keep the
+ * keystore backed up, and out of this tree.
+ */
+fun signingValue(name: String): String? =
+    (providers.gradleProperty("xpcog.signing.$name").orNull
+        ?: providers.environmentVariable(
+            "XPCOG_SIGNING_" + name.replace(Regex("([a-z])([A-Z])"), "$1_$2").uppercase()
+        ).orNull)
+        ?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("storeFile")
+val releaseSigned = releaseStoreFile != null
+// An unsigned release on purpose: CI's APK job, which builds on a runner the
+// key never reaches and leaves signing to the release job. Asked for by name,
+// so a missing key on a machine that meant to sign still stops the build.
+val releaseUnsigned = signingValue("unsigned") == "true"
+
 android {
     namespace = "co.losno.xpcog"
     // 37.2 because the Compose BOM's libraries compile against 37.1 or later.
@@ -141,13 +167,27 @@ android {
         ndk { abiFilters += targetAbi }
     }
 
+    signingConfigs {
+        if (releaseSigned) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = signingValue("storePassword")
+                keyAlias = signingValue("keyAlias")
+                keyPassword = signingValue("keyPassword") ?: signingValue("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key until there is a release key; enough to
-            // install, not to publish.
-            signingConfig = signingConfigs.getByName("debug")
+            // No key, no release signing config -- and the check below
+            // refuses to package rather than fall back to the debug key,
+            // whose APK installs but can never be updated by a real one.
+            if (releaseSigned) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -176,6 +216,21 @@ androidComponents {
         variant.sources.jniLibs?.addGeneratedSourceDirectory(stageNativeLibs, StageNativeLibs::outputDir)
         variant.sources.res?.addGeneratedSourceDirectory(stageLauncherIcon, StageLauncherIcon::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(stageShippedAssets, StageShippedAssets::outputDir)
+    }
+}
+
+// Asked for at packaging rather than at configuration, so a debug build and
+// the emulator's CI job need no key at all.
+tasks.matching { it.name == "packageRelease" || it.name == "packageReleaseBundle" }.configureEach {
+    val signed = releaseSigned || releaseUnsigned
+    doFirst {
+        if (!signed) {
+            throw GradleException(
+                "No release key: set xpcog.signing.storeFile, storePassword and keyAlias " +
+                    "(and keyPassword, if it differs) in ~/.gradle/gradle.properties, or " +
+                    "XPCOG_SIGNING_STORE_FILE and the rest in the environment. " +
+                    "app-android/README.md says how to make one.")
+        }
     }
 }
 

@@ -199,6 +199,49 @@ bridge installs it through `platform::setSecretStoreFactory()`
 (`jni/AndroidSecrets.cpp`). That file is not in the backup rules, and would be
 no use restored: the key stays on the device.
 
-## Not yet
+## A signed APK
 
-A release signing key.
+A release build is signed with XPCog's own key, which lives outside this
+repository. Without the key the build stops at packaging and names the
+settings below. It never falls back to the debug key: that APK would install,
+but no properly signed build could ever update it.
+
+The key is made once, with the JDK's `keytool`, and kept for good:
+
+```sh
+keytool -genkeypair -keystore ~/keys/xpcog-release.jks -alias xpcog \
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=XPCog, O=LoSnoCo"
+```
+
+**Back it up somewhere that is not this machine.** Android installs an update
+only over the same signature. Losing the key means every installed copy has to
+be uninstalled, settings and all, before a new one will go on.
+
+The same key signs both sideloaded APKs and the builds uploaded to Play. When
+the app is enrolled in Play App Signing, choose to use your own key and upload
+this one, so that a copy from either source updates over the other.
+
+Tell Gradle where the key is in `~/.gradle/gradle.properties`, never in this
+tree:
+
+```properties
+xpcog.signing.storeFile=/home/you/keys/xpcog-release.jks
+xpcog.signing.storePassword=...
+xpcog.signing.keyAlias=xpcog
+# xpcog.signing.keyPassword=...   only if it differs from the store's
+```
+
+CI uses environment variables instead: `XPCOG_SIGNING_STORE_FILE`,
+`XPCOG_SIGNING_STORE_PASSWORD`, `XPCOG_SIGNING_KEY_ALIAS` and
+`XPCOG_SIGNING_KEY_PASSWORD`. Then build the APK from the release tree:
+
+```sh
+cmake --preset android-arm64-release
+cmake --build --preset android-arm64-release --target xpcog-android
+cd app-android
+./gradlew assembleRelease -Pxpcog.preset=android-arm64-release
+# app/build/outputs/apk/release/app-release.apk
+```
+
+A debug build needs no key. Neither does the emulator's CI job.
+
