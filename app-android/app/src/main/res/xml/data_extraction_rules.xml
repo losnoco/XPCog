@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android's backup takes, from Android 12 on: the settings and the
+     library database, which holds the playlist, play counts and ratings. The
+     database is taken with its write-ahead log, or a backup could miss the
+     last changes. Not the cache, and not the shipped assets copied into
+     no_backup/, which the next launch copies again.
+
+     The folders the listener granted do not travel: a grant belongs to this
+     device. After a restore the playlist names files the player cannot read
+     until those folders are granted again.
+
+     The privacy policy says app data may go into this backup
+     (cog.losno.co/xpcog/privacy); widen or narrow it and the policy changes
+     with it. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="config/" />
+        <include domain="file" path="data/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="config/" />
+        <include domain="file" path="data/" />
+    </device-transfer>
+</data-extraction-rules>

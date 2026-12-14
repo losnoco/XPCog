@@ -101,6 +101,15 @@ libvgm's ROM loader) is handed the bytes, or a stream over them, for these
 paths instead. Tag editing needs a path to write to, and Android has none:
 the player does not edit tags.
 
+## Backup
+
+Android's backup is on, and set explicitly: `res/xml/data_extraction_rules.xml`
+(Android 12 on) and `res/xml/backup_rules.xml` (before) take the settings and
+the library database, nothing else. Folder grants belong to the device and are
+not restored, so a restored playlist waits for its folders to be granted again.
+The privacy policy on the website says app data may be backed up; a change here
+is a change there.
+
 ## Not yet
 
 Preferences, the library browser and visualisers. A release

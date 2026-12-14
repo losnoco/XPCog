@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as data_extraction_rules.xml, for Android 9 to 11, which read
+     this format instead. Keep the two in step. -->
+<full-backup-content>
+    <include domain="file" path="config/" />
+    <include domain="file" path="data/" />
+</full-backup-content>
