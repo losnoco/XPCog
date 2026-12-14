@@ -15,6 +15,11 @@
 //   Linux     <exe dir>/<name>, then <exe dir>/../share/xpcog/<name>
 //   macOS     <exe dir>/../Resources/<name>, then <exe dir>/<name>
 //
+// Android is the exception: the executable is the runtime's own app_process,
+// and the assets are inside the APK, which is not a directory. The player
+// copies them out and says where with setAssetDirectory(), which then answers
+// instead of the executable.
+//
 // The build tree needs no special case. CMake copies the assets next to the
 // binaries it builds, so a test, the CLI and the app all find them the same way
 // they will once installed -- which is worth more than it costs, because a
@@ -43,6 +48,13 @@ namespace xpcog {
 /// not worth aborting over either -- every caller has something to do without
 /// the asset.
 [[nodiscard]] std::filesystem::path assetDirectory();
+
+/// Makes `directory` the one place assets are looked for, in place of the
+/// layout beside the executable. For a platform whose assets do not sit beside
+/// any executable of ours -- Android's, inside the APK until the player copies
+/// them out. Call before anything looks an asset up; an empty path goes back
+/// to the executable's layout.
+void setAssetDirectory(std::filesystem::path directory);
 
 /// `name` resolved inside assetDirectory(), or empty when no such file exists.
 ///

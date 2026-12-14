@@ -68,6 +68,16 @@ core's place for libcurl, which this build does not have, and
 `net/PlatformHttp.kt` makes each request with `HttpURLConnection`.
 `docs/ANDROIDPORT.md` has the design.
 
+## Shipped assets
+
+The SoundFont bank that MIDI plays through and the equaliser's preset library
+are files the engine opens by path (`core/include/xpcog/core/AssetPath.hpp`).
+On other platforms they sit beside the executable. Here Gradle packages them
+from the repository's `assets/` into the APK, and `engine/ShippedAssets.kt`
+copies them into the app's no-backup storage on the first launch after an
+install or update: 13 MB, once. The bridge passes that directory to
+`setAssetDirectory()` before the engine starts.
+
 ## Files
 
 The engine opens files by path. Cue sheets, playlists, minipsfs and MIDI banks
@@ -79,5 +89,5 @@ Storage Access Framework, which is phase 4 of
 
 ## Not yet
 
-Preferences, the library browser, the tag editor and visualisers. The SoundFont
-and EQ preset assets. A release signing key.
+Preferences, the library browser, the tag editor and visualisers. A release
+signing key.

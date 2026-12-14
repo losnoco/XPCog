@@ -2,7 +2,9 @@
 
 #include "xpcog/core/FilePath.hpp"
 
+#include <mutex>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #if defined(_WIN32)
@@ -46,8 +48,24 @@ namespace {
 #endif
 }
 
-/// Where assets sit relative to the executable, most specific first.
+std::mutex& overrideMutex() {
+    static std::mutex mutex;
+    return mutex;
+}
+std::filesystem::path& assetOverride() {
+    static std::filesystem::path directory;
+    return directory;
+}
+
+/// Where assets sit, most specific first: the directory a platform named, or
+/// else the layout relative to the executable.
 [[nodiscard]] std::vector<std::filesystem::path> candidates() {
+    {
+        const std::lock_guard lock(overrideMutex());
+        if (!assetOverride().empty()) {
+            return {assetOverride()};
+        }
+    }
     const std::filesystem::path exe = executablePath();
     if (exe.empty()) {
         return {};
@@ -65,6 +83,11 @@ namespace {
 }
 
 }  // namespace
+
+void setAssetDirectory(std::filesystem::path directory) {
+    const std::lock_guard lock(overrideMutex());
+    assetOverride() = std::move(directory);
+}
 
 std::filesystem::path executableDirectory() {
     const std::filesystem::path exe = executablePath();

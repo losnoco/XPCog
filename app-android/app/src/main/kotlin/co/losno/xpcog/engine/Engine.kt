@@ -58,7 +58,10 @@ object Engine {
         if (mutableState.value.started) {
             return true
         }
-        if (!NativeEngine.start(context.filesDir.absolutePath, context.cacheDir.absolutePath)) {
+        // On the main thread, before the engine looks anything up: 13 MB on the
+        // first launch after an install or update, nothing on any other.
+        val assets = ShippedAssets.extract(context)?.absolutePath ?: ""
+        if (!NativeEngine.start(context.filesDir.absolutePath, context.cacheDir.absolutePath, assets)) {
             return false
         }
         mutableState.value = mutableState.value.copy(started = true)

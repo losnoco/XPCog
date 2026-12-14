@@ -23,6 +23,7 @@
 #include "Session.hpp"
 #include "Translations.hpp"
 
+#include "xpcog/core/AssetPath.hpp"
 #include "xpcog/core/PluginRegistry.hpp"
 #include "xpcog/core/Settings.hpp"
 #include "xpcog/core/Url.hpp"
@@ -119,7 +120,8 @@ struct NowPlaying {
 
 class Engine {
 public:
-    bool start(const std::string& filesDir, const std::string& cacheDir) {
+    bool start(const std::string& filesDir, const std::string& cacheDir,
+               const std::string& assetDir) {
         // CommonSettings finds the settings file, the library and the cache by
         // the XDG variables -- which is what they are for -- so the app's own
         // directories go there before anything reads them. See
@@ -128,6 +130,14 @@ public:
         ::setenv("XDG_CONFIG_HOME", (filesDir + "/config").c_str(), 1);
         ::setenv("XDG_DATA_HOME", (filesDir + "/data").c_str(), 1);
         ::setenv("XDG_CACHE_HOME", cacheDir.c_str(), 1);
+
+        // The SoundFont bank and the equaliser presets, copied out of the APK
+        // by the Kotlin side; there is no directory beside our executable for
+        // AssetPath to find them in. Empty when the copy failed, which leaves
+        // MIDI without a bank and the presets empty rather than stopping.
+        if (!assetDir.empty()) {
+            setAssetDirectory(std::filesystem::path{assetDir});
+        }
 
         if (!queue_.attach()) {
             __android_log_print(ANDROID_LOG_ERROR, kTag, "no looper on the calling thread");
@@ -234,12 +244,16 @@ bool ready() { return g_engine != nullptr && g_engine->started(); }
 
 // --- the methods ---------------------------------------------------------
 
-jboolean nativeStart(JNIEnv* env, jobject, jstring filesDir, jstring cacheDir) {
+jboolean nativeStart(JNIEnv* env, jobject, jstring filesDir, jstring cacheDir,
+                     jstring assetDir) {
     if (ready()) {
         return JNI_TRUE;
     }
     g_engine = new Engine;
-    return g_engine->start(toString(env, filesDir), toString(env, cacheDir)) ? JNI_TRUE : JNI_FALSE;
+    return g_engine->start(toString(env, filesDir), toString(env, cacheDir),
+                           toString(env, assetDir))
+               ? JNI_TRUE
+               : JNI_FALSE;
 }
 
 void nativeTick(JNIEnv*, jobject) {
@@ -376,7 +390,8 @@ jbyteArray nativeNowArtwork(JNIEnv* env, jobject) {
 }
 
 const JNINativeMethod kMethods[] = {
-    {"start", "(Ljava/lang/String;Ljava/lang/String;)Z", reinterpret_cast<void*>(nativeStart)},
+    {"start", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z",
+     reinterpret_cast<void*>(nativeStart)},
     {"tick", "()V", reinterpret_cast<void*>(nativeTick)},
     {"save", "()V", reinterpret_cast<void*>(nativeSave)},
     {"playPause", "()V", reinterpret_cast<void*>(nativePlayPause)},

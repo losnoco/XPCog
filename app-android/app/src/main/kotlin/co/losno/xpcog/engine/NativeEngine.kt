@@ -22,8 +22,12 @@ object NativeEngine {
         const val LENGTH = 5
     }
 
-    /** Builds the session and puts the last one back. False if the engine could not start. */
-    external fun start(filesDir: String, cacheDir: String): Boolean
+    /**
+     * Builds the session and puts the last one back. False if the engine could
+     * not start. [assetDir] holds the shipped assets copied out of the APK, or
+     * is empty when there are none.
+     */
+    external fun start(filesDir: String, cacheDir: String, assetDir: String): Boolean
 
     /** The playback controller's heartbeat, every PlaybackController::kTickIntervalMs. */
     external fun tick()

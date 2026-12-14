@@ -409,3 +409,14 @@ was:
 - a GET and a JSON POST through the client;
 - `xpcog-tests`: 916 passed, 104 skipped.
 
+### Phase 2, third part: the shipped assets
+
+The SoundFont bank and the equaliser presets are opened by path, found beside
+the executable. On Android the executable is the runtime's `app_process`, and
+the APK is not a directory. Gradle packages `assets/soundfonts` and
+`assets/equalizer` into the APK. `ShippedAssets.kt` copies them into no-backup
+storage on the first launch after an install or update, with a stamp written
+last so a copy cut short is redone. Core's new `setAssetDirectory()` then
+answers instead of the executable's layout. That first launch took 1.3 s on the
+phone against 1.2 s for later ones, which copy nothing.
+

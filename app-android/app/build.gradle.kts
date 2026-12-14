@@ -1,6 +1,7 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -84,6 +85,36 @@ val stageNativeLibs = tasks.register<StageNativeLibs>("stageNativeLibs") {
     }
 }
 
+/**
+ * The SoundFont bank and the equaliser presets, from assets/ where every other
+ * platform's come from, into the APK's own assets under the same
+ * subdirectories. ShippedAssets.kt copies them out on first launch; the engine
+ * opens them by path.
+ */
+abstract class StageShippedAssets : DefaultTask() {
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val soundfonts: DirectoryProperty
+
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val equalizer: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun stage() {
+        val target = outputDir.get().asFile
+        target.deleteRecursively()
+        soundfonts.get().asFile.copyRecursively(target.resolve("soundfonts"))
+        equalizer.get().asFile.copyRecursively(target.resolve("equalizer"))
+    }
+}
+
+val stageShippedAssets = tasks.register<StageShippedAssets>("stageShippedAssets") {
+    soundfonts.set(repoRoot.resolve("assets/soundfonts"))
+    equalizer.set(repoRoot.resolve("assets/equalizer"))
+}
+
 val stageLauncherIcon = tasks.register<StageLauncherIcon>("stageLauncherIcon") {
     icon.set(repoRoot.resolve("assets/icons/xpcog-256.png"))
 }
@@ -129,6 +160,12 @@ android {
         compose = true
     }
 
+    // SF3 banks are Vorbis-compressed already; deflating them again only slows
+    // the copy out on first launch.
+    androidResources {
+        noCompress += "sf3"
+    }
+
     // The NDK r30 that built libxpcog.so, so the strip at packaging time is the
     // same toolchain's.
     ndkVersion = "30.0.16248370"
@@ -138,6 +175,7 @@ androidComponents {
     onVariants { variant ->
         variant.sources.jniLibs?.addGeneratedSourceDirectory(stageNativeLibs, StageNativeLibs::outputDir)
         variant.sources.res?.addGeneratedSourceDirectory(stageLauncherIcon, StageLauncherIcon::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(stageShippedAssets, StageShippedAssets::outputDir)
     }
 }
 

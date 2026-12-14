@@ -32,8 +32,8 @@ target_link_options(xpcog-android PRIVATE
     "-Wl,--exclude-libs,ALL"
     "-Wl,--gc-sections")
 
-# Not yet handled: the assets the engine finds beside its executable on other
-# platforms -- the SoundFont bank, the equaliser presets. Inside an APK there
-# is no such directory (the executable is the runtime's), so MIDI without a
-# configured bank and the bundled presets are missing on Android for now; see
+# The assets the engine finds beside its executable on other platforms -- the
+# SoundFont bank, the equaliser presets -- are not built here. Gradle packages
+# them from assets/ into the APK, and the Kotlin side copies them out and passes
+# the directory to the bridge, which hands it to setAssetDirectory(); see
 # app-android/README.md.
