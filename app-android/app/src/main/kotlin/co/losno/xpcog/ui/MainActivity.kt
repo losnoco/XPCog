@@ -9,7 +9,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,6 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +39,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import co.losno.xpcog.R
 import co.losno.xpcog.engine.Engine
+import co.losno.xpcog.engine.NativePlaylist
 import co.losno.xpcog.playback.PlaybackService
 import co.losno.xpcog.storage.MusicFolders
 import com.google.common.util.concurrent.ListenableFuture
@@ -73,7 +80,6 @@ class MainActivity : ComponentActivity() {
 private sealed interface Screen {
     data object Playlist : Screen
     data object Folders : Screen
-    data object Lyrics : Screen
     data object Preferences : Screen
     /** A folder inside the granted folder at [root]. */
     data class Browser(val root: String, val path: String) : Screen
@@ -84,6 +90,7 @@ private fun XPCogApp() {
     val state by Engine.state.collectAsStateWithLifecycle()
     val folders by MusicFolders.folders.collectAsStateWithLifecycle()
     var screen by remember { mutableStateOf<Screen>(Screen.Playlist) }
+    var nowPlaying by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
     // The system's folder picker. What it returns is kept as a persisted grant,
@@ -99,15 +106,32 @@ private fun XPCogApp() {
         return
     }
     when (val current = screen) {
-        Screen.Playlist -> PlaylistScreen(
-            state = state,
-            onAdd = { screen = Screen.Folders },
-            onLyrics = { screen = Screen.Lyrics },
-            onPreferences = { screen = Screen.Preferences },
-        )
-        Screen.Lyrics -> {
-            BackHandler { screen = Screen.Playlist }
-            LyricsScreen(state = state, onBack = { screen = Screen.Playlist })
+        Screen.Playlist -> Box(Modifier.fillMaxSize()) {
+            // A current track, playing, paused or stopped where it was: what
+            // the mini player and Now Playing show.
+            val hasTrack = state.title.isNotEmpty()
+            val artHash = remember(state.stateRevision, state.title) { NativePlaylist.nowArtHash() }
+            PlaylistScreen(
+                state = state,
+                onAdd = { screen = Screen.Folders },
+                onPreferences = { screen = Screen.Preferences },
+                bottomBar = {
+                    if (hasTrack) {
+                        MiniPlayer(state, artHash, onOpen = { nowPlaying = true })
+                    }
+                },
+            )
+            BackHandler(enabled = nowPlaying) { nowPlaying = false }
+            LaunchedEffect(hasTrack) {
+                if (!hasTrack) nowPlaying = false
+            }
+            AnimatedVisibility(
+                visible = nowPlaying && hasTrack,
+                enter = slideInVertically { it },
+                exit = slideOutVertically { it },
+            ) {
+                NowPlayingScreen(state, artHash, onClose = { nowPlaying = false })
+            }
         }
         // Handles Back itself: it steps out of a page before leaving.
         Screen.Preferences -> PreferencesScreen(onBack = { screen = Screen.Playlist })

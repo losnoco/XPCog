@@ -28,6 +28,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -122,6 +124,7 @@ fun PreferencesScreen(onBack: () -> Unit) {
             when (page) {
                 null -> items(Page.entries.toList()) { entry ->
                     ListItem(
+        colors = rowColors(),
                         modifier = Modifier.clickable { page = entry },
                         headlineContent = { Text(tr(entry.msgid)) },
                     )
@@ -136,6 +139,29 @@ fun PreferencesScreen(onBack: () -> Unit) {
                 Page.Advanced -> advanced(revision)
             }
         }
+    }
+}
+
+/** The equaliser's page on its own, for the sheet Now Playing opens. */
+@Composable
+fun EqualizerPanel() = Panel(Page.Equalizer)
+
+/** Pitch & Tempo on its own, for the sheet Now Playing opens. */
+@Composable
+fun SpeedPanel() = Panel(Page.PitchTempo)
+
+@Composable
+private fun Panel(page: Page) {
+    val revision = remember { Revision() }
+    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        revision.value
+        item { Heading(tr(page.msgid)) }
+        when (page) {
+            Page.Equalizer -> equalizer(revision)
+            Page.PitchTempo -> pitchTempo(revision)
+            else -> {}
+        }
+        item { Spacer(Modifier.width(0.dp).padding(bottom = 32.dp)) }
     }
 }
 
@@ -516,6 +542,10 @@ private fun LazyListScope.advanced(revision: Revision) {
 
 // --- the rows ------------------------------------------------------------
 
+/** Rows take what they sit on: the screen, a sheet, or the album's colours. */
+@Composable
+private fun rowColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
+
 @Composable
 private fun Toggle(
     label: String,
@@ -530,6 +560,7 @@ private fun Toggle(
         revision.bump()
     }
     ListItem(
+        colors = rowColors(),
         modifier = Modifier.clickable(enabled = enabled, role = Role.Switch) { flip() },
         headlineContent = { Text(label) },
         supportingContent = note?.let { { Text(it) } },
@@ -555,6 +586,7 @@ private fun Picker(
     var open by remember { mutableStateOf(false) }
     val shown = options.firstOrNull { it.first == current }?.second ?: current
     ListItem(
+        colors = rowColors(),
         modifier = Modifier.clickable { open = true },
         headlineContent = { Text(label) },
         supportingContent = { Text(shown) },
@@ -659,6 +691,7 @@ private fun EditRow(
 ) {
     var editing by remember { mutableStateOf(false) }
     ListItem(
+        colors = rowColors(),
         modifier = Modifier.clickable { editing = true },
         headlineContent = { Text(label) },
         supportingContent = {

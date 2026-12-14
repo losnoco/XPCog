@@ -23,6 +23,7 @@
 #include "AndroidSecrets.hpp"
 #include "BridgeAccess.hpp"
 #include "JniSupport.hpp"
+#include "PlaylistBridge.hpp"
 #include "Preferences.hpp"
 #include "PlaybackController.hpp"
 #include "Session.hpp"
@@ -187,7 +188,22 @@ public:
             }));
         subscriptions_.push_back(session_->view().rebuilt.connect([this] { ++playlistRevision_; }));
         subscriptions_.push_back(session_->view().rowChanged.connect([this](std::size_t) { ++playlistRevision_; }));
-        subscriptions_.push_back(session_->scanFinished.connect([this] { ++playlistRevision_; }));
+        subscriptions_.push_back(session_->scanStarted.connect([this] {
+            scanning_  = true;
+            scanDone_  = 0;
+            scanTotal_ = 0;
+            ++stateRevision_;
+        }));
+        subscriptions_.push_back(session_->scanProgress.connect([this](int done, int total) {
+            scanDone_  = done;
+            scanTotal_ = total;
+            ++stateRevision_;
+        }));
+        subscriptions_.push_back(session_->scanFinished.connect([this] {
+            scanning_ = false;
+            ++playlistRevision_;
+            ++stateRevision_;
+        }));
         subscriptions_.push_back(session_->status.connect([this](const std::string&) { ++stateRevision_; }));
 
         session_->attachDesktop(nullptr);
@@ -205,6 +221,11 @@ public:
     bool        paused_  = false;
     double      position_ = 0.0;
     NowPlaying  now_;
+    /// What is being added: done of total, a total of 0 while the folders
+    /// are still being counted.
+    bool         scanning_  = false;
+    int          scanDone_  = 0;
+    int          scanTotal_ = 0;
     std::int64_t stateRevision_    = 0;
     std::int64_t playlistRevision_ = 0;
 
@@ -410,6 +431,21 @@ jstring nativeNowTitle(JNIEnv* env, jobject) { return toJString(env, ready() ? g
 jstring nativeNowArtist(JNIEnv* env, jobject) { return toJString(env, ready() ? g_engine->now_.artist : ""); }
 jstring nativeNowAlbum(JNIEnv* env, jobject) { return toJString(env, ready() ? g_engine->now_.album : ""); }
 
+/// Scanning (0 or 1), done, total.
+jintArray nativeScan(JNIEnv* env, jobject) {
+    const jint values[3] = {ready() && g_engine->scanning_ ? 1 : 0, ready() ? g_engine->scanDone_ : 0,
+                            ready() ? g_engine->scanTotal_ : 0};
+    jintArray out = env->NewIntArray(3);
+    env->SetIntArrayRegion(out, 0, 3, values);
+    return out;
+}
+
+void nativeCancelScans(JNIEnv*, jobject) {
+    if (ready()) {
+        g_engine->session().cancelScans();
+    }
+}
+
 jstring nativeStatus(JNIEnv* env, jobject) {
     return toJString(env, ready() ? g_engine->session().lastStatus() : "");
 }
@@ -455,6 +491,8 @@ const JNINativeMethod kMethods[] = {
     {"nowArtist", "()Ljava/lang/String;", reinterpret_cast<void*>(nativeNowArtist)},
     {"nowAlbum", "()Ljava/lang/String;", reinterpret_cast<void*>(nativeNowAlbum)},
     {"status", "()Ljava/lang/String;", reinterpret_cast<void*>(nativeStatus)},
+    {"scan", "()[I", reinterpret_cast<void*>(nativeScan)},
+    {"cancelScans", "()V", reinterpret_cast<void*>(nativeCancelScans)},
     {"nowArtwork", "()[B", reinterpret_cast<void*>(nativeNowArtwork)},
 };
 
@@ -503,6 +541,9 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
         return JNI_ERR;
     }
     if (!xpcog::android::registerPreferences(env)) {
+        return JNI_ERR;
+    }
+    if (!xpcog::android::registerPlaylist(env)) {
         return JNI_ERR;
     }
     return JNI_VERSION_1_6;

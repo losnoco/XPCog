@@ -1,0 +1,584 @@
+package co.losno.xpcog.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import co.losno.xpcog.R
+import co.losno.xpcog.engine.Engine
+import co.losno.xpcog.engine.NativePlaylist
+import co.losno.xpcog.engine.NativePreferences
+import co.losno.xpcog.engine.Seeking
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+// The Now Playing screen and the bar that opens it, after MobileCog's
+// (iOS/App/NowPlayingView.swift): the art, what plays and the controls over a
+// gradient in the album's colours, and the same layout and behaviour --
+// held transport buttons that seek, shuffle and repeat that cycle on a tap and
+// offer every mode on a hold, and what is used less in a menu.
+
+/** The album's colours as a dark scheme, with its accent; the app's own scheme without art. */
+@Composable
+fun AlbumTheme(palette: AlbumPalette?, content: @Composable () -> Unit) {
+    if (palette == null) {
+        content()
+        return
+    }
+    val accent by animateColorAsState(palette.accent, tween(600), label = "accent")
+    val scheme: ColorScheme = darkColorScheme(
+        primary = accent,
+        onPrimary = Color.Black,
+        secondary = accent,
+        surface = palette.bottom,
+        surfaceContainerLow = palette.bottom,
+        surfaceContainer = palette.bottom,
+        surfaceContainerHigh = palette.top,
+        onSurface = Color.White,
+        onSurfaceVariant = Color.White.copy(alpha = 0.7f),
+        surfaceVariant = Color.White.copy(alpha = 0.12f),
+    )
+    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography) {
+        CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
+    }
+}
+
+/** The album's gradient, top to bottom; it fades from one album's to the next's. */
+@Composable
+private fun Modifier.albumBackground(palette: AlbumPalette?, vertical: Boolean = true): Modifier {
+    val surface = MaterialTheme.colorScheme.surface
+    val top by animateColorAsState(palette?.top ?: surface, tween(600), label = "top")
+    val bottom by animateColorAsState(palette?.bottom ?: surface, tween(600), label = "bottom")
+    return background(if (vertical) Brush.verticalGradient(listOf(top, bottom)) else Brush.horizontalGradient(listOf(top, bottom)))
+}
+
+/** "3:07", or "1:02:03" past the hour. */
+fun formatTime(seconds: Double): String {
+    if (!seconds.isFinite() || seconds <= 0) {
+        return "0:00"
+    }
+    val total = seconds.toLong()
+    val hours = total / 3600
+    val minutes = total / 60 % 60
+    val secs = total % 60
+    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, secs) else "%d:%02d".format(minutes, secs)
+}
+
+/** The bar along the playlist's foot while something plays; tapped, it opens Now Playing. */
+@Composable
+fun MiniPlayer(state: Engine.State, artHash: String, onOpen: () -> Unit) {
+    val palette = rememberPalette(artHash)
+    AlbumTheme(palette) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            shadowElevation = 6.dp,
+            color = Color.Transparent,
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .albumBackground(palette, vertical = false)
+                    .background(if (palette == null) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
+                    .clickable(onClick = onOpen)
+                    .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ArtworkView(artHash, 40.dp, 4.dp)
+                Spacer(Modifier.size(12.dp))
+                AnimatedContent(
+                    targetState = state.title to state.artist,
+                    transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(350)) },
+                    modifier = Modifier.weight(1f),
+                    label = "what plays",
+                ) { (title, artist) ->
+                    Column {
+                        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (artist.isNotEmpty()) {
+                            Text(
+                                artist,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = { Engine.playPause() }) {
+                    Icon(
+                        painterResource(if (state.audible) R.drawable.ic_pause else R.drawable.ic_play),
+                        contentDescription = stringResource(if (state.audible) R.string.pause else R.string.play),
+                    )
+                }
+                IconButton(onClick = { Engine.next() }) {
+                    Icon(painterResource(R.drawable.ic_skip_next), contentDescription = stringResource(R.string.next))
+                }
+            }
+        }
+    }
+}
+
+/** Which sheet Now Playing has open over it. */
+enum class NowPlayingSheet { Lyrics, Equalizer, Speed }
+
+/**
+ * Now Playing, over the whole screen. Swiped down, Back or the chevron closes
+ * it; the sheets it opens are the album's colours too.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) {
+    val palette = rememberPalette(artHash)
+    var sheet by remember { mutableStateOf<NowPlayingSheet?>(null) }
+    val dragged = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val closeDistance = with(LocalDensity.current) { 160.dp.toPx() }
+
+    AlbumTheme(palette) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = dragged.value }
+                .albumBackground(palette)
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragEnd = {
+                            if (dragged.value > closeDistance) {
+                                onClose()
+                            } else {
+                                scope.launch { dragged.animateTo(0f) }
+                            }
+                        },
+                        onDragCancel = { scope.launch { dragged.animateTo(0f) } },
+                    ) { _, amount ->
+                        scope.launch { dragged.snapTo((dragged.value + amount).coerceAtLeast(0f)) }
+                    }
+                },
+        ) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onClose) {
+                        Icon(painterResource(R.drawable.ic_expand_more), contentDescription = stringResource(R.string.close))
+                    }
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                    val art = minOf(maxWidth - 64.dp, maxHeight * 0.45f, 360.dp)
+                    Column(
+                        Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        ArtworkView(
+                            artHash, art, 16.dp,
+                            Modifier.shadow(12.dp, RoundedCornerShape(16.dp)),
+                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 720.dp)) {
+                            WhatPlays(state)
+                            Spacer(Modifier.height(16.dp))
+                            ProgressBar(state)
+                            Spacer(Modifier.height(24.dp))
+                            Transport(state, palette != null)
+                            Spacer(Modifier.height(24.dp))
+                            ModeRow(state, onSheet = { sheet = it })
+                        }
+                    }
+                }
+            }
+        }
+
+        sheet?.let { shown ->
+            ModalBottomSheet(
+                onDismissRequest = { sheet = null },
+                containerColor = palette?.bottom ?: MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                when (shown) {
+                    NowPlayingSheet.Lyrics -> LyricsPanel(state)
+                    NowPlayingSheet.Equalizer -> EqualizerPanel()
+                    NowPlayingSheet.Speed -> SpeedPanel()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WhatPlays(state: Engine.State) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 24.dp)) {
+        Text(
+            state.title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+        val line = listOf(state.artist, state.album).filter { it.isNotEmpty() }.joinToString(" — ")
+        Text(
+            line,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** The position slider and the times, with the track's format between them. */
+@Composable
+private fun ProgressBar(state: Engine.State) {
+    var scrubbing by remember { mutableStateOf<Float?>(null) }
+    val length = state.duration
+    val position = scrubbing?.toDouble() ?: state.position
+    val format = remember(state.stateRevision, state.title) { NativePlaylist.nowFormat(true) }
+    Column(Modifier.padding(horizontal = 24.dp)) {
+        Slider(
+            value = position.toFloat().coerceIn(0f, maxOf(length.toFloat(), 1f)),
+            onValueChange = { scrubbing = it },
+            onValueChangeFinished = {
+                scrubbing?.let { Engine.seek(it.toDouble()) }
+                scrubbing = null
+            },
+            valueRange = 0f..maxOf(length.toFloat(), 1f),
+            enabled = length > 0,
+            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Box(Modifier.fillMaxWidth()) {
+            val style = MaterialTheme.typography.labelMedium
+            val color = MaterialTheme.colorScheme.onSurfaceVariant
+            Text(formatTime(position), style = style, color = color, modifier = Modifier.align(Alignment.CenterStart))
+            Text(
+                format,
+                style = style,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
+            )
+            Text("-" + formatTime(maxOf(0.0, length - position)), style = style, color = color, modifier = Modifier.align(Alignment.CenterEnd))
+        }
+    }
+}
+
+@Composable
+private fun Transport(state: Engine.State, onArt: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+        HoldButton(
+            icon = R.drawable.ic_skip_previous,
+            label = stringResource(R.string.previous),
+            size = 40.dp,
+            onTap = { Engine.previous() },
+            onHold = { held -> if (held) Seeking.beginRewind() else Seeking.endRewind() },
+        )
+        IconButton(onClick = { Engine.playPause() }, modifier = Modifier.size(80.dp)) {
+            Icon(
+                painterResource(if (state.audible) R.drawable.ic_pause_circle else R.drawable.ic_play_circle),
+                contentDescription = stringResource(if (state.audible) R.string.pause else R.string.play),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(80.dp).shadow(if (onArt) 6.dp else 3.dp, CircleShape, clip = false),
+            )
+        }
+        HoldButton(
+            icon = R.drawable.ic_skip_next,
+            label = stringResource(R.string.next),
+            size = 40.dp,
+            onTap = { Engine.next() },
+            onHold = { held -> if (held) Seeking.beginFastForward() else Seeking.endFastForward() },
+        )
+    }
+}
+
+/**
+ * A button that acts when tapped, and does something else for as long as it
+ * is held instead: Next fast-forwards, Previous rewinds.
+ */
+@Composable
+private fun HoldButton(icon: Int, label: String, size: Dp, onTap: () -> Unit, onHold: (Boolean) -> Unit) {
+    var pressed by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(size + 16.dp)
+            .alpha(if (pressed) 0.4f else 1f)
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    pressed = true
+                    var holding = false
+                    val waiting: Job = scope.launch {
+                        delay(400)
+                        holding = true
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onHold(true)
+                    }
+                    val released = tryAwaitRelease()
+                    waiting.cancel()
+                    pressed = false
+                    if (holding) {
+                        onHold(false)
+                    } else if (released) {
+                        onTap()
+                    }
+                })
+            },
+    ) {
+        Icon(painterResource(icon), contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(size))
+    }
+}
+
+/**
+ * Shuffle, repeat, lyrics and the rest, each an equal share of the width. What
+ * is used less is in the menu, where it is named rather than only drawn.
+ */
+@Composable
+private fun ModeRow(state: Engine.State, onSheet: (NowPlayingSheet) -> Unit) {
+    var shuffle by remember(state.stateRevision) { mutableIntStateOf(NativePreferences.get("shuffle").toIntOrNull() ?: 0) }
+    var repeat by remember(state.stateRevision) { mutableIntStateOf(NativePreferences.get("repeat").toIntOrNull() ?: 3) }
+    val shuffleNames = listOf(R.string.mode_off, R.string.mode_albums, R.string.mode_all)
+    val repeatNames = listOf(R.string.mode_off, R.string.mode_one, R.string.mode_album, R.string.mode_all)
+
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        ModeButton(
+            icon = R.drawable.ic_shuffle,
+            label = stringResource(R.string.shuffle),
+            on = shuffle != 0,
+            badge = if (shuffle == 1) "A" else null,
+            choices = shuffleNames,
+            chosen = shuffle,
+            onTap = {
+                // Off, albums, all, off: MobileCog's order.
+                shuffle = (shuffle + 1) % 3
+                NativePreferences.set("shuffle", shuffle.toString())
+            },
+            onChoose = {
+                shuffle = it
+                NativePreferences.set("shuffle", it.toString())
+            },
+            modifier = Modifier.weight(1f),
+        )
+        ModeButton(
+            icon = if (repeat == 1) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
+            label = stringResource(R.string.repeat),
+            on = repeat != 0,
+            badge = if (repeat == 2) "A" else null,
+            choices = repeatNames,
+            chosen = repeat,
+            onTap = {
+                // None, one, album, all, none.
+                repeat = (repeat + 1) % 4
+                NativePreferences.set("repeat", repeat.toString())
+            },
+            onChoose = {
+                repeat = it
+                NativePreferences.set("repeat", it.toString())
+            },
+            modifier = Modifier.weight(1f),
+        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            IconButton(onClick = { onSheet(NowPlayingSheet.Lyrics) }) {
+                Icon(
+                    painterResource(R.drawable.ic_lyrics),
+                    contentDescription = stringResource(R.string.lyrics),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            MoreMenu(state, onSheet)
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ModeButton(
+    icon: Int,
+    label: String,
+    on: Boolean,
+    badge: String?,
+    choices: List<Int>,
+    chosen: Int,
+    onTap: () -> Unit,
+    onChoose: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menu by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val tint by animateColorAsState(
+        if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "mode",
+    )
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .combinedClickable(
+                    onClickLabel = label,
+                    onClick = onTap,
+                    onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menu = true
+                    },
+                ),
+        ) {
+            Icon(painterResource(icon), contentDescription = label, tint = tint)
+            if (badge != null) {
+                Text(
+                    badge,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.surface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .offset(x = 10.dp, y = (-8).dp)
+                        .size(14.dp)
+                        .background(tint, CircleShape),
+                )
+            }
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            choices.forEachIndexed { index, name ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(name)) },
+                    leadingIcon = { RadioButton(selected = index == chosen, onClick = null) },
+                    onClick = {
+                        onChoose(index)
+                        menu = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Stop after this, the equaliser and the speed; lit while any of them changes what plays. */
+@Composable
+private fun MoreMenu(state: Engine.State, onSheet: (NowPlayingSheet) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val stopsAfter = remember(state.stateRevision, state.playlistRevision, open) { NativePlaylist.stopsAfterCurrent() }
+    val equalizerOn = remember(state.stateRevision, open) { NativePreferences.get("GraphicEQenable") == "true" }
+    val speedChanged = remember(state.stateRevision, open) { speedIsChanged() }
+    val lit = stopsAfter || equalizerOn || speedChanged
+    IconButton(onClick = { open = true }) {
+        Icon(
+            painterResource(R.drawable.ic_more_vert),
+            contentDescription = stringResource(R.string.more),
+            tint = if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.stop_after_this)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_stop_circle), contentDescription = null) },
+            trailingIcon = { Switch(checked = stopsAfter, onCheckedChange = null) },
+            onClick = {
+                Engine.edit { NativePlaylist.toggleStopAfter(-1) }
+                open = false
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.equalizer)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_tune), contentDescription = null) },
+            trailingIcon = { Text(stringResource(if (equalizerOn) R.string.mode_on else R.string.mode_off)) },
+            onClick = {
+                onSheet(NowPlayingSheet.Equalizer)
+                open = false
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.speed)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_speed), contentDescription = null) },
+            trailingIcon = { Text(stringResource(if (speedChanged) R.string.mode_on else R.string.mode_off)) },
+            onClick = {
+                onSheet(NowPlayingSheet.Speed)
+                open = false
+            },
+        )
+    }
+}
+
+/** Whether the speed is anything but normal: an engine on, and a pitch or tempo off 1. */
+private fun speedIsChanged(): Boolean {
+    if (NativePreferences.get("rubberbandEngine") == "disabled") {
+        return false
+    }
+    val off = { key: String -> (NativePreferences.get(key).toDoubleOrNull() ?: 1.0).let { it < 0.995 || it > 1.005 } }
+    return off("tempo") || off("pitch")
+}

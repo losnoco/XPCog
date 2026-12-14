@@ -15,6 +15,8 @@ object NativePreferences {
 
     external fun get(key: String): String
     external fun set(key: String, value: String)
+    /** [set] without saving the settings file: for a value changed many times a second and put back. */
+    external fun setQuietly(key: String, value: String)
 
     /** Value, label, value, label... for a setting with a closed set of values; empty otherwise. */
     external fun choices(key: String): Array<String>

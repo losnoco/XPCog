@@ -12,6 +12,7 @@ add_library(xpcog-android SHARED
     jni/AndroidSecrets.cpp
     jni/Bridge.cpp
     jni/JniSupport.cpp
+    jni/PlaylistBridge.cpp
     jni/Preferences.cpp)
 
 # The library's file name is what Kotlin loads, so it is fixed here rather than

@@ -81,6 +81,19 @@ void nativeSet(JNIEnv* env, jclass, jstring key, jstring value) {
     store(toUtf8(env, key), toUtf8(env, value));
 }
 
+/// set() without writing the file: for a value changed many times a second
+/// and put back afterwards, as the tempo is while Next is held.
+void nativeSetQuietly(JNIEnv* env, jclass, jstring key, jstring value) {
+    Settings*     settings = bridgeSettings();
+    app::Session* session  = bridgeSession();
+    if (settings == nullptr || session == nullptr) {
+        return;
+    }
+    const std::string name = toUtf8(env, key);
+    settings->setRawValue(name, toUtf8(env, value));
+    session->settingChanged(name);
+}
+
 /// Value, label, value, label... for a setting whose values are a closed set.
 jobjectArray nativeChoices(JNIEnv* env, jclass, jstring key) {
     std::vector<std::string> out;
@@ -334,6 +347,7 @@ jdoubleArray nativeLyricsTimes(JNIEnv* env, jclass) {
 const JNINativeMethod kMethods[] = {
     {"get", "(Ljava/lang/String;)Ljava/lang/String;", reinterpret_cast<void*>(nativeGet)},
     {"set", "(Ljava/lang/String;Ljava/lang/String;)V", reinterpret_cast<void*>(nativeSet)},
+    {"setQuietly", "(Ljava/lang/String;Ljava/lang/String;)V", reinterpret_cast<void*>(nativeSetQuietly)},
     {"choices", "(Ljava/lang/String;)[Ljava/lang/String;", reinterpret_cast<void*>(nativeChoices)},
     {"translate", "(Ljava/lang/String;)Ljava/lang/String;", reinterpret_cast<void*>(nativeTranslate)},
     {"languages", "()[Ljava/lang/String;", reinterpret_cast<void*>(nativeLanguages)},

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MobileCog's Spanish where it has the string (iOS/App/Localizable.xcstrings). -->
+    <string name="add_folder">Añadir esta carpeta</string>
+    <string name="add_music">Añadir música</string>
+    <string name="adding_progress">Añadiendo %1$d de %2$d</string>
+    <string name="adding_counting">Buscando música…</string>
+    <string name="add_url">Añadir URL</string>
+    <string name="add_url_hint">Una transmisión, una playlist o un archivo en la web.</string>
+    <string name="add_url_invalid">Eso no es una URL.</string>
+    <string name="add_url_confirm">Añadir</string>
+    <string name="cancel">Cancelar</string>
+    <string name="ok">OK</string>
+    <string name="close">Cerrar</string>
+    <string name="more">Más</string>
+    <string name="settings">Configuración</string>
+    <string name="prefs_paths_in_folders">Un banco o un archivo de ROM tiene que estar dentro de una de tus carpetas de música, que es donde XPCog puede leerlo.</string>
+    <string name="back">Atrás</string>
+    <string name="play">Reproducir</string>
+    <string name="pause">Pausar</string>
+    <string name="next">Siguiente</string>
+    <string name="previous">Anterior</string>
+    <string name="no_music">Sin música</string>
+    <string name="empty_playlist">Añade carpetas a las que le diste acceso a XPCog, o archivos dentro de ellas; se reproducen donde están.</string>
+    <string name="clear_playlist">Limpiar playlist</string>
+    <string name="clear_playlist_question">¿Limpiar la playlist?</string>
+    <string name="queue">Añadir a la cola</string>
+    <string name="unqueue">Quitar de la cola</string>
+    <string name="remove">Eliminar</string>
+    <string name="stop_after_this">Detener después de esta</string>
+    <string name="shuffle">Aleatorio</string>
+    <string name="repeat">Repetir</string>
+    <string name="mode_off">Desactivado</string>
+    <string name="mode_on">Activado</string>
+    <string name="mode_albums">Álbumes</string>
+    <string name="mode_album">Álbum</string>
+    <string name="mode_all">Todo</string>
+    <string name="mode_one">Una</string>
+    <string name="lyrics">Letras</string>
+    <string name="equalizer">Ecualizador</string>
+    <string name="speed">Velocidad</string>
+    <plurals name="playlist_summary">
+        <item quantity="one">%1$d pista, %2$s</item>
+        <item quantity="many">%1$d pistas, %2$s</item>
+        <item quantity="other">%1$d pistas, %2$s</item>
+    </plurals>
+    <string name="folders_title">Carpetas de música</string>
+    <string name="folders_grant">Añadir una carpeta</string>
+    <string name="folders_remove">Dejar de leer esta carpeta</string>
+    <string name="folders_empty">XPCog lee música de las carpetas que elijas. Añade la carpeta donde está tu música; las hojas cue, playlists y rips de juegos que haya dentro pueden abrir los archivos que tienen al lado.</string>
+    <string name="folders_unsupported">Elige una carpeta del almacenamiento de este dispositivo o de una tarjeta SD.</string>
+    <string name="engine_failed">El motor de audio no pudo iniciarse.</string>
+</resources>

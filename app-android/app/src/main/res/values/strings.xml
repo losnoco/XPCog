@@ -1,22 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The player's own strings. Preference rows take the desktop players'
+         wording from the shared catalogue instead (uicore/locale); these are
+         the rest, worded as MobileCog words them, and translated in
+         values-es as it is. -->
     <string name="app_name">XPCog</string>
-    <string name="add">Add files</string>
     <string name="add_folder">Add this folder</string>
+    <string name="add_music">Add Music</string>
+    <string name="adding_progress">Adding %1$d of %2$d</string>
+    <string name="adding_counting">Looking for music…</string>
     <string name="add_url">Add URL</string>
-    <string name="add_url_hint">A stream or a file on the web</string>
+    <string name="add_url_hint">A stream, a playlist or a file on the web.</string>
     <string name="add_url_invalid">That is not a URL.</string>
     <string name="add_url_confirm">Add</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
+    <string name="close">Close</string>
+    <string name="more">More</string>
+    <string name="settings">Settings</string>
     <string name="prefs_paths_in_folders">A bank or ROM file has to be inside one of your music folders, which is where XPCog can read it.</string>
     <string name="back">Back</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
-    <string name="empty_playlist">The playlist is empty. Add files or folders with the + button.</string>
-    <string name="nothing_playing">Nothing playing</string>
+    <string name="no_music">No Music</string>
+    <string name="empty_playlist">Add folders you have given XPCog, or files inside them; they play where they are.</string>
+    <string name="clear_playlist">Clear Playlist</string>
+    <string name="clear_playlist_question">Clear the playlist?</string>
+    <string name="queue">Queue</string>
+    <string name="unqueue">Unqueue</string>
+    <string name="remove">Remove</string>
+    <string name="stop_after_this">Stop After This</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="repeat">Repeat</string>
+    <string name="mode_off">Off</string>
+    <string name="mode_on">On</string>
+    <string name="mode_albums">Albums</string>
+    <string name="mode_album">Album</string>
+    <string name="mode_all">All</string>
+    <string name="mode_one">One</string>
+    <string name="lyrics">Lyrics</string>
+    <string name="equalizer">Equalizer</string>
+    <string name="speed">Speed</string>
+    <plurals name="playlist_summary">
+        <item quantity="one">%1$d track, %2$s</item>
+        <item quantity="other">%1$d tracks, %2$s</item>
+    </plurals>
     <string name="folders_title">Music folders</string>
     <string name="folders_grant">Add a folder</string>
     <string name="folders_remove">Stop reading this folder</string>

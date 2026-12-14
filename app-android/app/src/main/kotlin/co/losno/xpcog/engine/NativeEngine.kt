@@ -70,6 +70,9 @@ object NativeEngine {
     external fun nowArtist(): String
     external fun nowAlbum(): String
     external fun status(): String
+    /** Scanning (0 or 1), files done, files in all; the total is 0 while folders are still counted. */
+    external fun scan(): IntArray
+    external fun cancelScans()
 
     /** The playing track's cover as the file's own bytes, or null. */
     external fun nowArtwork(): ByteArray?

@@ -34,6 +34,10 @@ object Engine {
         val rowCount: Int = 0,
         val stateRevision: Long = 0,
         val playlistRevision: Long = 0,
+        /** Files are being added: [scanDone] of [scanTotal], a total of 0 while still counting. */
+        val scanning: Boolean = false,
+        val scanDone: Int = 0,
+        val scanTotal: Int = 0,
     ) {
         /** Playing and not paused: what the transport button and Media3's playWhenReady mean. */
         val audible: Boolean get() = playing && !paused
@@ -99,6 +103,8 @@ object Engine {
         return added
     }
 
+    fun cancelScans() = command { NativeEngine.cancelScans() }
+
     fun save() {
         if (mutableState.value.started) {
             NativeEngine.save()
@@ -108,6 +114,17 @@ object Engine {
     fun rowText(row: Int, column: Int): String = NativeEngine.rowText(row, column)
 
     fun artwork(): ByteArray? = if (mutableState.value.started) NativeEngine.nowArtwork() else null
+
+    /** Seconds forward, or back when negative, from where playback is. */
+    fun seekBy(seconds: Double) {
+        val state = mutableState.value
+        if (state.playing) {
+            seek((state.position + seconds).coerceIn(0.0, if (state.duration > 0) state.duration else Double.MAX_VALUE))
+        }
+    }
+
+    /** Runs [action] against the engine, then tells everything watching. */
+    fun edit(action: () -> Unit) = command(action)
 
     private inline fun command(action: () -> Unit) {
         if (!mutableState.value.started) {
@@ -119,6 +136,7 @@ object Engine {
 
     private fun publish() {
         val previous = mutableState.value
+        val scan = NativeEngine.scan()
         val next = State(
             started = true,
             playing = NativeEngine.isPlaying(),
@@ -133,6 +151,9 @@ object Engine {
             rowCount = NativeEngine.rowCount(),
             stateRevision = NativeEngine.stateRevision(),
             playlistRevision = NativeEngine.playlistRevision(),
+            scanning = scan[0] != 0,
+            scanDone = scan[1],
+            scanTotal = scan[2],
         )
         if (next == previous) {
             return
