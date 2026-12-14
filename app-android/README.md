@@ -110,6 +110,24 @@ not restored, so a restored playlist waits for its folders to be granted again.
 The privacy policy on the website says app data may be backed up; a change here
 is a change there.
 
+## The interface
+
+The player is shaped after MobileCog, Cog's iOS player (`Cog/iOS/App`), and
+uses its wording and its Spanish where it has them (`res/values*/strings.xml`).
+The playlist (`ui/PlaylistScreen.kt`) has art, marks and lengths on its rows;
+a swipe queues or removes, a hold opens the row's menu, and the title switches
+playlists (`ui/Playlists.kt`). Search, Sort By and the Info sheet
+(`ui/InfoPanel.kt`) are the desktop's filter, view sort and Info fields
+(`uicore/src/TrackText.hpp`), so a sort orders the view and leaves the
+playlist's own order alone, where MobileCog reorders the playlist. Album Art
+and Numbers are kept on the device, under MobileCog's keys, not in the
+settings. What plays sits in a bar at the foot, which opens Now Playing
+(`ui/NowPlaying.kt`): the art over its own colours, worked out as MobileCog's
+`ArtworkPalette` does, the transport, whose held buttons rewind and speed up
+(`engine/Seeking.kt`), shuffle and repeat, and sheets for lyrics, the
+equaliser, speed and Info. The rows and their edits come through
+`jni/PlaylistBridge.cpp`.
+
 ## Preferences
 
 The Preferences screen (`ui/PreferencesScreen.kt`) has the desktop pages that
@@ -122,7 +140,7 @@ Left out: Appearance, Notifications, Visualizers, Remote, the output device,
 exclusive mode and the tag editor. A bank or ROM path is picked with the
 system's file picker and has to be inside a granted music folder.
 
-The Lyrics screen (`ui/LyricsScreen.kt`) uses the desktop panes' presenter,
+The lyrics sheet (`ui/LyricsPanel.kt`) uses the desktop panes' presenter,
 so the file's lyrics, a `.lrc` beside it and LRCLIB come in the same order,
 and timed lyrics follow the playing line.
 
@@ -140,4 +158,5 @@ no use restored: the key stays on the device.
 
 ## Not yet
 
-The library browser and visualisers. A release signing key.
+The library browser, the visualisers, the waveform seek bar and a layout for
+large screens. A release signing key.

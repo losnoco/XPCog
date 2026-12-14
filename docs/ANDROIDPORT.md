@@ -482,3 +482,14 @@ so the player has a lyrics screen over the desktop panes' `LyricsPresenter`.
 An empty Language setting now follows Android's own language list, passed in
 at start, as the GTK player follows GLib's.
 
+### Phase 3, second part: MobileCog's interface
+
+The interface follows MobileCog's rather than the desktop players': a playlist
+with art on its rows, swipes for queueing and removal and a menu on a hold; a
+mini player at the foot; a Now Playing screen in the album's colours, with
+MobileCog's palette and its held-button seeking; several playlists, switched
+from the title; search, Sort By, Info and dragging rows in Edit mode. Where
+MobileCog and the desktop disagree, the engine's behaviour wins: a sort is the
+view's, as on the desktop, and search matches across title, artist and album.
+Adding files shows the scan's progress, which the session already published.
+

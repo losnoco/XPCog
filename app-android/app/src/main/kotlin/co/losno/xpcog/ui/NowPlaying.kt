@@ -1,5 +1,6 @@
 package co.losno.xpcog.ui
 
+import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -12,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -48,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +70,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import co.losno.xpcog.R
 import co.losno.xpcog.engine.Engine
 import co.losno.xpcog.engine.NativePlaylist
@@ -193,7 +199,7 @@ fun MiniPlayer(state: Engine.State, artHash: String, onOpen: () -> Unit) {
 }
 
 /** Which sheet Now Playing has open over it. */
-enum class NowPlayingSheet { Lyrics, Equalizer, Speed }
+enum class NowPlayingSheet { Lyrics, Equalizer, Speed, Info }
 
 /**
  * Now Playing, over the whole screen. Swiped down, Back or the chevron closes
@@ -207,6 +213,10 @@ fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) 
     val dragged = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val closeDistance = with(LocalDensity.current) { 160.dp.toPx() }
+
+    // Light icons over the album's dark colours; without art, the system's
+    // own choice, which the rest of the app follows.
+    LightSystemBars(dark = palette != null || isSystemInDarkTheme())
 
     AlbumTheme(palette) {
         Box(
@@ -269,6 +279,7 @@ fun NowPlayingScreen(state: Engine.State, artHash: String, onClose: () -> Unit) 
                     NowPlayingSheet.Lyrics -> LyricsPanel(state)
                     NowPlayingSheet.Equalizer -> EqualizerPanel()
                     NowPlayingSheet.Speed -> SpeedPanel()
+                    NowPlayingSheet.Info -> InfoPanel(-1, state.stateRevision, "")
                 }
             }
         }
@@ -571,6 +582,15 @@ private fun MoreMenu(state: Engine.State, onSheet: (NowPlayingSheet) -> Unit) {
                 open = false
             },
         )
+        HorizontalDivider()
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.get_info)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },
+            onClick = {
+                onSheet(NowPlayingSheet.Info)
+                open = false
+            },
+        )
     }
 }
 
@@ -581,4 +601,25 @@ private fun speedIsChanged(): Boolean {
     }
     val off = { key: String -> (NativePreferences.get(key).toDoubleOrNull() ?: 1.0).let { it < 0.995 || it > 1.005 } }
     return off("tempo") || off("pitch")
+}
+
+/**
+ * The status and navigation bars' icons in white over a dark screen, for as
+ * long as the caller is shown, and as they were again afterwards.
+ */
+@Composable
+private fun LightSystemBars(dark: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, dark) {
+        val window = (view.context as? Activity)?.window ?: return@DisposableEffect onDispose {}
+        val controller = WindowCompat.getInsetsController(window, view)
+        val status = controller.isAppearanceLightStatusBars
+        val navigation = controller.isAppearanceLightNavigationBars
+        controller.isAppearanceLightStatusBars = !dark
+        controller.isAppearanceLightNavigationBars = !dark
+        onDispose {
+            controller.isAppearanceLightStatusBars = status
+            controller.isAppearanceLightNavigationBars = navigation
+        }
+    }
 }

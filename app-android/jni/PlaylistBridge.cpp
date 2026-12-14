@@ -9,6 +9,8 @@
 #include "BridgeAccess.hpp"
 #include "JniSupport.hpp"
 #include "Session.hpp"
+#include "TrackText.hpp"
+#include "Translations.hpp"
 
 #include "xpcog/core/library/Library.hpp"
 #include "xpcog/core/library/PlaylistView.hpp"
@@ -78,6 +80,7 @@ jobjectArray nativeRow(JNIEnv* env, jclass, jint row) {
                             std::to_string(entry->queuePosition),
                             entry->stopAfter ? "1" : "0",
                             std::to_string(entry->duration()),
+                            entry->track > 0 ? std::to_string(entry->track) : std::string{},
                         });
 }
 
@@ -208,7 +211,174 @@ jstring nativeNowArtHash(JNIEnv* env, jclass) {
     return toJString(env, entry != nullptr ? entry->artHash : std::string{});
 }
 
+// --- the playlists --------------------------------------------------------
+
+/// Each playlist as four strings: id, title, "1" when it plays and "1" when
+/// it is shown, then its track count; five per playlist, in order.
+jobjectArray nativePlaylists(JNIEnv* env, jclass) {
+    std::vector<std::string> out;
+    if (app::Session* session = bridgeSession()) {
+        const PlaylistSet& set = session->playlists();
+        for (std::size_t i = 0; i < set.size(); ++i) {
+            const PlaylistSet::Item& item = set.at(i);
+            out.push_back(std::to_string(item.id));
+            out.push_back(session->playlistTitle(item.id));
+            out.push_back(item.id == set.playingId() ? "1" : "0");
+            out.push_back(item.id == set.shownId() ? "1" : "0");
+            out.push_back(std::to_string(item.playlist->size()));
+        }
+    }
+    return toArray(env, out);
+}
+
+void nativeShowPlaylist(JNIEnv*, jclass, jlong id) {
+    if (app::Session* session = bridgeSession(); session != nullptr && session->playlists().playlist(id) != nullptr) {
+        session->playlists().show(id);
+    }
+}
+
+/// A new, empty playlist, shown; named `name`, or "Playlist N" when blank.
+/// With `row` at 0 or more, it starts with a copy of that row's track.
+void nativeNewPlaylist(JNIEnv* env, jclass, jstring name, jint row) {
+    app::Session* session = bridgeSession();
+    if (session == nullptr) {
+        return;
+    }
+    std::vector<TrackId> tracks;
+    if (const TrackId id = row >= 0 ? trackOf(row) : kInvalidTrackId; id != kInvalidTrackId) {
+        tracks.push_back(id);
+    }
+    const PlaylistSet::Id made = session->newPlaylist(tracks);
+    if (std::string text = toUtf8(env, name); !text.empty()) {
+        session->playlists().rename(made, std::move(text));
+    }
+}
+
+void nativeRenamePlaylist(JNIEnv* env, jclass, jlong id, jstring name) {
+    if (app::Session* session = bridgeSession()) {
+        session->playlists().rename(id, toUtf8(env, name));
+    }
+}
+
+/// Stops playback first when it is the one playing; never the last one.
+void nativeDeletePlaylist(JNIEnv*, jclass, jlong id) {
+    if (app::Session* session = bridgeSession()) {
+        session->deletePlaylist(id);
+    }
+}
+
+void nativeMovePlaylist(JNIEnv*, jclass, jlong id, jint position) {
+    if (app::Session* session = bridgeSession(); session != nullptr && position >= 0) {
+        session->playlists().move(id, static_cast<std::size_t>(position));
+    }
+}
+
+/// A copy of the row's track at the end of playlist `target`.
+void nativeCopyToPlaylist(JNIEnv*, jclass, jint row, jlong target) {
+    app::Session* session = bridgeSession();
+    if (const TrackId id = trackOf(row); session != nullptr && row >= 0 && id != kInvalidTrackId) {
+        session->addToPlaylist({id}, target);
+    }
+}
+
+// --- search, order, moving -------------------------------------------------
+
+void nativeSetFilter(JNIEnv* env, jclass, jstring text) {
+    if (app::Session* session = bridgeSession()) {
+        session->view().setFilter(toUtf8(env, text));
+    }
+}
+
+/// Columns as PlaylistView numbers them; -1 for playlist order.
+void nativeSetSort(JNIEnv*, jclass, jint column, jboolean ascending) {
+    if (app::Session* session = bridgeSession()) {
+        const Column chosen = column < 0 || column >= static_cast<jint>(Column::Count)
+                                  ? PlaylistView::kNoSort
+                                  : static_cast<Column>(column);
+        session->view().setSort(chosen, ascending == JNI_TRUE);
+    }
+}
+
+jint nativeSortColumn(JNIEnv*, jclass) {
+    app::Session* session = bridgeSession();
+    if (session == nullptr || session->view().sortColumn() == PlaylistView::kNoSort) {
+        return -1;
+    }
+    return static_cast<jint>(session->view().sortColumn());
+}
+
+/// Moves row `from` to sit where row `to` is now; only in playlist order,
+/// where rows are the playlist's own.
+void nativeMoveRow(JNIEnv*, jclass, jint from, jint to) {
+    app::Session* session = bridgeSession();
+    if (session == nullptr || from == to || from < 0 || to < 0) {
+        return;
+    }
+    const PlaylistView& view = session->view();
+    if (view.sortColumn() != PlaylistView::kNoSort || !view.filter().empty()) {
+        return;
+    }
+    const TrackId moving = view.trackAt(static_cast<std::size_t>(from));
+    // Moving down lands after the row at `to`: before the one after it.
+    const std::size_t anchorRow = static_cast<std::size_t>(to > from ? to + 1 : to);
+    const TrackId     anchor    = anchorRow < view.rowCount() ? view.trackAt(anchorRow) : kInvalidTrackId;
+    if (moving != kInvalidTrackId) {
+        session->commands().move({moving}, anchor);
+    }
+}
+
+/// Reads the tags of every track in the shown playlist again.
+void nativeReloadTags(JNIEnv*, jclass) {
+    app::Session* session = bridgeSession();
+    if (session == nullptr) {
+        return;
+    }
+    std::vector<TrackId> ids;
+    for (const PlaylistEntry& entry : session->playlists().shown().entries()) {
+        ids.push_back(entry.id);
+    }
+    if (!ids.empty()) {
+        session->reloadTracks(ids);
+    }
+}
+
+// --- one track's details ----------------------------------------------------
+
+/// The Info sheet's rows for a row (-1, what plays) as label and value pairs,
+/// fields without a value left out; the desktop panel's fields and wording.
+jobjectArray nativeInfo(JNIEnv* env, jclass, jint row) {
+    app::Session* session = bridgeSession();
+    const TrackId id      = trackOf(row);
+    const PlaylistEntry* entry =
+        session != nullptr && id != kInvalidTrackId ? session->playlists().find(id) : nullptr;
+    std::vector<std::string> out;
+    if (entry != nullptr) {
+        const auto  values = app::info::describe(*entry, session->library());
+        const auto& labels = app::info::fieldLabels();
+        for (std::size_t field = 0; field < values.size(); ++field) {
+            if (!values[field].empty()) {
+                out.push_back(app::tr(labels[field]));
+                out.push_back(values[field]);
+            }
+        }
+    }
+    return toArray(env, out);
+}
+
 const JNINativeMethod kMethods[] = {
+    {"playlists", "()[Ljava/lang/String;", reinterpret_cast<void*>(nativePlaylists)},
+    {"showPlaylist", "(J)V", reinterpret_cast<void*>(nativeShowPlaylist)},
+    {"newPlaylist", "(Ljava/lang/String;I)V", reinterpret_cast<void*>(nativeNewPlaylist)},
+    {"renamePlaylist", "(JLjava/lang/String;)V", reinterpret_cast<void*>(nativeRenamePlaylist)},
+    {"deletePlaylist", "(J)V", reinterpret_cast<void*>(nativeDeletePlaylist)},
+    {"movePlaylist", "(JI)V", reinterpret_cast<void*>(nativeMovePlaylist)},
+    {"copyToPlaylist", "(IJ)V", reinterpret_cast<void*>(nativeCopyToPlaylist)},
+    {"setFilter", "(Ljava/lang/String;)V", reinterpret_cast<void*>(nativeSetFilter)},
+    {"setSort", "(IZ)V", reinterpret_cast<void*>(nativeSetSort)},
+    {"sortColumn", "()I", reinterpret_cast<void*>(nativeSortColumn)},
+    {"moveRow", "(II)V", reinterpret_cast<void*>(nativeMoveRow)},
+    {"reloadTags", "()V", reinterpret_cast<void*>(nativeReloadTags)},
+    {"info", "(I)[Ljava/lang/String;", reinterpret_cast<void*>(nativeInfo)},
     {"nowArtHash", "()Ljava/lang/String;", reinterpret_cast<void*>(nativeNowArtHash)},
     {"row", "(I)[Ljava/lang/String;", reinterpret_cast<void*>(nativeRow)},
     {"artwork", "(Ljava/lang/String;)[B", reinterpret_cast<void*>(nativeArtwork)},

@@ -187,6 +187,9 @@ public:
                 ++stateRevision_;
             }));
         subscriptions_.push_back(session_->view().rebuilt.connect([this] { ++playlistRevision_; }));
+        // A playlist added, renamed, moved or shown, which the title and its
+        // menu say.
+        subscriptions_.push_back(session_->playlistsChanged.connect([this] { ++playlistRevision_; }));
         subscriptions_.push_back(session_->view().rowChanged.connect([this](std::size_t) { ++playlistRevision_; }));
         subscriptions_.push_back(session_->scanStarted.connect([this] {
             scanning_  = true;
