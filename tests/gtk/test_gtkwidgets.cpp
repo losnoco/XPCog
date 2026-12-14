@@ -98,6 +98,14 @@ const bool kEnvironment = [] {
     if (std::getenv("GTK_A11Y") == nullptr) {
         setenv("GTK_A11Y", "none", 1);
     }
+    // No Vulkan either, for the same reason. A runner that has a render node
+    // its user may not open -- the Ubuntu VM after a GPU was passed through
+    // to it -- gets a Gdk-WARNING from the probe, and the case that happens
+    // to look next fails on it. GL through Mesa is what draws under Xvfb
+    // anyway, and nothing here measures a renderer.
+    if (std::getenv("GDK_DISABLE") == nullptr) {
+        setenv("GDK_DISABLE", "vulkan", 1);
+    }
     return true;
 }();
 
