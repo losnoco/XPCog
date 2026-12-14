@@ -175,7 +175,8 @@ _xpcog_system_dep(archive "libarchive"
     FEATURE libarchive
     MODULES "libarchive >= 3.4")
 
-# codecs/httpsource: an easy handle and CURLOPT_XFERINFOFUNCTION-era options.
+# core/src/net/CurlHttpTransport.cpp: an easy handle and CURLOPT_XFERINFOFUNCTION-era
+# options.
 # 7.68 is Ubuntu 20.04's, and nothing here predates it.
 _xpcog_system_dep(curl "libcurl"
     FEATURE curl
@@ -670,7 +671,15 @@ function(xpcog_probe_system_deps)
     set(_manifest_defaults "")
     math(EXPR _last "${_default_count} - 1")
     foreach(_i RANGE 0 ${_last})
-        string(JSON _feature GET "${_manifest}" default-features ${_i})
+        # An entry is a name, or an object naming one with a "platform"
+        # qualifier (curl is left off Android that way). This module runs only
+        # for Linux builds, so the qualifier never excludes anything here.
+        string(JSON _type TYPE "${_manifest}" default-features ${_i})
+        if(_type STREQUAL "OBJECT")
+            string(JSON _feature GET "${_manifest}" default-features ${_i} name)
+        else()
+            string(JSON _feature GET "${_manifest}" default-features ${_i})
+        endif()
         list(APPEND _manifest_defaults "${_feature}")
     endforeach()
 

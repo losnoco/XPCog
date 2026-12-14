@@ -18,6 +18,7 @@
 // their mangled names, so the Kotlin class can move without a rename here going
 // unnoticed until a call fails at run time: a missing method fails the load.
 
+#include "AndroidHttp.hpp"
 #include "PlaybackController.hpp"
 #include "Session.hpp"
 #include "Translations.hpp"
@@ -308,6 +309,19 @@ void nativeAddPaths(JNIEnv* env, jobject, jobjectArray paths) {
     g_engine->session().addUrls(urls);
 }
 
+/// A stream or a remote file, by URL. False when the text is not one.
+jboolean nativeAddUrl(JNIEnv* env, jobject, jstring text) {
+    if (!ready()) {
+        return JNI_FALSE;
+    }
+    const auto url = Url::parse(toString(env, text));
+    if (!url) {
+        return JNI_FALSE;
+    }
+    g_engine->session().addUrls({*url});
+    return JNI_TRUE;
+}
+
 jint nativeRowCount(JNIEnv*, jobject) {
     return ready() ? static_cast<jint>(g_engine->session().view().rowCount()) : 0;
 }
@@ -372,6 +386,7 @@ const JNINativeMethod kMethods[] = {
     {"seek", "(D)V", reinterpret_cast<void*>(nativeSeek)},
     {"playRow", "(I)V", reinterpret_cast<void*>(nativePlayRow)},
     {"addPaths", "([Ljava/lang/String;)V", reinterpret_cast<void*>(nativeAddPaths)},
+    {"addUrl", "(Ljava/lang/String;)Z", reinterpret_cast<void*>(nativeAddUrl)},
     {"rowCount", "()I", reinterpret_cast<void*>(nativeRowCount)},
     {"rowText", "(II)Ljava/lang/String;", reinterpret_cast<void*>(nativeRowText)},
     {"currentRow", "()I", reinterpret_cast<void*>(nativeCurrentRow)},
@@ -401,5 +416,10 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
         return JNI_ERR;
     }
     env->DeleteLocalRef(engine);
+    // Before the engine exists, so its first request already goes through the
+    // platform's stack.
+    if (!xpcog::android::installPlatformHttp(vm, env)) {
+        return JNI_ERR;
+    }
     return JNI_VERSION_1_6;
 }

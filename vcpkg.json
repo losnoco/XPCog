@@ -22,7 +22,10 @@
     "libopenmpt",
     "libgme",
     "libarchive",
-    "curl",
+    {
+      "name": "curl",
+      "platform": "!android"
+    },
     "opus",
     "wavpack",
     "catch2",
@@ -79,7 +82,7 @@
       ]
     },
     "curl": {
-      "description": "libcurl, behind the HTTP source. The port builds OpenSSL, which is the second-longest build in the manifest after FFmpeg. See the `sqlite3` feature.",
+      "description": "libcurl, the built-in HTTP transport under the HTTP source and the web services. The port builds OpenSSL, which is the second-longest build in the manifest after FFmpeg. See the `sqlite3` feature. Not a default on Android, where requests go through the platform's own HTTP stack (XPCOG_WITH_CURL is off there).",
       "dependencies": [
         {
           "name": "curl",

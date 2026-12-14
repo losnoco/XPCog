@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the engine's requests trust and allow; HttpURLConnection reads it
+     (app-android/jni/AndroidHttp.cpp, net/PlatformHttp.kt).
+
+     Cleartext is allowed because internet radio is mostly http:// and a
+     player that refused it would refuse most stations; the stream is audio
+     the station broadcasts to anyone, and requests that carry a session key
+     go to https:// and refuse a redirect away from it.
+
+     User-installed certificates are trusted as well as the system's, because
+     a certificate the user added in Settings, a company proxy or a home
+     server, is a setting this player should honour rather than overrule,
+     which is what HTTP on Android was moved to the platform stack for. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

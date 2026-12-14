@@ -50,7 +50,7 @@ const std::string& ListenBrainzAccount::serviceName() {
 }
 
 ListenBrainzAccount::ListenBrainzAccount(std::string apiRoot)
-    : http_(makeCurlHttpClient()) {
+    : http_(makeHttpClient()) {
     if (!http_) {
         http_ = std::make_unique<NoTransport>();
     }

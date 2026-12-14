@@ -84,15 +84,20 @@ public:
                                            const HttpHeaders& headers) = 0;
 };
 
-/// The libcurl-backed client, or **null** in a build configured without
-/// `XPCOG_WITH_HTTP`.
+/// A client over httpTransport() -- the platform's transport where one was
+/// installed, libcurl otherwise -- or **null** when there is neither.
 ///
-/// Null rather than a throwing stub, because the one caller has to degrade
+/// Null rather than a throwing stub, because the callers have to degrade
 /// gracefully anyway: a player built without HTTP has no internet radio either,
 /// and the preferences pane greys the row and says so.
+[[nodiscard]] std::unique_ptr<IHttpClient> makeHttpClient();
+
+/// A client over libcurl whatever transport is installed, or null in a build
+/// configured without `XPCOG_WITH_CURL`. makeHttpClient() is what callers
+/// want; this is for the one that needs curl's behaviour in particular.
 [[nodiscard]] std::unique_ptr<IHttpClient> makeCurlHttpClient();
 
-/// True when this build has a real HTTP client to hand out. Lets a caller ask
+/// True when makeHttpClient() would hand out a client. Lets a caller ask
 /// before constructing anything, which is what the preferences pane wants.
 [[nodiscard]] bool httpClientAvailable() noexcept;
 

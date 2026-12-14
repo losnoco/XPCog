@@ -3,6 +3,11 @@
     <string name="app_name">XPCog</string>
     <string name="add">Add files</string>
     <string name="add_folder">Add this folder</string>
+    <string name="add_url">Add URL</string>
+    <string name="add_url_hint">A stream or a file on the web</string>
+    <string name="add_url_invalid">That is not a URL.</string>
+    <string name="add_url_confirm">Add</string>
+    <string name="cancel">Cancel</string>
     <string name="back">Back</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>

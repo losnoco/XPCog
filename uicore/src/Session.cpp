@@ -1354,13 +1354,13 @@ void Session::wireScrobbling() {
 }
 
 void Session::wireLyrics() {
-    // A build without libcurl has no way to ask, and the pane is then the
+    // A build with no HTTP transport has no way to ask, and the pane is then the
     // file's lyrics and nothing else -- which is what it was before there was a
     // lookup, and what the General pane's greyed row says.
     if (!httpClientAvailable()) {
         return;
     }
-    lyricsHttp_ = makeCurlHttpClient();
+    lyricsHttp_ = makeHttpClient();
     if (!lyricsHttp_) {
         return;
     }

@@ -159,20 +159,22 @@ endif()
 # a dependency that costs a download and no build time.
 find_package(nlohmann_json CONFIG REQUIRED)
 
-# libcurl, for the same API calls. Behind XPCOG_WITH_HTTP because that is the
-# switch that already decides whether this build can reach the network at all --
-# a player built without it has no internet radio either, and scrobbling has
-# nowhere to send anything. Exactly one of the two translation units below is
-# compiled, so no caller needs an #ifdef; see core/src/net/NullHttpClient.cpp.
-if(XPCOG_WITH_HTTP)
+# The HTTP transport every request goes through (net/HttpTransport.hpp), and the
+# request-and-answer client over it. libcurl is the built-in one, behind
+# XPCOG_WITH_HTTP -- the switch that decides whether this build reaches the
+# network at all -- and XPCOG_WITH_CURL, which a platform turns off when it
+# installs its own (Android). Exactly one of the two built-in translation units
+# below is compiled, so no caller needs an #ifdef.
+target_sources(xpcog-core PRIVATE src/net/HttpTransport.cpp)
+if(XPCOG_WITH_HTTP AND XPCOG_WITH_CURL)
     xpcog_system_dep(curl _xpcog_core_curl_from_system)
     if(NOT _xpcog_core_curl_from_system)
         find_package(CURL CONFIG REQUIRED GLOBAL)
     endif()
-    target_sources(xpcog-core PRIVATE src/net/CurlHttpClient.cpp)
+    target_sources(xpcog-core PRIVATE src/net/CurlHttpTransport.cpp)
     target_link_libraries(xpcog-core PRIVATE CURL::libcurl)
 else()
-    target_sources(xpcog-core PRIVATE src/net/NullHttpClient.cpp)
+    target_sources(xpcog-core PRIVATE src/net/NullHttpTransport.cpp)
 endif()
 
 # The REST remote control, on the same one-of-two-translation-units arrangement

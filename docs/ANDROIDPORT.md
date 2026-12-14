@@ -189,20 +189,11 @@ an app configure:
 - the cleartext-traffic policy;
 - metered networks and Data Saver.
 
-On Android the HTTP goes through the platform's stack instead, behind two seams
-that already exist:
-
-- **`IHttpClient`** (`core/include/xpcog/core/net/HttpClient.hpp`) is an
-  interface. Scrobbling, lyrics and ListenBrainz get an Android implementation
-  that calls `HttpURLConnection` (or OkHttp) through JNI.
-- **`HttpSource`** is an `ISource` chosen by scheme. An Android source that
-  claims `http` and `https` at a higher priority streams through the same Java
-  stack. The ICY demultiplexer and the stream buffer (`IcyDemux`,
-  `StreamBuffer`) are already their own classes, and are shared.
-
-curl stays for Linux, Windows and the headless CLI. The CA-blob code is worth
-keeping only for `xpcog-cli` run from `adb shell`, where there is no Java
-runtime to call.
+On Android the HTTP goes through the platform's stack instead. How that was
+done is under *Progress*: one transport seam in core, beneath both callers,
+rather than the Android `ISource` and `IHttpClient` this section first proposed.
+The CA-blob code was not kept. `xpcog-cli` run from `adb shell` has no Java
+runtime to call, so on Android it has no HTTP at all.
 
 ### Files are not paths
 
@@ -379,3 +370,42 @@ Neither is being done for now: the player came first.
 
 The debug APK is 97 MB, and `libxpcog.so` is 55 MB of it after stripping, at
 `-O0`.
+
+### Phase 2, second part: HTTP through the platform
+
+- **The seam.** `core/include/xpcog/core/net/HttpTransport.hpp` is one request
+  in, and the status, header lines and body chunks out through a sink that can
+  stop it. Every request goes through it: `HttpSource` (and HLS, which fetches
+  through whatever source claims the scheme) and the request-and-answer
+  client behind Last.fm, ListenBrainz and the lyrics lookup, which
+  `makeHttpClient()` now builds over the transport. libcurl is the built-in
+  transport, in `core/src/net/CurlHttpTransport.cpp`, and the only place curl
+  appears. A platform installs its own with `installHttpTransport()`.
+- **Android's transport.** `app-android/jni/AndroidHttp.cpp` is installed in
+  `JNI_OnLoad`, before the engine exists. It hands each request to
+  `co.losno.xpcog.net.PlatformHttp`, which makes it with `HttpURLConnection` and
+  calls back with what arrives. The worker threads that make requests are
+  attached to the JVM on their first one. Redirects are followed in Kotlin,
+  because `HttpURLConnection` will not follow one from http to https.
+  A watchdog thread disconnects a request whose sink has cancelled it or whose
+  deadline has passed, since a blocked read never comes back on its own to ask.
+- **What it honours:** the system and Wi-Fi proxy, and the app's network
+  security config, which trusts user-installed certificates as well as the
+  system's and allows cleartext, because most internet radio is `http://`.
+  Requests that carry a session key still go to https:// and refuse to be
+  redirected away from it.
+- **No curl on Android.** `XPCOG_WITH_CURL` (new, ON by default) is off in the
+  android presets, and vcpkg.json leaves the `curl` default feature off
+  Android. OpenSSL stays installed, because libarchive's `crypto` feature wants
+  it, but nothing in `libxpcog.so` comes from it.
+- **Add URL** in the playlist's toolbar, so a stream can be added at all.
+
+On Linux the curl transport was checked against the same things the old code
+was:
+- an HTTPS file with a length, seekable;
+- an Icecast stream over HTTP and over HTTPS;
+- `tools/fake-radio`'s ICY station decoded byte-exactly (the 440 Hz sine's
+  largest step was 0.01880 against a bound of 0.0188);
+- a GET and a JSON POST through the client;
+- `xpcog-tests`: 916 passed, 104 skipped.
+

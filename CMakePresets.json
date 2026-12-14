@@ -199,7 +199,7 @@
       "name": "android",
       "hidden": true,
       "inherits": "base",
-      "description": "Cross-compiled for Android with the NDK named by ANDROID_NDK_HOME, which vcpkg reads as well: libxpcog.so, the native half of the player that app-android/'s Gradle project packages, plus xpcog-cli and the tests. API 28 is the floor because core calls getentropy(). ctest runs the suites on whatever device adb sees, through tools/android-run; see docs/ANDROIDPORT.md.",
+      "description": "Cross-compiled for Android with the NDK named by ANDROID_NDK_HOME, which vcpkg reads as well: libxpcog.so, the native half of the player that app-android/'s Gradle project packages, plus xpcog-cli and the tests. No libcurl: HTTP goes through the platform transport the player installs. API 28 is the floor because core calls getentropy(). ctest runs the suites on whatever device adb sees, through tools/android-run; see docs/ANDROIDPORT.md.",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -208,7 +208,8 @@
       "cacheVariables": {
         "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
         "ANDROID_PLATFORM": "android-28",
-        "VCPKG_MANIFEST_FEATURES": "ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm"
+        "VCPKG_MANIFEST_FEATURES": "ffmpeg;vgmstream;mgba;psf-cores;sid;musepack;adplug;libvgm",
+        "XPCOG_WITH_CURL": "OFF"
       }
     },
     {

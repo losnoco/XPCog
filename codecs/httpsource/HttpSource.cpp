@@ -1,34 +1,28 @@
-// Port of Cog Plugins/HTTPSource/HTTPSource.m, on libcurl rather than
-// NSURLSession -- so that sources stay toolkit-free and identical on all three
-// platforms, which a toolkit's own network stack would not be.
+// Port of Cog Plugins/HTTPSource/HTTPSource.m, over the transport in
+// core/net/HttpTransport.hpp rather than NSURLSession: libcurl on Windows and
+// Linux, the platform's own HTTP stack where one is installed -- Android's, so
+// that a stream honours the system's proxy and certificates.
 //
 // The shape is Cog's: a worker thread owns the transfer and fills a ring, the
 // decoder's thread drains it, and a seek that the ring cannot satisfy restarts
 // the request with a Range header. The two pieces most likely to be wrong live
 // next door with tests on them -- StreamBuffer for the ring and seek arithmetic,
-// IcyDemux for the SHOUTcast framing. What is left here is the transport.
+// IcyDemux for the SHOUTcast framing. What is left here is driving the request.
 //
-// Three notes on libcurl specifically:
+// Two notes on that:
 //
-//   * CURLOPT_HTTP09_ALLOWED is what makes SHOUTcast work at all. A server
-//     answering "ICY 200 OK" is not speaking HTTP, and libcurl rejects the
-//     response outright without it. Allowed, libcurl treats the reply as
-//     HTTP/0.9 -- no headers, body from the first byte -- which is exactly the
-//     shape IcyDemux's in-body header parser expects, and exactly what Cog's
-//     handle_icy_headers() was written for.
+//   * The stall timeout is checked in read(), not by the transport. When
+//     playback is paused the decoder stops draining, the ring fills, the sink
+//     blocks on purpose, and a transport watching its own throughput would
+//     count that as a stalled transfer and reconnect every ten seconds of
+//     pause. Cog checks the clock on the reading side for the same reason,
+//     where "no data for ten seconds" can only mean the network.
 //
-//   * The stall timeout is checked in read(), not by CURLOPT_LOW_SPEED_TIME.
-//     The obvious option is wrong here: when playback is paused the decoder
-//     stops draining, the ring fills, the write callback blocks on purpose, and
-//     libcurl counts that as a stalled transfer. It would reconnect every ten
-//     seconds of pause. Cog checks the clock on the reading side for the same
-//     reason, where "no data for ten seconds" can only mean the network.
-//
-//   * Cancellation is a generation counter rather than a handle poked from
-//     another thread. Only the worker touches its CURL*, and both callbacks
-//     compare the generation they were started with against the current one, so
-//     a seek or a close ends the transfer at the next callback without anything
-//     racing on libcurl state.
+//   * Cancellation is a generation counter rather than a call into the
+//     transport from another thread. The sink compares the generation its
+//     request was started with against the current one, so a seek or a close
+//     ends the transfer at the transport's next callback without anything
+//     racing on its state.
 
 #include "IcyDemux.hpp"
 #include "StreamBuffer.hpp"
@@ -36,9 +30,7 @@
 #include "xpcog/core/Plugin.hpp"
 #include "xpcog/core/PluginRegistry.hpp"
 #include "xpcog/core/Settings.hpp"
-#include "xpcog/core/Version.hpp"
-
-#include <curl/curl.h>
+#include "xpcog/core/net/HttpTransport.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -47,6 +39,7 @@
 #include <cstdio>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -88,17 +81,6 @@ constexpr long kMaxRedirects = 10;
 constexpr auto kRetryDelay    = 500ms;
 constexpr int  kMaxFutileRetries = 5;
 
-/// libcurl wants one global init before any handle exists. Never paired with
-/// curl_global_cleanup: it is not safe to call while another thread might still
-/// be inside libcurl, and a process that is exiting does not need it.
-void ensureCurlInitialised() {
-    static const bool once = [] {
-        curl_global_init(CURL_GLOBAL_DEFAULT);
-        return true;
-    }();
-    (void)once;
-}
-
 class HttpSource final : public ISource {
 public:
     ~HttpSource() override { HttpSource::close(); }
@@ -108,7 +90,10 @@ public:
     bool open(const Url& url) override {
         close();
 
-        ensureCurlInitialised();
+        transport_ = httpTransport();
+        if (!transport_) {
+            return false;
+        }
 
         // Sized here rather than at construction: the registry hands settings
         // over after the source exists, and the ring is cheap to rebuild.
@@ -319,7 +304,7 @@ private:
                 lastData_         = std::chrono::steady_clock::now();
             }
 
-            const CURLcode rc = performRequest(myGeneration, resumeFrom);
+            const bool completed = performRequest(myGeneration, resumeFrom);
 
             std::unique_lock lock(mutex_);
             if (stop_) {
@@ -337,7 +322,7 @@ private:
             const bool continuous = demux_.headers().continuous;
             const bool started    = gotBytes || demux_.headersComplete();
 
-            if (rc == CURLE_OK && !continuous) {
+            if (completed && !continuous) {
                 state_ = State::Finished;
                 dataReady_.notify_all();
                 headersKnown_.notify_all();
@@ -376,109 +361,67 @@ private:
         headersKnown_.notify_all();
     }
 
-    CURLcode performRequest(std::uint64_t myGeneration, std::int64_t resumeFrom) {
-        std::unique_ptr<CURL, void (*)(CURL*)> handle(curl_easy_init(),
-                                                      [](CURL* h) {
-                                                          if (h != nullptr) {
-                                                              curl_easy_cleanup(h);
-                                                          }
-                                                      });
-        if (!handle) {
-            return CURLE_FAILED_INIT;
-        }
-
-        Context context{this, myGeneration};
-
-        curl_easy_setopt(handle.get(), CURLOPT_URL, requestUrl_.c_str());
-        curl_easy_setopt(handle.get(), CURLOPT_FOLLOWLOCATION, 1L);
-        curl_easy_setopt(handle.get(), CURLOPT_MAXREDIRS, kMaxRedirects);
-        curl_easy_setopt(handle.get(), CURLOPT_NOSIGNAL, 1L);
-        curl_easy_setopt(handle.get(), CURLOPT_CONNECTTIMEOUT, 10L);
-        curl_easy_setopt(handle.get(), CURLOPT_HTTP09_ALLOWED, 1L);
-        curl_easy_setopt(handle.get(), CURLOPT_USERAGENT,
-                         std::string{xpcog::userAgent()}.c_str());
-
-        curl_easy_setopt(handle.get(), CURLOPT_HEADERFUNCTION, &onHeader);
-        curl_easy_setopt(handle.get(), CURLOPT_HEADERDATA, &context);
-        curl_easy_setopt(handle.get(), CURLOPT_WRITEFUNCTION, &onBody);
-        curl_easy_setopt(handle.get(), CURLOPT_WRITEDATA, &context);
-        curl_easy_setopt(handle.get(), CURLOPT_NOPROGRESS, 0L);
-        curl_easy_setopt(handle.get(), CURLOPT_XFERINFOFUNCTION, &onProgress);
-        curl_easy_setopt(handle.get(), CURLOPT_XFERINFODATA, &context);
-
-        std::unique_ptr<curl_slist, void (*)(curl_slist*)> headers(
-            curl_slist_append(nullptr, "Icy-MetaData: 1"), &curl_slist_free_all);
-        curl_easy_setopt(handle.get(), CURLOPT_HTTPHEADER, headers.get());
-
-        std::string range;
+    bool performRequest(std::uint64_t myGeneration, std::int64_t resumeFrom) {
+        HttpRequest request;
+        request.url          = requestUrl_;
+        request.maxRedirects = kMaxRedirects;
+        request.headers      = {{"Icy-MetaData", "1"}};
         if (resumeFrom > 0) {
-            range = std::to_string(resumeFrom) + "-";
-            curl_easy_setopt(handle.get(), CURLOPT_RANGE, range.c_str());
+            request.headers.emplace_back("Range", "bytes=" + std::to_string(resumeFrom) + "-");
+            // A transport that decompresses transparently would make the offsets
+            // a Range names offsets into bytes nobody sees.
+            request.headers.emplace_back("Accept-Encoding", "identity");
         }
 
-        return curl_easy_perform(handle.get());
+        Sink sink{this, myGeneration};
+        return transport_->perform(request, sink).completed;
     }
 
-    struct Context {
-        HttpSource*   self;
-        std::uint64_t generation;
+    /// The transport's callbacks, for one request: each checks first that a seek,
+    /// a stall or a close has not made the request stale.
+    class Sink final : public IHttpResponseSink {
+    public:
+        Sink(HttpSource* self, std::uint64_t generation)
+            : self_(self), generation_(generation) {}
+
+        bool header(std::string_view line) override {
+            if (self_->stale(generation_)) {
+                return false;
+            }
+            {
+                const std::lock_guard lock(self_->mutex_);
+                self_->demux_.feedHeaderLine(line);
+                self_->lastData_ = std::chrono::steady_clock::now();
+                if (self_->demux_.headersComplete() && self_->state_ == State::Connecting) {
+                    self_->state_ = State::Streaming;
+                }
+            }
+            self_->headersKnown_.notify_all();
+            return true;
+        }
+
+        bool body(std::span<const std::byte> data) override {
+            if (self_->stale(generation_)) {
+                return false;
+            }
+            const bool ok = self_->demux_.feedBody(
+                data, [this](const std::byte* audio, std::size_t length) {
+                    return self_->store(audio, length, generation_);
+                });
+            self_->headersKnown_.notify_all();
+            return ok;
+        }
+
+        bool cancelled() override { return self_->stale(generation_); }
+
+    private:
+        HttpSource*   self_;
+        std::uint64_t generation_;
     };
 
     [[nodiscard]] bool stale(std::uint64_t generation) const {
         const std::lock_guard lock(mutex_);
         return stop_ || generation != generation_;
-    }
-
-    static std::size_t onHeader(char* data, std::size_t size, std::size_t count,
-                                void* user) {
-        auto*             context = static_cast<Context*>(user);
-        const std::size_t bytes   = size * count;
-        auto*             self    = context->self;
-
-        if (self->stale(context->generation)) {
-            return 0;
-        }
-
-        {
-            const std::lock_guard lock(self->mutex_);
-            self->demux_.feedHeaderLine({data, bytes});
-            self->lastData_ = std::chrono::steady_clock::now();
-            if (self->demux_.headersComplete()) {
-                if (self->state_ == State::Connecting) {
-                    self->state_ = State::Streaming;
-                }
-            }
-        }
-        self->headersKnown_.notify_all();
-        return bytes;
-    }
-
-    static std::size_t onBody(char* data, std::size_t size, std::size_t count,
-                              void* user) {
-        auto*             context = static_cast<Context*>(user);
-        const std::size_t bytes   = size * count;
-        auto*             self    = context->self;
-
-        if (self->stale(context->generation)) {
-            return 0;
-        }
-
-        const bool ok = self->demux_.feedBody(
-            {reinterpret_cast<const std::byte*>(data), bytes},
-            [self, context](const std::byte* audio, std::size_t length) {
-                return self->store(audio, length, context->generation);
-            });
-
-        self->headersKnown_.notify_all();
-        // Returning short is how libcurl is told to stop, which is what a
-        // refused store means.
-        return ok ? bytes : 0;
-    }
-
-    static int onProgress(void* user, curl_off_t, curl_off_t, curl_off_t,
-                          curl_off_t) {
-        auto* context = static_cast<Context*>(user);
-        return context->self->stale(context->generation) ? 1 : 0;
     }
 
     /// Moves audio into the ring, waiting while it is full. Returns short only
@@ -521,6 +464,8 @@ private:
     const Settings*      settings_ = nullptr;
     codecs::StreamBuffer buffer_{kBufferSize};
     codecs::IcyDemux     demux_;
+
+    std::shared_ptr<IHttpTransport> transport_;
 
     Url         url_;
     std::string requestUrl_;

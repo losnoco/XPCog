@@ -58,6 +58,16 @@ talk to it. The player shows one item, the audible track, and next and
 previous are the engine's own, so shuffle, repeat and the queue behave as they
 do on the desktop.
 
+## HTTP
+
+Every request the engine makes goes through Android's own HTTP stack, so it
+honours the system's proxy, certificates the user installed and the app's
+network security config (`res/xml/network_security_config.xml`, which allows
+cleartext for internet radio). `jni/AndroidHttp.cpp` installs a transport in
+core's place for libcurl, which this build does not have, and
+`net/PlatformHttp.kt` makes each request with `HttpURLConnection`.
+`docs/ANDROIDPORT.md` has the design.
+
 ## Files
 
 The engine opens files by path. Cue sheets, playlists, minipsfs and MIDI banks
@@ -69,6 +79,5 @@ Storage Access Framework, which is phase 4 of
 
 ## Not yet
 
-Preferences, the library browser, the tag editor and visualisers. HTTP through
-the platform's stack (proxy, user certificates), which streams need before
-they work on a phone. The SoundFont and EQ preset assets. A release signing key.
+Preferences, the library browser, the tag editor and visualisers. The SoundFont
+and EQ preset assets. A release signing key.

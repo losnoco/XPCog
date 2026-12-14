@@ -41,6 +41,9 @@ object NativeEngine {
     /** Files, folders, playlists and cue sheets, scanned and appended. */
     external fun addPaths(paths: Array<String>)
 
+    /** A stream or a remote file. False when [url] does not parse as one. */
+    external fun addUrl(url: String): Boolean
+
     external fun rowCount(): Int
     external fun rowText(row: Int, column: Int): String
 

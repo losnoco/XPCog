@@ -84,6 +84,16 @@ object Engine {
     fun playRow(row: Int) = command { NativeEngine.playRow(row) }
     fun addPaths(paths: List<String>) = command { NativeEngine.addPaths(paths.toTypedArray()) }
 
+    /** False when [url] is not one, or the engine has not started. */
+    fun addUrl(url: String): Boolean {
+        if (!mutableState.value.started) {
+            return false
+        }
+        val added = NativeEngine.addUrl(url.trim())
+        publish()
+        return added
+    }
+
     fun save() {
         if (mutableState.value.started) {
             NativeEngine.save()

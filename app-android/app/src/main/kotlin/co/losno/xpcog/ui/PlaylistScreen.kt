@@ -1,6 +1,8 @@
 package co.losno.xpcog.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,11 +51,18 @@ import co.losno.xpcog.engine.NativeEngine.Column as Col
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistScreen(state: Engine.State, onAdd: () -> Unit) {
+    var askingForUrl by remember { mutableStateOf(false) }
+    if (askingForUrl) {
+        AddUrlDialog(onDismiss = { askingForUrl = false })
+    }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    IconButton(onClick = { askingForUrl = true }) {
+                        Icon(painterResource(R.drawable.ic_link), contentDescription = stringResource(R.string.add_url))
+                    }
                     IconButton(onClick = onAdd) {
                         Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add))
                     }
@@ -201,4 +215,43 @@ private fun clock(seconds: Double): String {
     val m = (total % 3600) / 60
     val s = total % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
+
+/** A stream or a remote file, by URL; it joins the end of the playlist. */
+@Composable
+private fun AddUrlDialog(onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    var invalid by remember { mutableStateOf(false) }
+    val add = {
+        if (Engine.addUrl(text)) onDismiss() else invalid = true
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.add_url)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = {
+                    text = it
+                    invalid = false
+                },
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.add_url_hint)) },
+                isError = invalid,
+                supportingText = if (invalid) {
+                    { Text(stringResource(R.string.add_url_invalid)) }
+                } else {
+                    null
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { add() }),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = add, enabled = text.isNotBlank()) { Text(stringResource(R.string.add_url_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }

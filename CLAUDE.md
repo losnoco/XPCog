@@ -100,7 +100,9 @@ those:
 - `android-arm64-debug` / `android-arm64-release` / `android-x64-debug` — the
   engine cross-compiled with the NDK (`ANDROID_NDK_HOME`), plus `libxpcog.so`,
   the native half of the Android player, which `app-android/`'s Gradle project
-  packages (`app-android/README.md`). `ctest` runs `xpcog-tests` on whatever device adb sees,
+  packages (`app-android/README.md`). No libcurl there (`XPCOG_WITH_CURL=OFF`):
+  the player installs Android's own HTTP stack as the transport
+  (`core/include/xpcog/core/net/HttpTransport.hpp`). `ctest` runs `xpcog-tests` on whatever device adb sees,
   through `tools/android-run/` as the cross-compiling emulator, with discovery
   deferred to test time. `docs/ANDROIDPORT.md` is the plan.
 - `linux-repo-debug` / `linux-repo-release` — Linux, taking every dependency the

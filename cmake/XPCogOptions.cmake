@@ -58,7 +58,12 @@ option(XPCOG_WITH_TAGLIB    "TagLib tag reading"           ON)
 # worse than a format the player does not claim.
 option(XPCOG_WITH_MIDI      "MIDI sequencing (midi_processing)" OFF)
 option(XPCOG_WITH_DSD       "DSD files: DSF and DSDIFF"     ON)
-option(XPCOG_WITH_HTTP      "HTTP and internet radio source (libcurl)" ON)
+option(XPCOG_WITH_HTTP      "HTTP and internet radio source" ON)
+# The transport under it. OFF leaves the build to a transport its platform
+# installs at run time (core/include/xpcog/core/net/HttpTransport.hpp), which is
+# what the Android player does: its requests have to go through the system's
+# own HTTP stack to honour its proxy and certificates.
+option(XPCOG_WITH_CURL      "libcurl as the built-in HTTP transport" ON)
 option(XPCOG_WITH_HLS       "HTTP Live Streaming (.m3u8)"  ON)
 option(XPCOG_WITH_OPENMPT   "Tracker modules (libopenmpt)" ON)
 option(XPCOG_WITH_GME       "Game music rips (Game_Music_Emu)" ON)

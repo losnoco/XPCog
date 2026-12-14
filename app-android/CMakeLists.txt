@@ -7,6 +7,7 @@
 # app-android/README.md.
 
 add_library(xpcog-android SHARED
+    jni/AndroidHttp.cpp
     jni/Bridge.cpp)
 
 # The library's file name is what Kotlin loads, so it is fixed here rather than

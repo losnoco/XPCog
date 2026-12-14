@@ -104,7 +104,7 @@ const std::string& LastFmAccount::apiServiceName() {
 }
 
 LastFmAccount::LastFmAccount()
-    : http_(makeCurlHttpClient()) {
+    : http_(makeHttpClient()) {
     // Falls back to a transport that refuses everything, so `client()` is always
     // valid and nothing downstream needs an #ifdef or a null check. A build
     // without HTTP then behaves as a build that is permanently offline, which is

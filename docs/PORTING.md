@@ -803,6 +803,12 @@ The badge and progress bar stay a Windows feature and macOS keeps the do-nothing
   every `metaint` bytes. Both show up as a click or a seek landing in the wrong
   place, so playing a stream and hearing music is not evidence about either.
 
+  The transport has since moved under the source: since 5.1.0 libcurl is
+  core's built-in `IHttpTransport` (`core/src/net/CurlHttpTransport.cpp`), and
+  `HttpSource` drives whichever transport is installed, which is Android's own
+  stack on Android (`docs/ANDROIDPORT.md`). The notes below were written about
+  curl inside the source, and still describe what happens on Windows and Linux.
+
   **One libcurl option is the whole feature.** A SHOUTcast server answers
   `ICY 200 OK` instead of an HTTP status line, which is not HTTP, and libcurl
   rejects the response outright. With `CURLOPT_HTTP09_ALLOWED` it treats the
