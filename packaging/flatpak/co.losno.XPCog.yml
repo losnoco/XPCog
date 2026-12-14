@@ -54,7 +54,8 @@ finish-args:
 
   - --socket=pulseaudio
 
-  # codecs/httpsource and codecs/hls open URLs, and core scrobbles to Last.fm.
+  # codecs/httpsource and codecs/hls open URLs, and core submits listens to
+  # ListenBrainz and looks lyrics up on LRCLIB, both when switched on.
   - --share=network
 
   # A music library is wherever the listener keeps it, and XPCog is pointed at
@@ -72,7 +73,7 @@ finish-args:
   # platform/src/linux/GioFileManager.cpp calls ShowItems to reveal a track.
   - --talk-name=org.freedesktop.FileManager1
 
-  # The Last.fm and ListenBrainz credentials and the remote-control token live
+  # The ListenBrainz token and the remote-control token live
   # in the password store, through libsecret (platform::SecretStore).
   - --talk-name=org.freedesktop.secrets
 

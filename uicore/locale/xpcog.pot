@@ -751,127 +751,127 @@ msgstr ""
 msgid "Library unavailable: %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:153
+#: uicore/src/Session.cpp:148
 msgid "Connecting to %s..."
 msgstr ""
 
-#: uicore/src/Session.cpp:154
+#: uicore/src/Session.cpp:149
 msgid "Connecting..."
 msgstr ""
 
-#: uicore/src/Session.cpp:267
+#: uicore/src/Session.cpp:262
 msgid "Could not save the playlist: %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:315 uicore/src/Session.cpp:317
+#: uicore/src/Session.cpp:310 uicore/src/Session.cpp:312
 msgid "Playlist %zu"
 msgstr ""
 
-#: uicore/src/Session.cpp:378 app-winui/src/PreferencesGeneral.cpp:100 app-gtk/src/PreferencesDialog.cpp:641
+#: uicore/src/Session.cpp:373 app-winui/src/PreferencesGeneral.cpp:100 app-gtk/src/PreferencesDialog.cpp:641
 msgid "Playlist"
 msgstr ""
 
-#: uicore/src/Session.cpp:387
+#: uicore/src/Session.cpp:382
 msgid "%zu track — %s"
 msgid_plural "%zu tracks — %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:534
+#: uicore/src/Session.cpp:529
 msgid "Nothing was added."
 msgstr ""
 
-#: uicore/src/Session.cpp:534
+#: uicore/src/Session.cpp:529
 msgid "Nothing playable was found."
 msgstr ""
 
-#: uicore/src/Session.cpp:594
+#: uicore/src/Session.cpp:589
 msgid "Nothing could be read."
 msgstr ""
 
-#: uicore/src/Session.cpp:653
+#: uicore/src/Session.cpp:648
 msgid "Re-read %zu track."
 msgid_plural "Re-read %zu tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:752
+#: uicore/src/Session.cpp:747
 msgid "Playlist saved: %zu selected track."
 msgid_plural "Playlist saved: %zu selected tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:756
+#: uicore/src/Session.cpp:751
 msgid "Playlist saved: %zu of %zu tracks, the rest hidden by the filter."
 msgstr ""
 
-#: uicore/src/Session.cpp:759
+#: uicore/src/Session.cpp:754
 msgid "Playlist saved."
 msgstr ""
 
-#: uicore/src/Session.cpp:789
+#: uicore/src/Session.cpp:784
 msgid "%zu file could not be moved to the trash."
 msgid_plural "%zu files could not be moved to the trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1028
+#: uicore/src/Session.cpp:1023
 msgid "the file could not be written"
 msgstr ""
 
-#: uicore/src/Session.cpp:1030
+#: uicore/src/Session.cpp:1025
 msgid "%zu file could not have its tags saved: %s"
 msgid_plural "%zu files could not have their tags saved: %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1034
+#: uicore/src/Session.cpp:1029
 msgid "Saved tags for %zu file."
 msgid_plural "Saved tags for %zu files."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1037
+#: uicore/src/Session.cpp:1032
 msgid "No writable files in the selection."
 msgstr ""
 
-#: uicore/src/Session.cpp:1117
+#: uicore/src/Session.cpp:1112
 msgid "Could not show the file."
 msgstr ""
 
-#: uicore/src/Session.cpp:1127
+#: uicore/src/Session.cpp:1122
 msgid "Play count reset for %zu track."
 msgid_plural "Play count reset for %zu tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1141
+#: uicore/src/Session.cpp:1136
 msgid "Rating removed from %zu track."
 msgid_plural "Rating removed from %zu tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uicore/src/Session.cpp:1284
+#: uicore/src/Session.cpp:1273
 msgid "Last.fm access was withdrawn. Reconnect in Preferences."
 msgstr ""
 
-#: uicore/src/Session.cpp:1299
+#: uicore/src/Session.cpp:1303
 msgid "ListenBrainz rejected the token. Reconnect in Preferences."
 msgstr ""
 
-#: uicore/src/Session.cpp:1577
+#: uicore/src/Session.cpp:1581
 msgid "Now Playing"
 msgstr ""
 
-#: uicore/src/Session.cpp:1730
+#: uicore/src/Session.cpp:1734
 msgid "The remote control could not create an access token."
 msgstr ""
 
-#: uicore/src/Session.cpp:1764
+#: uicore/src/Session.cpp:1768
 msgid "Remote control unavailable: %s"
 msgstr ""
 
-#: uicore/src/Session.cpp:1769
+#: uicore/src/Session.cpp:1773
 msgid "Remote control listening on http://%s:%d"
 msgstr ""
 
@@ -1362,7 +1362,7 @@ msgstr ""
 msgid "An audio player for Windows and Linux."
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:132 app-gtk/src/Dialogs.cpp:382
+#: app-winui/src/AboutDialog.cpp:132 app-gtk/src/Dialogs.cpp:384
 msgid "Copyright © 2026 the XPCog authors."
 msgstr ""
 
@@ -1384,7 +1384,11 @@ msgstr ""
 msgid "Source:"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:161 app-gtk/src/Dialogs.cpp:345
+#: app-winui/src/AboutDialog.cpp:147 app-gtk/src/Dialogs.cpp:379
+msgid "Privacy Policy"
+msgstr ""
+
+#: app-winui/src/AboutDialog.cpp:166 app-gtk/src/Dialogs.cpp:345
 msgid ""
 "%zu decoder is compiled in. A file goes to the first row below that claims its extension:"
 msgid_plural ""
@@ -1392,49 +1396,49 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: app-winui/src/AboutDialog.cpp:187 app-gtk/src/Dialogs.cpp:362
+#: app-winui/src/AboutDialog.cpp:192 app-gtk/src/Dialogs.cpp:362
 msgid "chosen by scheme or MIME type"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:197
+#: app-winui/src/AboutDialog.cpp:202
 msgid ""
 "An extension marked * is claimed by more than one decoder. The first row that claims it wins — which is what keeps FFmpeg, deliberately registered below the rest, from taking files a dedicated decoder handles better."
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:217
+#: app-winui/src/AboutDialog.cpp:222
 msgid ""
 "XPCog is built from the following third-party components. Which decoder libraries a given build actually contains depends on how it was configured — the Formats tab lists what <i>this</i> build can play. Each library's own licence text ships with its sources."
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:222
+#: app-winui/src/AboutDialog.cpp:227
 msgid "The player"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:223
+#: app-winui/src/AboutDialog.cpp:228
 msgid "The interface"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:224
+#: app-winui/src/AboutDialog.cpp:229
 msgid "Decoding and tags"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:225
+#: app-winui/src/AboutDialog.cpp:230
 msgid "Data"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:240
+#: app-winui/src/AboutDialog.cpp:245
 msgid "Version %s · %s"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:253
+#: app-winui/src/AboutDialog.cpp:258
 msgid "About"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:253
+#: app-winui/src/AboutDialog.cpp:258
 msgid "Formats"
 msgstr ""
 
-#: app-winui/src/AboutDialog.cpp:253
+#: app-winui/src/AboutDialog.cpp:258
 msgid "Licences"
 msgstr ""
 
@@ -2615,7 +2619,7 @@ msgstr ""
 msgid "Licence: %s"
 msgstr ""
 
-#: app-gtk/src/Dialogs.cpp:390
+#: app-gtk/src/Dialogs.cpp:392
 msgid "Ported from Cog"
 msgstr ""
 

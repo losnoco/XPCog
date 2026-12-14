@@ -141,6 +141,11 @@ mux::UIElement aboutPage() {
     links.Children().Append(link(tr("Cog:") + " cog.losno.co", L"https://cog.losno.co/"));
     links.Children().Append(
         link(tr("Source:") + " github.com/losnoco/XPCog", L"https://github.com/losnoco/XPCog"));
+    {
+        const std::string url = app::privacyPolicyUrl();
+        links.Children().Append(
+            link(tr("Privacy Policy"), toH(url).c_str()));
+    }
     panel.Children().Append(links);
     return panel;
 }

@@ -261,6 +261,10 @@ msgstr "Cog:"
 msgid "Source:"
 msgstr "Código fuente:"
 
+#: app-winui/src/AboutDialog.cpp:147 app-gtk/src/Dialogs.cpp:379
+msgid "Privacy Policy"
+msgstr "Política de privacidad"
+
 #: app/src/AboutDialog.cpp:248
 msgid "About"
 msgstr "Acerca de"

@@ -17,6 +17,7 @@
 #pragma once
 
 #include <span>
+#include <string>
 
 namespace xpcog::app {
 
@@ -49,5 +50,9 @@ struct Component {
 
 /// Data compiled into the binary or shipped beside it.
 [[nodiscard]] std::span<const Component> dataComponents();
+
+/// The privacy policy on the website, in the interface's language where the
+/// website has that language (English and Spanish), in English otherwise.
+[[nodiscard]] std::string privacyPolicyUrl();
 
 }  // namespace xpcog::app

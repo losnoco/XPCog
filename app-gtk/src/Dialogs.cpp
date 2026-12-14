@@ -376,6 +376,8 @@ void showAboutDialog(GtkWidget* parent, const PluginRegistry& registry) {
     adw_about_dialog_set_comments(dialog, tr("An audio player for Windows and Linux.").c_str());
     adw_about_dialog_set_website(dialog, std::string(kProjectUrl).c_str());
     adw_about_dialog_set_issue_url(dialog, (std::string(kProjectUrl) + "/issues").c_str());
+    adw_about_dialog_add_link(dialog, tr("Privacy Policy").c_str(),
+                              app::privacyPolicyUrl().c_str());
     const char* developers[] = {"Kevin L\xC3\xB3pez Brante", nullptr};
     adw_about_dialog_set_developers(dialog, developers);
     adw_about_dialog_set_copyright(

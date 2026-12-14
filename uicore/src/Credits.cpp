@@ -118,4 +118,14 @@ std::span<const Component> gtkComponents() { return kGtk; }
 std::span<const Component> codecComponents() { return kCodecs; }
 std::span<const Component> dataComponents() { return kData; }
 
+std::string privacyPolicyUrl() {
+    // currentLanguage() is the catalogue that loaded, so a Spanish desktop
+    // reading the English interface (no catalogue for its variant) gets the
+    // English page, which is the language it is reading.
+    if (currentLanguage() == "es") {
+        return "https://cog.losno.co/es/xpcog/privacy";
+    }
+    return "https://cog.losno.co/xpcog/privacy";
+}
+
 }  // namespace xpcog::app
